@@ -1187,7 +1187,7 @@ static void pick_draw (void) {
     bool themes = (picking->option == OPTION_THEME);   /* the Theme list carries colour squares */
     int width = themes ? (PICK_WIDTH + THEME_BROWSE_SWATCH_WIDTH + 16) : PICK_WIDTH;
     int shown = (pick_count < PICK_ROWS_SHOWN) ? pick_count : PICK_ROWS_SHOWN;
-    int height = 40 + (shown * PICK_ROW_HEIGHT) + 8;
+    int height = 40 + (shown * PICK_ROW_HEIGHT) + 8 + (themes ? PICK_ROW_HEIGHT + 4 : 0);   /* themes: a line for a theme's own font */
     ui_components_dialog_draw(width, height);
     int x0 = DISPLAY_CENTER_X - (width / 2);
     int y0 = DISPLAY_CENTER_Y - (height / 2);
@@ -1214,6 +1214,9 @@ static void pick_draw (void) {
     if (pick_first + shown < pick_count) {
         rdpq_text_printf(&(rdpq_textparms_t) { .width = 20, .height = PICK_ROW_HEIGHT, .valign = VALIGN_CENTER }, FNT_DEFAULT,
             x0 + width - 36, y0 + 34 + ((shown - 1) * PICK_ROW_HEIGHT), "▼");
+    }
+    if (themes) {
+        theme_browse_sample_draw(x0 + 24, y0 + 34 + (shown * PICK_ROW_HEIGHT) + 4, width - 48, PICK_ROW_HEIGHT);
     }
     animations_dialog_end();
 }
@@ -1794,7 +1797,30 @@ static void draw_hints (const char *a_action, bool slider, bool any_changed) {
    width of both columns. */
 #define HELP_BADGE_WIDTH (178)
 
+/* What the help panel costs the processor each frame, logged every 2 s
+   (the Theme page's long help ran Settings past the frame; 2026-11-27). */
+static uint32_t help_us_sum = 0, help_us_worst = 0, help_frames = 0, help_logged_at = 0;
+
+static void help_time_note (uint32_t us) {
+    help_us_sum += us;
+    help_frames++;
+    if (us > help_us_worst) {
+        help_us_worst = us;
+    }
+    uint32_t now = get_ticks_ms();
+    if (now - help_logged_at >= 2000) {
+        if (help_frames > 0) {
+            debugf("settings: help text avg %d.%d ms, worst %d.%d ms\n",
+                (int) (help_us_sum / help_frames / 1000), (int) ((help_us_sum / help_frames / 100) % 10),
+                (int) (help_us_worst / 1000), (int) ((help_us_worst / 100) % 10));
+        }
+        help_us_sum = help_us_worst = help_frames = 0;
+        help_logged_at = now;
+    }
+}
+
 static void draw_help_box (const char *heading, const char *help, const char *note, const char *badge) {
+    uint32_t help_start = get_ticks_us();
     int x0 = LEFT_X - PANEL_PAD, x1 = ITEMS_X + ITEMS_WIDTH + PANEL_PAD;
     int y1 = hints_top() - HELP_GAP;
     games_ui_round_fill(x0, HELP_Y, x1, y1, theme_get()->panel);
@@ -1813,6 +1839,7 @@ static void draw_help_box (const char *heading, const char *help, const char *no
         .wrap = WRAP_WORD,
         .style_id = STL_GRAY,
     }, FNT_DEFAULT, x0 + HELP_PAD, HELP_Y + 2 + HELP_HEADING, "%s%s", help, note);
+    help_time_note(get_ticks_us() - help_start);
 }
 
 /* On the page list: the page's name and what is on it. */

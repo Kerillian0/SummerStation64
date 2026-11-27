@@ -20,6 +20,7 @@ typedef enum {
     FNT_TITLE = 2,   /**< Larger font for game titles (see title_font.h) */
     FNT_TITLE_MEDIUM = 3, /**< In-between size, for titles too long for FNT_TITLE */
     FNT_SMALL = 4,   /**< 12 px, English letters only, for a second line under another (see title_font.h) */
+    FNT_THEME_SAMPLE = 5, /**< A card theme's own font, loaded for a moment while the Theme list shows it (theme_browse.h) */
 } menu_font_type_t;
 
 /**

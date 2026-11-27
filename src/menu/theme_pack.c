@@ -57,10 +57,33 @@ static bool sound_ok (const char *path) {
     return good;
 }
 
+static bool overriding = false;     /* the Theme list is previewing another theme's sounds and font */
+static char override_folder[160];   /* "" = none (the menu's own) */
+
+void theme_pack_preview_folder (const char *folder) {
+    overriding = true;
+    snprintf(override_folder, sizeof(override_folder), "%s", folder ? folder : "");
+}
+
+void theme_pack_preview_end (void) {
+    overriding = false;
+}
+
+/* The folder a theme's files come from: the one previewed, else the card theme in use. */
+static const char *pack_folder (void) {
+    if (safe_mode_active()) {
+        return NULL;
+    }
+    if (overriding) {
+        return override_folder[0] ? override_folder : NULL;
+    }
+    return card_themes_folder();
+}
+
 const char *theme_pack_sound (const char *file_name, const char *rom_path) {
     static char path[4][160];   /* a few in use at once (the five effects are opened one after another) */
     static int turn = 0;
-    const char *folder = safe_mode_active() ? NULL : card_themes_folder();
+    const char *folder = pack_folder();
     if (!folder) {
         return rom_path;
     }
@@ -233,7 +256,7 @@ void theme_pack_note_mixing (int ms) {
 
 const char *theme_pack_font (void) {
     static char path[160];
-    const char *folder = safe_mode_active() ? NULL : card_themes_folder();
+    const char *folder = pack_folder();
     if (!folder) {
         return NULL;
     }

@@ -52,4 +52,10 @@ void theme_pack_note_mixing (int ms);
 /** The theme's font file, or NULL when it has none (or it is too large for this console). */
 const char *theme_pack_font (void);
 
+/** The Theme list's preview: take sounds and the font from this theme folder (NULL: the menu's own) instead of the theme in use, until theme_pack_preview_end(). Reload the sounds after either. */
+void theme_pack_preview_folder (const char *folder);
+
+/** Back to the theme in use's files. */
+void theme_pack_preview_end (void);
+
 #endif /* THEME_PACK_H__ */

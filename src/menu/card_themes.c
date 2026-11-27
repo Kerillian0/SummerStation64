@@ -163,3 +163,14 @@ const char *card_themes_path_of (int choice) {
     }
     return path;
 }
+
+const char *card_themes_folder_of (int choice) {
+    static char folder[120];
+    ensure_scanned();
+    int i = choice - THEME_CHOICE_CARD;
+    if (i < 0 || i >= count) {
+        return NULL;
+    }
+    snprintf(folder, sizeof(folder), "%s/%s", CARD_THEMES_DIR, names[i]);
+    return folder;
+}
