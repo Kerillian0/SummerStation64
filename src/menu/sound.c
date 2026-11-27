@@ -106,8 +106,11 @@ void sound_init_sfx (void) {
 /**
  * @brief Initialize the background music.
  */
+static char bgm_path[160];  // SummerStation64: the music file open now, so a theme with the same song doesn't restart it
+
 void sound_init_bgm (void) {
     const char *path = theme_pack_sound("music.wav64", "rom:/menu/sounds/bgm.wav64");
+    snprintf(bgm_path, sizeof(bgm_path), "%s", path);
     bgm_card = strncmp(path, "rom:", 4) != 0 && card_music_open(path);
     if (bgm_card) {
         bgm_wave = card_music_wave();
@@ -220,7 +223,7 @@ void sound_reload_files (void) {
         sound_init_sfx();
         sfx_enabled = was_enabled;
     }
-    if (bgm_opened) {
+    if (bgm_opened && strcmp(theme_pack_sound("music.wav64", "rom:/menu/sounds/bgm.wav64"), bgm_path) != 0) {  // the same song keeps playing
         mixer_ch_stop(SOUND_BGM_CHANNEL);
         sound_close_bgm();
         sound_init_bgm();

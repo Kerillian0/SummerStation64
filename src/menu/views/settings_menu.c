@@ -1833,12 +1833,31 @@ static void draw_help_box (const char *heading, const char *help, const char *no
         rdpq_text_printf(&(rdpq_textparms_t) { .width = HELP_BADGE_WIDTH, .height = PILL_HEIGHT, .align = ALIGN_CENTER,
             .valign = VALIGN_CENTER, .style_id = STL_WHITE }, FNT_DEFAULT, bx1 - HELP_BADGE_WIDTH, by0, "%s", badge);
     }
-    rdpq_text_printf(&(rdpq_textparms_t) {
-        .width = x1 - x0 - (HELP_PAD * 2),
-        .height = y1 - (HELP_Y + 2 + HELP_HEADING) - 2,
-        .wrap = WRAP_WORD,
-        .style_id = STL_GRAY,
-    }, FNT_DEFAULT, x0 + HELP_PAD, HELP_Y + 2 + HELP_HEADING, "%s%s", help, note);
+    /* Laid out once per text and kept; only drawn each frame (a long help
+       text laid out every frame took up to 4.5 ms, 2026-11-27). */
+    static char text[1024];
+    static char laid_text[1024];
+    static int laid_width = -1, laid_height = -1;
+    static rdpq_paragraph_t *laid = NULL;
+    int width = x1 - x0 - (HELP_PAD * 2);
+    int height = y1 - (HELP_Y + 2 + HELP_HEADING) - 2;
+    snprintf(text, sizeof(text), "%s%s", help, note);
+    if (!laid || width != laid_width || height != laid_height || strcmp(text, laid_text) != 0) {
+        if (laid) {
+            rdpq_paragraph_free(laid);
+        }
+        int bytes = strlen(text);
+        laid = rdpq_paragraph_build(&(rdpq_textparms_t) {
+            .width = width,
+            .height = height,
+            .wrap = WRAP_WORD,
+            .style_id = STL_GRAY,
+        }, FNT_DEFAULT, text, &bytes);
+        memcpy(laid_text, text, sizeof(laid_text));
+        laid_width = width;
+        laid_height = height;
+    }
+    rdpq_paragraph_render(laid, x0 + HELP_PAD, HELP_Y + 2 + HELP_HEADING);
     help_time_note(get_ticks_us() - help_start);
 }
 
