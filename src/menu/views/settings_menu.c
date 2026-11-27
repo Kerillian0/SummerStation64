@@ -14,6 +14,7 @@
 #include "../game_start.h"
 #include "../builtin_themes.h"
 #include "../card_themes.h"
+#include "../theme_browse.h"
 #include "../intro_logo.h"
 #include "../art_tint.h"
 #include "../games_folders.h"
@@ -1121,6 +1122,9 @@ static bool pick_open (const item_t *it) {
         return false;
     }
     picking = it;
+    if (it->option == OPTION_THEME) {
+        theme_browse_open(pick_values, pick_count);     /* colour squares, and the theme under the cursor shown live */
+    }
     pick_row = 0;
     for (int i = 0; i < pick_count; i++) {
         if (pick_values[i] == options_get(it->option)) {
@@ -1146,6 +1150,9 @@ static void pick_process (menu_t *menu) {
         pick_row = (pick_row + step >= pick_count) ? pick_count - 1 : pick_row + step;
         sound_play_effect(SFX_CURSOR);
     } else if (menu->actions.enter) {
+        if (picking->option == OPTION_THEME) {
+            theme_browse_close(true);
+        }
         options_change(picking->option, pick_values[pick_row]);
         if (picking->changed) {
             picking->changed(menu);
@@ -1156,6 +1163,9 @@ static void pick_process (menu_t *menu) {
         sound_play_effect(SFX_SETTING);
         return;
     } else if (menu->actions.back) {
+        if (picking->option == OPTION_THEME) {
+            theme_browse_close(false);  /* the theme in use comes back */
+        }
         picking = NULL;
         sound_play_effect(SFX_EXIT);
         return;
@@ -1165,37 +1175,45 @@ static void pick_process (menu_t *menu) {
     } else if (pick_row >= pick_first + PICK_ROWS_SHOWN) {
         pick_first = pick_row - PICK_ROWS_SHOWN + 1;
     }
+    if (picking->option == OPTION_THEME) {
+        theme_browse_step(pick_values[pick_row]);
+    }
 }
 
 static void pick_draw (void) {
     if (!picking) {
         return;
     }
+    bool themes = (picking->option == OPTION_THEME);   /* the Theme list carries colour squares */
+    int width = themes ? (PICK_WIDTH + THEME_BROWSE_SWATCH_WIDTH + 16) : PICK_WIDTH;
     int shown = (pick_count < PICK_ROWS_SHOWN) ? pick_count : PICK_ROWS_SHOWN;
     int height = 40 + (shown * PICK_ROW_HEIGHT) + 8;
-    ui_components_dialog_draw(PICK_WIDTH, height);
-    int x0 = DISPLAY_CENTER_X - (PICK_WIDTH / 2);
+    ui_components_dialog_draw(width, height);
+    int x0 = DISPLAY_CENTER_X - (width / 2);
     int y0 = DISPLAY_CENTER_Y - (height / 2);
-    rdpq_text_printf(&(rdpq_textparms_t) { .width = PICK_WIDTH, .height = 26, .align = ALIGN_CENTER, .valign = VALIGN_CENTER,
+    rdpq_text_printf(&(rdpq_textparms_t) { .width = width, .height = 26, .align = ALIGN_CENTER, .valign = VALIGN_CENTER,
         .wrap = WRAP_ELLIPSES, .style_id = STL_GRAY }, FNT_DEFAULT, x0, y0 + 6, "%s", picking->label);
     int current = options_get(picking->option);
     static animations_glide_t pick_glide;
     int bar_y = animations_glide(&pick_glide, y0 + 34 + ((pick_row - pick_first) * PICK_ROW_HEIGHT));   /* Showy: the bar glides between rows */
-    ui_components_box_draw(x0 + 8, bar_y, x0 + PICK_WIDTH - 8, bar_y + PICK_ROW_HEIGHT, CONTEXT_MENU_HIGHLIGHT_COLOR);
+    ui_components_box_draw(x0 + 8, bar_y, x0 + width - 8, bar_y + PICK_ROW_HEIGHT, CONTEXT_MENU_HIGHLIGHT_COLOR);
     for (int i = 0; i < shown; i++) {
         int r = pick_first + i;
         int y = y0 + 34 + (i * PICK_ROW_HEIGHT);
+        if (themes) {
+            theme_browse_swatch_draw(pick_values[r], x0 + width - 44 - THEME_BROWSE_SWATCH_WIDTH, y, PICK_ROW_HEIGHT);
+        }
         rdpq_text_printf(&(rdpq_textparms_t) { .width = PICK_WIDTH - 72, .height = PICK_ROW_HEIGHT, .valign = VALIGN_CENTER,
             .wrap = WRAP_ELLIPSES, .style_id = (pick_values[r] == current) ? STL_GREEN : STL_DEFAULT },
             FNT_DEFAULT, x0 + 24, y, "%s", picking->choice_name(pick_values[r]));
     }
     if (pick_first > 0) {
         rdpq_text_printf(&(rdpq_textparms_t) { .width = 20, .height = PICK_ROW_HEIGHT, .valign = VALIGN_CENTER }, FNT_DEFAULT,
-            x0 + PICK_WIDTH - 36, y0 + 34, "▲");
+            x0 + width - 36, y0 + 34, "▲");
     }
     if (pick_first + shown < pick_count) {
         rdpq_text_printf(&(rdpq_textparms_t) { .width = 20, .height = PICK_ROW_HEIGHT, .valign = VALIGN_CENTER }, FNT_DEFAULT,
-            x0 + PICK_WIDTH - 36, y0 + 34 + ((shown - 1) * PICK_ROW_HEIGHT), "▼");
+            x0 + width - 36, y0 + 34 + ((shown - 1) * PICK_ROW_HEIGHT), "▼");
     }
     animations_dialog_end();
 }
@@ -2143,6 +2161,7 @@ void view_settings_menu_init (menu_t *menu) {
     confirm_delete = -1;
     notice = NULL;
     picking = NULL;
+    theme_browse_close(false);  /* in case Settings was left with a theme shown from the list */
     bool back_from_tool = tool_open;
     tool_open = false;
     rows_rise_pending = !back_from_tool;   /* Showy: the rows rise into place (draw()) */

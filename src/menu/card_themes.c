@@ -35,8 +35,11 @@ static int by_name (const void *a, const void *b) {
     return strcasecmp((const char *) a, (const char *) b);
 }
 
+static int generation = 0;  /* goes up at every rescan (card_themes_generation()) */
+
 void card_themes_rescan (void) {
     scanned = true;
+    generation++;
     count = 0;
     if (!directory_exists(CARD_THEMES_DIR)) {
         return;
@@ -145,4 +148,18 @@ bool card_themes_choose (const char *name) {
         }
     }
     return false;
+}
+
+int card_themes_generation (void) {
+    return generation;
+}
+
+const char *card_themes_path_of (int choice) {
+    static char path[160];
+    ensure_scanned();
+    int i = choice - THEME_CHOICE_CARD;
+    if (i < 0 || i >= count || !theme_file(names[i], path, sizeof(path))) {
+        return NULL;
+    }
+    return path;
 }

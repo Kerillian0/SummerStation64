@@ -43,6 +43,12 @@ const char *card_themes_path (void);
 /** The folder name of the card theme in use, or NULL if the choice is not a card theme. */
 const char *card_themes_name_in_use (void);
 
+/** The theme file of any choice's card theme (not only the one in use), or NULL. The text is overwritten by the next call. */
+const char *card_themes_path_of (int choice);
+
+/** Goes up each time the folder is read again, so lists made from it know to start over. */
+int card_themes_generation (void);
+
 /** True if a theme folder of this name holds a theme file (any case). */
 bool card_themes_exists (const char *name);
 

@@ -864,6 +864,19 @@ void theme_init (void) {
     }
 }
 
+bool theme_load_choice (theme_t *t, int choice) {
+    theme_set_defaults(t);
+    builtin_theme_apply(t, choice);
+    if (choice == BUILTIN_THEME_FROM_CARD) {
+        return theme_parse_file(t, THEME_INI_PATH) || theme_parse_file(t, THEME_TXT_PATH);
+    }
+    if (choice >= THEME_CHOICE_CARD) {
+        const char *path = card_themes_path_of(choice);
+        return path && theme_parse_file(t, path);
+    }
+    return false;
+}
+
 void theme_reload (void) {
     theme_background_suspend();     /* lets go of the old background... */
     theme_background_resume();      /* ...and the new one is built on the next draw */

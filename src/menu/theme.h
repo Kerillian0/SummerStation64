@@ -105,6 +105,13 @@ bool theme_drawn_live (const theme_t *t);
 /** Fill `t` with the defaults a theme.ini starts from (no features set). */
 void theme_defaults (theme_t *t);
 
+/**
+ * Fill `t` with the theme of a Settings choice (a built-in, "From SD Card" or
+ * a card theme), without using it. Reads the card for the last two.
+ * @return true if a file on the card was read.
+ */
+bool theme_load_choice (theme_t *t, int choice);
+
 /** Current theme (defaults if nothing was loaded). */
 const theme_t *theme_get (void);
 
