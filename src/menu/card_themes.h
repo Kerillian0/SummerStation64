@@ -34,6 +34,12 @@ const char *card_themes_choice_name (int choice);
 /** The theme in use as a Settings choice: the Theme row's, or the Night Theme's at night (day_night.h). */
 int card_themes_in_use_choice (void);
 
+/** A collection's theme in use from now on (a Settings choice), before the Night Theme and the Theme row; -1 ends it. Apply with theme_reload(). */
+void card_themes_override (int choice);
+
+/** The Settings choice of the card theme in this folder, or -1. */
+int card_themes_choice_of_name (const char *name);
+
 /** Note which card theme the Night Theme is (call after option `night_theme` changes). */
 void card_themes_note_night (void);
 

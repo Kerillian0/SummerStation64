@@ -96,6 +96,7 @@ SRCS = \
 	menu/day_night.c \
 	menu/overlay.c \
 	menu/accent_follow.c \
+	menu/collection_theme.c \
 	menu/memory_log.c \
 	menu/log_file.c \
 	menu/tab_names.c \

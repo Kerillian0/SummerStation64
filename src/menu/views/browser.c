@@ -55,6 +55,7 @@
 #include "../box_motion.h"
 #include "../wallpaper.h"
 #include "../overlay.h"
+#include "../collection_theme.h"
 #include "../accent_follow.h"
 #include "../cover_list.h"
 #include "../carousel.h"
@@ -1370,10 +1371,14 @@ static void card_rename (menu_t *menu, void *arg) {
 static void card_delete (menu_t *menu, void *arg) {
     collection_edit_delete(collections_mine(collections_ui_selected()));
 }
+static void card_theme (menu_t *menu, void *arg) {
+    collection_theme_pick(collections_id(collections_ui_selected()));
+}
 static component_context_menu_t card_menu = {
     .row_selected = -1,     // hidden until shown
     .list = {
         { .text = "New collection", .action = card_new },
+        { .text = "Theme for this collection...", .action = card_theme },
         { .text = "Rename", .action = card_rename },
         { .text = "Delete collection", .action = card_delete },
         COMPONENT_CONTEXT_MENU_LIST_END,
@@ -1381,7 +1386,7 @@ static component_context_menu_t card_menu = {
 };
 static void card_menu_show (void) {
     bool mine = collections_mine(collections_ui_selected()) >= 0;
-    card_menu.list[1].text = mine ? "Rename" : NULL;    // the list ends at the first row without text
+    card_menu.list[2].text = mine ? "Rename" : NULL;    // the list ends at the first row without text
     ui_components_context_menu_init(&card_menu);
     ui_components_context_menu_show(&card_menu);
 }
@@ -1652,6 +1657,12 @@ static void browser_show_shelf (menu_t *menu, bool homebrew, bool retro, bool ha
     }
 }
 
+// The collection whose games are on the row (the Collections tab or a
+// collection's own tab), or -1: for its theme (collection_theme.h).
+int browser_collection_shown (void) {
+    return (collections_tab && !folders_tab) ? collection_open : -1;
+}
+
 // Open a collection on the Collections tab (its number), or -1 to go back to the cards.
 static void collection_show (menu_t *menu, int which) {
     carousel_art_reset();
@@ -1761,6 +1772,9 @@ static void process (menu_t *menu) {
     }
     if (dd_pair_process(menu)) {
         return;     // choosing a disk's cartridge
+    }
+    if (collection_theme_process(menu)) {
+        return;     // the list of themes for a collection (collection_theme.h)
     }
     if (collection_edit_process(menu)) {
         return;     // putting a game in collections, naming one, or deleting one
@@ -2926,6 +2940,7 @@ static void draw (menu_t *menu, surface_t *d) {
     letter_wheel_draw();    // Z held: the letter dial over the covers, or a name being spelled (a collection, a file's new name)
     ui_components_context_menu_draw(&card_menu);
     collection_edit_draw(); // the list of the player's collections, or "Delete this collection?"
+    collection_theme_draw();    // the list of themes for a collection
     dd_pair_draw(); // a disk's cartridge being chosen
     ui_components_context_menu_draw(&hide_menu);
     if (hide_count == 1 && !versions_screen_active()) {   // after the column (hiding one version) has folded away

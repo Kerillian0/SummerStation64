@@ -33,6 +33,7 @@
 #include "day_night.h"
 #include "overlay.h"
 #include "accent_follow.h"
+#include "collection_theme.h"
 #include "debug_stats.h"
 #include "intro.h"
 #include "profiles.h"
@@ -284,6 +285,7 @@ void menu_run (boot_params_t *boot_params) {
             day_night_poll(menu);       // the Night Theme takes over, or hands back, by the clock (day_night.h)
             overlay_frame_begin();      // snow, leaves...: only where a screen asks this frame (overlay.h)
             accent_follow_frame_begin();    // the theme's own accent again; a cover row may change it (accent_follow.h)
+            collection_theme_poll(menu);    // a collection's own theme while it is open (collection_theme.h)
             actions_update(menu);
 
             view_t *view = menu_get_view(menu->mode);

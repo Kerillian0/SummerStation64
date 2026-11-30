@@ -8,6 +8,7 @@
 #include <string.h>
 #include <libdragon.h>
 
+#include "collection_theme.h"
 #include "my_collections.h"
 #include "profiles.h"
 #include "safe_file.h"
@@ -162,6 +163,7 @@ int my_collections_create (const char *name) {
 void my_collections_rename (int k, const char *name) {
     load();
     if (k >= 0 && k < count) {
+        collection_theme_rename(list[k]->name, name);     /* its theme goes with it */
         snprintf(list[k]->name, sizeof(list[k]->name), "%s", name);
         save();
     }

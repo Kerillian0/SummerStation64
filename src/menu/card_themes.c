@@ -72,8 +72,35 @@ static void ensure_scanned (void) {
     }
 }
 
-/* The theme in use: the Theme row's, or the Night Theme's at night (day_night.h). */
+/* A collection's theme while it is open (collection_theme.h): it comes first. */
+static int override_choice = -1;
+static int override_key = 0;
+
+void card_themes_override (int choice) {
+    override_choice = choice;
+    override_key = 0;
+    int i = choice - THEME_CHOICE_CARD;
+    if (i >= 0) {
+        ensure_scanned();
+        override_key = (i < count) ? key_of(names[i]) : 0;
+    }
+}
+
+int card_themes_choice_of_name (const char *name) {
+    ensure_scanned();
+    for (int i = 0; i < count; i++) {
+        if (!strcasecmp(names[i], name)) {
+            return THEME_CHOICE_CARD + i;
+        }
+    }
+    return -1;
+}
+
+/* The theme in use: a collection's, else the Theme row's, or the Night Theme's at night (day_night.h). */
 int card_themes_in_use_choice (void) {
+    if (override_choice >= 0) {
+        return override_choice;
+    }
     if (day_night_is_night()) {
         return options_get(OPTION_NIGHT_THEME) - 1;
     }
@@ -82,6 +109,19 @@ int card_themes_in_use_choice (void) {
 
 /* The list's place of the theme in use, found again by its folder name. */
 static int slot_in_use (void) {
+    if (override_choice >= 0) {
+        if (override_choice < THEME_CHOICE_CARD) {
+            return -1;
+        }
+        ensure_scanned();
+        for (int i = 0; i < count; i++) {
+            if (key_of(names[i]) == override_key) {
+                override_choice = THEME_CHOICE_CARD + i;    /* the list moved: follow the folder */
+                return i;
+            }
+        }
+        return -1;
+    }
     bool night = day_night_is_night();
     option_t which = night ? OPTION_NIGHT_THEME : OPTION_THEME;
     int choice = card_themes_in_use_choice();
