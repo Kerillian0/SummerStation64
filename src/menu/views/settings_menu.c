@@ -526,6 +526,8 @@ static const item_t panel_badge_items[] = {
     CHOICES("Save Found", OPTION_BADGE_SAVE, 2, games_ui_badge_shown_name, NULL, "Save found, for games with a save on the card."),
     CHOICES("Hack", OPTION_BADGE_HACK, 2, games_ui_badge_shown_name, NULL, "The orange Hack on ROM hacks. The Hacks filter step and tab still find them."),
     CHOICES("Status", OPTION_BADGE_STATUS, 2, games_ui_badge_shown_name, NULL, "Your own mark: Playing, Backlog, Beaten or 100%. The status filter steps and Sort By Status still use it."),
+    CHOICES("Accessory Badges", OPTION_PAK_BADGES, PAK_BADGES_COUNT, games_ui_pak_badges_name, NULL,
+        "Show which accessories a game uses (Controller Pak, Rumble Pak, Transfer Pak) under its name. Colored puts each in its own colored box, like Save found; Plain shows them in grey. Known for most games from the menu's built-in list."),
 };
 static const category_t panel_badge_page = { "Title Panel Badges", panel_badge_items, COUNT(panel_badge_items) };
 
@@ -536,12 +538,10 @@ static void open_panel_badges_row (menu_t *menu) {
 
 static const item_t badge_items[] = {
     ACTION("Title Panel Badges...", open_panel_badges_row,
-        "Pick which badges show under a game's name on the rows of covers: New, Players, Expansion Pak, Save Found, Hack and Status. Accessory badges are their own row below."),
+        "Pick which badges show under a game's name on the rows of covers: New, Players, Expansion Pak, Save Found, Hack, Status, and the Rumble, Controller and Transfer Pak badges."),
     FEATURE("Favorite Heart", FEATURE_FAVORITE_HEART, "Mark a favorite game with a heart beside its name. Off shows the word Favorite under the name."),
     FEATURE("Memory Badge", FEATURE_MEMORY_BADGE, "Show a small Expansion Pak or Jumper Pak under the clock, with the console's memory (8MB or 4MB)."),
     FEATURE("Controller Marks", FEATURE_CONTROLLER_MARKS, "With two or more controllers plugged in, show the four controller ports under the clock in place of the Memory Badge, lit for each one in use. C-up / C-down on the Games tab then also offer Party: the games for that many players."),
-    CHOICES("Accessory Badges", OPTION_PAK_BADGES, PAK_BADGES_COUNT, games_ui_pak_badges_name, NULL,
-        "Show which accessories a game uses (Controller Pak, Rumble Pak, Transfer Pak) under its name. Colored puts each in its own colored box, like Save found; Plain shows them in grey. Known for most games from the menu's built-in list."),
     FEATURE("Dump Check Marks", FEATURE_DUMP_MARKS, "A green check for a known good dump, an amber ? for a copy that differs from it, a red X for a bad dump. Needs menu/verified.txt from the Card Prep page."),
     FEATURE("Review Scores", FEATURE_REVIEW_SCORES, "A game's review score out of 10 beside its name and on Game info: green from 7.5, yellow from 5.0, red below. Adds Review Score to Sort By; hacks show none. The scores come only from menu/reviewscores.txt on the SD card."),
     FEATURE("Collection Progress", FEATURE_COLLECTION_PROGRESS, "On the Collections tab, a card says how many of its games are beaten (Beaten or 100%, from Game Status), with a green bar under its covers, and Complete once all of them are. Needs Game Status on (Games > Library)."),

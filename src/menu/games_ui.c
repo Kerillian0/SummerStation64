@@ -713,6 +713,12 @@ void games_ui_title_panel_draw (const char *title, const char *detail, const cha
         /* Not looked up yet: what is known at once. A hack and a new game say so from the start. */
         const char *extra = extra_label;
         extra_label = NULL;
+        /* Look > Badges > Title Panel Badges...: the hidden ones aren't drawn here either. */
+        hack = hack && options_get(OPTION_BADGE_HACK) == 0;
+        is_new = is_new && options_get(OPTION_BADGE_NEW) == 0;
+        if (options_get(OPTION_BADGE_STATUS) != 0) {
+            status = 0;
+        }
         if (hack || is_new || with || status > 0 || extra) {
             if (lead || with) {
                 x = games_ui_badge(x, y, lead ? lead : detail, STL_DEFAULT, false);
