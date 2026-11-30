@@ -79,6 +79,8 @@ typedef enum {
     OPTION_COVER_SIZE,  /**< a cover_size_t value: the cover rows' covers smaller or larger (carousel.h) */
     OPTION_SIDE_COUNT,  /**< a side_count_t value: one or two covers each side of the middle one (carousel.h) */
     OPTION_MINIMAL,     /**< 1: the cover rows leave out the button hints and the position bar (games_ui.h) */
+    OPTION_TAB_STYLE,   /**< a tab_style_t value: boxes, underline or names only (games_ui.h) */
+    OPTION_CLOCK_STYLE, /**< a clock_style_t value: in a box, plain or hidden (games_ui.h) */
     OPTION_COUNT
 } option_t;
 

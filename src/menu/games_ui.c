@@ -300,6 +300,7 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     games_tab_t shown[GAMES_TAB_COUNT];
     int count = tabs_list(shown);
 
+    int tab_style = options_get(OPTION_TAB_STYLE);  /* Look > Layout > Tab Bar */
     bool scrolls = (count > BAR_PLACES);
     int width = scrolls ? BAR_TAB_NARROW : TOPBAR_TAB_WIDTH;
     int step = width + TOPBAR_TAB_GAP;
@@ -343,15 +344,24 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
         if (i == here) {
             selected_x = x;
-            round_fill(x, TOPBAR_Y, x + width, TOPBAR_Y + TOPBAR_HEIGHT, theme_get()->tab_inactive);   /* under the block, until it arrives */
-        } else {
+            if (tab_style == TAB_STYLE_FILLED) {
+                round_fill(x, TOPBAR_Y, x + width, TOPBAR_Y + TOPBAR_HEIGHT, theme_get()->tab_inactive);   /* under the block, until it arrives */
+            }
+        } else if (tab_style == TAB_STYLE_FILLED) {
             pill(x, width, tabs_label(shown[i]), false);    /* a long collection name ends in ... */
+        } else {
+            tab_label(x, width, STL_GRAY, tabs_label(shown[i]));   /* Underline, Text Only: no boxes */
         }
     }
     if (here >= 0) {
         static bar_slide_t block_slide;
         int block_x = x0 + bar_slide(&block_slide, here * step, showy ? TAB_GLIDE_MS : BAR_BLOCK_SNAPPY_MS) - scroll;
-        round_fill(block_x - 2, TOPBAR_Y - 2, block_x + width + 2, TOPBAR_Y + TOPBAR_HEIGHT + 2, theme_get()->accent);
+        if (tab_style == TAB_STYLE_FILLED) {
+            round_fill(block_x - 2, TOPBAR_Y - 2, block_x + width + 2, TOPBAR_Y + TOPBAR_HEIGHT + 2, theme_get()->accent);
+        } else if (tab_style == TAB_STYLE_UNDERLINE) {
+            /* A bar under the name, gliding like the block. */
+            round_fill(block_x + 12, TOPBAR_Y + TOPBAR_HEIGHT - 2, block_x + width - 12, TOPBAR_Y + TOPBAR_HEIGHT + 2, theme_get()->accent);
+        }
         if (selected_x >= 0) {
             tab_label(selected_x, width, STL_WHITE, tabs_label(selected));
         }
@@ -367,13 +377,18 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
     }
 
-    /* The clock only shows when the cart's clock is working. */
-    if (menu->current_time >= 0) {
+    /* The clock only shows when the cart's clock is working (and Look > Layout > Clock isn't Hidden). */
+    int clock_style = options_get(OPTION_CLOCK_STYLE);
+    if (menu->current_time >= 0 && clock_style != CLOCK_STYLE_HIDDEN) {
         struct tm *now = localtime(&menu->current_time);
         if (now) {
             char clock[16];
             games_ui_time(clock, sizeof(clock), now->tm_hour, now->tm_min);
-            pill(VISIBLE_AREA_X1 - TOPBAR_INSET - CLOCK_WIDTH, CLOCK_WIDTH, clock, false);
+            if (clock_style == CLOCK_STYLE_PLAIN) {
+                tab_label(VISIBLE_AREA_X1 - TOPBAR_INSET - CLOCK_WIDTH, CLOCK_WIDTH, STL_DEFAULT, clock);
+            } else {
+                pill(VISIBLE_AREA_X1 - TOPBAR_INSET - CLOCK_WIDTH, CLOCK_WIDTH, clock, false);
+            }
         }
     }
 
@@ -388,6 +403,14 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
             memory_badge_draw();
         }
     }
+}
+
+const char *games_ui_tab_style_name (int value) {
+    return (value == TAB_STYLE_FILLED) ? "Filled" : (value == TAB_STYLE_UNDERLINE) ? "Underline" : (value == TAB_STYLE_TEXT) ? "Text Only" : "";
+}
+
+const char *games_ui_clock_style_name (int value) {
+    return (value == CLOCK_STYLE_PILL) ? "In a Box" : (value == CLOCK_STYLE_PLAIN) ? "Plain" : (value == CLOCK_STYLE_HIDDEN) ? "Hidden" : "";
 }
 
 bool games_ui_minimal (void) {
