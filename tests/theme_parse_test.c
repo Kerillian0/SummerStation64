@@ -328,6 +328,22 @@ static void test_write_read_back (void) {
         theme_parse_file(&b, "/tmp/theme_write_test.ini");
         CHECK(b.drift == d);
     }
+    /* A sky that follows the clock: written only for a sky, read back on and off. */
+    for (int on = 0; on <= 1; on++) {
+        a.bg_type = THEME_BG_SKY;
+        a.time_of_day = on;
+        theme_write_file(&a, "/tmp/theme_write_test.ini");
+        start(&b);
+        theme_parse_file(&b, "/tmp/theme_write_test.ini");
+        CHECK(b.time_of_day == (bool) on);
+    }
+    a.bg_type = THEME_BG_GRADIENT;
+    a.time_of_day = true;
+    theme_write_file(&a, "/tmp/theme_write_test.ini");
+    start(&b);
+    theme_parse_file(&b, "/tmp/theme_write_test.ini");
+    CHECK(!b.time_of_day);      /* only a sky has it */
+    a.time_of_day = false;
     /* A moving pattern: every direction and speed, and none written when still. */
     a.bg_type = THEME_BG_GRADIENT;
     a.pattern = THEME_PATTERN_DOTS;

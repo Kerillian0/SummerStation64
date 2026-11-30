@@ -35,6 +35,7 @@ typedef enum {
     R_MIDDLE,
     R_COLOR3,
     R_DRIFT,
+    R_CLOCK,
     R_DIRECTION,
     R_PATTERN,
     R_PATTERN_COLOR,
@@ -92,7 +93,8 @@ static bool row_shown (row_t row) {
         case R_MIDDLE:
         case R_DIRECTION: return gradient();
         case R_COLOR3: return (gradient() && edit.use_color3) || sky();
-        case R_DRIFT: return sky();
+        case R_DRIFT:
+        case R_CLOCK: return sky();
         case R_PATTERN: return !sky();     /* the sky draws no pattern */
         case R_PATTERN_COLOR:
         case R_PATTERN_SIZE:
@@ -139,6 +141,7 @@ static const char *row_label (row_t row) {
         case R_MIDDLE: return "Middle Color";
         case R_COLOR3: return sky() ? "Clouds" : "Middle color";
         case R_DRIFT: return "Cloud drift";
+        case R_CLOCK: return "Follow the clock";
         case R_DIRECTION: return "Direction";
         case R_PATTERN: return "Pattern";
         case R_PATTERN_COLOR: return "Pattern color";
@@ -198,6 +201,7 @@ static void row_value (row_t row, char *out, size_t size) {
         case R_MIDDLE: snprintf(out, size, "%s", edit.use_color3 ? "On" : "Off"); break;
         case R_DIRECTION: snprintf(out, size, "%s", DIRECTIONS[edit.direction]); break;
         case R_DRIFT: if (edit.drift == 0) snprintf(out, size, "Still"); else snprintf(out, size, "%d", edit.drift); break;
+        case R_CLOCK: snprintf(out, size, "%s", edit.time_of_day ? "On" : "Off"); break;
         case R_PATTERN: snprintf(out, size, "%s", PATTERNS[edit.pattern]); break;
         case R_PATTERN_SIZE: snprintf(out, size, "%d", edit.pattern_size); break;
         case R_PATTERN_STRENGTH: snprintf(out, size, "%d%%", edit.pattern_opacity); break;
@@ -243,6 +247,9 @@ static bool row_step (row_t row, int way) {
         }
         case R_DIRECTION:
             edit.direction = (theme_dir_t) wrap(edit.direction + way, 4);
+            return true;
+        case R_CLOCK:
+            edit.time_of_day = !edit.time_of_day;
             return true;
         case R_PATTERN: {
             bool was_none = !patterned();

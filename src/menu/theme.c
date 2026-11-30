@@ -4,6 +4,7 @@
 #include <string.h>
 #include <strings.h>
 #include <ctype.h>
+#include <time.h>
 
 #include "memory_log.h"
 #include "theme.h"
@@ -51,6 +52,7 @@ static void theme_set_defaults (theme_t *t) {
     t->use_color3 = false;
     t->dither = true;
     t->drift = THEME_DRIFT_USUAL;
+    t->time_of_day = false;
     t->pattern = THEME_PATTERN_NONE;
     t->pattern_color = RGBA32(0xFF, 0xFF, 0xFF, 0xFF);
     t->pattern_size = 16;
@@ -79,6 +81,9 @@ static rgbf_t lerp (rgbf_t a, rgbf_t b, float t) {
 }
 
 static rgbf_t sky_color (const theme_t *t, float u, float v);   /* the sky, further down */
+static int sky_clock_minute (const theme_t *t);
+static void sky_palette (const theme_t *t, int minute);
+static int sky_made_minute = -1;    /* the clock step the sky picture was made for (-1: the theme's own colors) */
 
 static float gradient_pos (const theme_t *t, int x, int y, int w, int h) {
     switch (t->direction) {
@@ -304,6 +309,10 @@ static void theme_build_background (const theme_t *t) {
     if (type == THEME_BG_OCEAN && !ocean_prepare()) {
         type = THEME_BG_SOLID;      /* no memory to spare for it: plain water */
     }
+    if (type == THEME_BG_SKY) {
+        sky_made_minute = sky_clock_minute(t);
+        sky_palette(t, sky_made_minute);
+    }
 
     for (int by = 0; by < bh; by++) {
         for (int bx = 0; bx < bw; bx++) {
@@ -368,10 +377,74 @@ static float sky_noise (float u, float v, int cells_x, int cells_y, uint32_t see
     return top + (bottom - top) * fy;
 }
 
-/* u, v: 0-1 across and down the screen (u repeats every 1). */
+/* A sky that follows the clock (theme.ini `time_of_day`): the theme's own
+   colors are its night, and through the day it passes through dawn, day and
+   dusk, blended between these times (minutes after midnight). The clock is
+   taken in 10-minute steps, so the colors change at most every 10 minutes,
+   and only around dawn and dusk. */
+#define SKY_STEP_MIN    (10)
+typedef struct { int minute; int look; } sky_key_t;     /* look: 0 night (the theme's), 1 dawn, 2 day, 3 dusk */
+static const sky_key_t SKY_KEYS[] = {
+    { 0, 0 }, { 300, 0 }, { 390, 1 }, { 510, 2 }, { 1020, 2 }, { 1140, 3 }, { 1230, 0 }, { 1440, 0 },
+};
+static const uint32_t SKY_LOOKS[4][3] = {    /* glow (bottom), sky (top), clouds */
+    { 0, 0, 0 },                            /* night: the theme's own */
+    { 0xFF9E5E, 0x3B5BA5, 0xF4C2B0 },       /* dawn */
+    { 0xA8D8F8, 0x2F7FD8, 0xF4F8FF },       /* day */
+    { 0xFF7B3D, 0x4B3278, 0xF2A6A0 },       /* dusk */
+};
+static rgbf_t sky_glow, sky_top, sky_cloud;     /* the colors in use while a sky is made */
+
+static rgbf_t hex_f (uint32_t c) {
+    return (rgbf_t) { (float) ((c >> 16) & 255), (float) ((c >> 8) & 255), (float) (c & 255) };
+}
+
+/* The clock in 10-minute steps, or -1 when the sky doesn't follow it (or the clock isn't set). */
+static int sky_clock_minute (const theme_t *t) {
+    if (!t->time_of_day || t->bg_type != THEME_BG_SKY) {
+        return -1;
+    }
+    time_t now = time(NULL);
+    struct tm *tm = localtime(&now);
+    if (!tm || tm->tm_year < 100) {
+        return -1;
+    }
+    int m = tm->tm_hour * 60 + tm->tm_min;
+    return m - (m % SKY_STEP_MIN);
+}
+
+static void sky_palette (const theme_t *t, int minute) {
+    rgbf_t own[3];
+    own[0] = to_f(t->color1);
+    own[1] = to_f(t->color2);
+    own[2] = t->use_color3 ? to_f(t->color3) : lerp(own[1], (rgbf_t) { 255.0f, 255.0f, 255.0f }, 0.4f);
+    sky_glow = own[0]; sky_top = own[1]; sky_cloud = own[2];
+    if (minute < 0) {
+        return;
+    }
+    for (int i = 0; i + 1 < (int) (sizeof(SKY_KEYS) / sizeof(SKY_KEYS[0])); i++) {
+        const sky_key_t *a = &SKY_KEYS[i], *b = &SKY_KEYS[i + 1];
+        if (minute < a->minute || minute > b->minute) {
+            continue;
+        }
+        float f = (b->minute > a->minute) ? (float) (minute - a->minute) / (b->minute - a->minute) : 0.0f;
+        rgbf_t from[3], to[3];
+        for (int k = 0; k < 3; k++) {
+            from[k] = a->look ? hex_f(SKY_LOOKS[a->look][k]) : own[k];
+            to[k] = b->look ? hex_f(SKY_LOOKS[b->look][k]) : own[k];
+        }
+        sky_glow = lerp(from[0], to[0], f);
+        sky_top = lerp(from[1], to[1], f);
+        sky_cloud = lerp(from[2], to[2], f);
+        return;
+    }
+}
+
+/* u, v: 0-1 across and down the screen (u repeats every 1). Colors from sky_palette(). */
 static rgbf_t sky_color (const theme_t *t, float u, float v) {
-    rgbf_t glow = to_f(t->color1), top = to_f(t->color2);
-    rgbf_t cloud = t->use_color3 ? to_f(t->color3) : lerp(top, (rgbf_t) { 255.0f, 255.0f, 255.0f }, 0.4f);
+    (void) t;
+    rgbf_t glow = sky_glow, top = sky_top;
+    rgbf_t cloud = sky_cloud;
     rgbf_t base = lerp(top, glow, powf(v, 2.6f));
     float n = 0.0f, amp = 0.5f;
     int cx = 3, cy = 6;
@@ -500,16 +573,15 @@ static bool live_possible (const theme_t *t) {
     return !has_pattern(t) || pattern_period(t) > 0;
 }
 
-static void small_prepare (const theme_t *t) {
+static void small_fill (const theme_t *t) {
     int w = display_get_width();
     int h = display_get_height();
     int sw = w / SMALL_SCALE;
     int sh = h / SMALL_SCALE;
     bool sky = (t->bg_type == THEME_BG_SKY);
-    gradient_small = surface_alloc(FMT_RGBA32, sw + (sky ? 1 : 0), sh);    /* the sky's last column repeats its first, for the drift */
-    if (!gradient_small.buffer) {
-        debugf("theme: no memory for the small gradient, plain color instead\n");
-        return;
+    if (sky) {
+        sky_made_minute = sky_clock_minute(t);
+        sky_palette(t, sky_made_minute);
     }
     for (int y = 0; y < sh; y++) {
         uint32_t *out = (uint32_t *) ((uint8_t *) gradient_small.buffer + y * gradient_small.stride);
@@ -520,6 +592,47 @@ static void small_prepare (const theme_t *t) {
             out[x] = (to_byte(c.r) << 24) | (to_byte(c.g) << 16) | (to_byte(c.b) << 8) | 0xFF;
         }
     }
+}
+
+static void small_prepare (const theme_t *t) {
+    int sw = display_get_width() / SMALL_SCALE;
+    int sh = display_get_height() / SMALL_SCALE;
+    bool sky = (t->bg_type == THEME_BG_SKY);
+    gradient_small = surface_alloc(FMT_RGBA32, sw + (sky ? 1 : 0), sh);    /* the sky's last column repeats its first, for the drift */
+    if (!gradient_small.buffer) {
+        debugf("theme: no memory for the small gradient, plain color instead\n");
+        return;
+    }
+    small_fill(t);
+}
+
+/* A sky that follows the clock: made again, in the same memory, when the
+   clock has moved on a step and the colors are different. Looked at once a
+   minute. */
+static void sky_follow_clock (void) {
+    static uint32_t looked_at = 0;
+    uint32_t now = get_ticks_ms();
+    if (!theme.time_of_day || now - looked_at < 60000) {
+        return;
+    }
+    looked_at = now;
+    int minute = sky_clock_minute(&theme);
+    if (minute == sky_made_minute) {
+        return;
+    }
+    rgbf_t glow = sky_glow, top = sky_top, cloud = sky_cloud;
+    sky_palette(&theme, minute);
+    bool same = to_byte(glow.r) == to_byte(sky_glow.r) && to_byte(glow.g) == to_byte(sky_glow.g) && to_byte(glow.b) == to_byte(sky_glow.b)
+             && to_byte(top.r) == to_byte(sky_top.r) && to_byte(top.g) == to_byte(sky_top.g) && to_byte(top.b) == to_byte(sky_top.b)
+             && to_byte(cloud.r) == to_byte(sky_cloud.r) && to_byte(cloud.g) == to_byte(sky_cloud.g) && to_byte(cloud.b) == to_byte(sky_cloud.b);
+    if (same) {
+        sky_made_minute = minute;   /* night or day all along: nothing to make */
+        return;
+    }
+    uint32_t start = get_ticks_ms();
+    rspq_wait();    /* the last frame may still be drawing from it */
+    small_fill(&theme);
+    debugf("theme: the sky made again for %d:%02d in %d ms\n", minute / 60, minute % 60, (int) (get_ticks_ms() - start));
 }
 
 static bool tile_prepare (const theme_t *t) {
@@ -739,6 +852,7 @@ static void live_draw (int x0, int y0, int x1, int y1, int bright) {
     bool gradient = (theme.bg_type == THEME_BG_GRADIENT);
 
     if (gradient_small.buffer && theme.bg_type == THEME_BG_SKY) {
+        sky_follow_clock();
         sky_draw(x0, y0, x1, y1, bright, w, h);
         return;
     }

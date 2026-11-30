@@ -87,6 +87,7 @@ typedef struct {
     color_t color3;
     bool use_color3;
     bool dither;
+    bool time_of_day;   /* sky: its colors follow the clock (theme.ini `time_of_day`); the theme's own are the night look */
     int drift;          /* sky: how fast the clouds drift (theme.ini `drift`), 0 still to THEME_DRIFT_MAX; THEME_DRIFT_USUAL by default */
     char image[64];
 

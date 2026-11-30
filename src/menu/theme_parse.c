@@ -76,6 +76,8 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             else if (!strcasecmp(v, "image")) t->bg_type = THEME_BG_IMAGE;
             else if (!strcasecmp(v, "ocean")) t->bg_type = THEME_BG_OCEAN;
             else if (!strcasecmp(v, "sky")) t->bg_type = THEME_BG_SKY;
+        } else if (!strcasecmp(key, "time_of_day")) {
+            t->time_of_day = (atoi(v) != 0);
         } else if (!strcasecmp(key, "drift")) {
             int d = atoi(v);
             t->drift = (d < 0) ? 0 : ((d > THEME_DRIFT_MAX) ? THEME_DRIFT_MAX : d);
@@ -243,6 +245,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     fprintf(f, "direction = %s\ndither = %d\n", direction_name(t->direction), t->dither ? 1 : 0);
     if (t->bg_type == THEME_BG_SKY) {
         fprintf(f, "drift = %d\n", t->drift);
+        if (t->time_of_day) {
+            fprintf(f, "time_of_day = 1\n");
+        }
     }
     if (t->image[0]) {
         fprintf(f, "image = %s\n", t->image);
