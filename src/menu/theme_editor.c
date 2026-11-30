@@ -61,7 +61,7 @@ static int first_row = 0;
 static bool rebuild_pending = false;
 static uint64_t rebuild_at = 0;
 
-typedef enum { ASK_NONE, ASK_LEAVE, ASK_REPLACE, ASK_BRING } ask_t;
+typedef enum { ASK_NONE, ASK_LEAVE, ASK_REPLACE, ASK_BRING, ASK_QUICK } ask_t;
 static ask_t ask = ASK_NONE;
 static char save_name[41];
 static const char *message = NULL;     /* shown until any button is pressed */
@@ -704,6 +704,18 @@ static void begin_save (void) {
     letter_wheel_name_begin("Theme name", start, named);
 }
 
+/* START: save over the card theme being edited (asked first, START again to
+   save); a built-in or new theme has nothing of the player's to save over, so
+   it asks for a name as Save as Theme does. */
+static void quick_save (void) {
+    if (!fresh && source[0]) {
+        snprintf(save_name, sizeof(save_name), "%s", source);
+        ask = ASK_QUICK;
+    } else {
+        begin_save();
+    }
+}
+
 /* ---------- the list ---------- */
 
 static void close_editor (void) {
@@ -859,6 +871,16 @@ void theme_editor_process (menu_t *menu) {
         }
         return;
     }
+    if (ask == ASK_QUICK) {
+        if (menu->actions.settings) {
+            ask = ASK_NONE;
+            save();     /* over its own folder: its music, sounds and font stay */
+        } else if (menu->actions.back) {
+            ask = ASK_NONE;
+            sound_play_effect(SFX_EXIT);
+        }
+        return;
+    }
     if (ask == ASK_REPLACE) {
         if (menu->actions.enter) {
             ask = ASK_NONE;
@@ -897,6 +919,9 @@ void theme_editor_process (menu_t *menu) {
         sound_play_effect(SFX_ENTER);
     } else if (menu->actions.enter && selected == R_SAVE) {
         begin_save();
+        sound_play_effect(SFX_ENTER);
+    } else if (menu->actions.settings) {
+        quick_save();
         sound_play_effect(SFX_ENTER);
     } else if (menu->actions.enter && selected == R_UNDO) {
         if (dirty) {
@@ -1162,7 +1187,7 @@ void theme_editor_draw (void) {
     } else {
         first = "A / Left / Right: Change";
     }
-    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "%s\n%s", first, picking ? "B: Cancel" : "B: Back");
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "%s\n%s", first, picking ? "B: Cancel" : "B: Back    START: Save");
 
     if (copy.on) {
         int percent = (copy.total > 0) ? (int) ((copy.done * 100) / copy.total) : 100;
@@ -1179,6 +1204,8 @@ void theme_editor_draw (void) {
             source, amount, STL_GREEN, STL_DEFAULT);
     } else if (ask == ASK_LEAVE) {
         ui_components_messagebox_draw("Leave without saving?\n\nYour changes will be lost.\n\n^%02XA: Leave^00    ^%02XB: Stay^00", STL_RED, STL_GREEN);
+    } else if (ask == ASK_QUICK) {
+        ui_components_messagebox_draw("Save over the theme\n%s?\n\n^%02XSTART: Save^00    ^%02XB: Cancel^00", save_name, STL_RED, STL_GREEN);
     } else if (ask == ASK_REPLACE) {
         ui_components_messagebox_draw("Replace the theme\n%s?\n\n^%02XA: Replace^00    ^%02XB: Keep it^00", save_name, STL_RED, STL_GREEN);
     } else if (message) {
