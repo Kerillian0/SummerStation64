@@ -217,7 +217,9 @@ or whose licence lets you share them.
 SHA-1 of each download (and of `art.pak` inside the zip), to check them:
 
 ```
-(filled in when the release is built)
+0cdd95b1b8c69f910ec4c03f38ccc3cdeec1babe  sc64menu.n64
+bef8acc58867174ba434b9488ee4e1b1ca52867f  SummerStation64-v0.6-Covers-Logos-and-Clips.zip
+65aa379d1e259a9053bcd39a39f987282affdde8  menu/art.pak (inside the zip)
 ```
 </details>
 
