@@ -31,7 +31,7 @@ title logos and video previews) is in the
 > **Quick start:** from the Assets below, copy **`sc64menu.n64`** to the top
 > folder of your SD card, and unzip
 > **`SummerStation64-v0.6-Covers-Logos-and-Clips.zip`** there too (box art,
-> title logos, preview clips and a bonus theme). Switch on.
+> title logos and preview clips). Switch on.
 
 > [!NOTE]
 > **Coming from v0.5 or v0.5a?** Copy the new `sc64menu.n64` over the old one
@@ -170,15 +170,14 @@ title logos and video previews) is in the
 | File in the Assets | What it is | Where it goes |
 |---|---|---|
 | `sc64menu.n64` | the menu (about 3 MB), game details built in | the top folder of the SD card |
-| `SummerStation64-v0.6-Covers-Logos-and-Clips.zip` | box art (`menu/art.pak`), title logos, preview clips, and the OOT File Select theme | unzip at the top of the SD card |
+| `SummerStation64-v0.6-Covers-Logos-and-Clips.zip` | box art (`menu/art.pak`), title logos and preview clips | unzip at the top of the SD card |
 
 1. **Update your SummerCart64's firmware** if it is old, and **back up** your
    `sc64menu.n64`.
 2. **Copy `sc64menu.n64`** to the top folder of your SD card.
 3. **Unzip `SummerStation64-v0.6-Covers-Logos-and-Clips.zip`** at the top of
    the card, keeping its `menu` folder: `art.pak` goes into `menu/`, the
-   logos and clips into `menu/metadata/`, the theme into `menu/themes/`
-   (nothing of yours is replaced). The clips need the Expansion Pak; the box
+   logos and clips into `menu/metadata/` (nothing of yours is replaced). The clips need the Expansion Pak; the box
    art and logos work on every console.
 4. **Switch the N64 on.**
 
@@ -218,7 +217,7 @@ SHA-1 of each download (and of `art.pak` inside the zip), to check them:
 
 ```
 0cdd95b1b8c69f910ec4c03f38ccc3cdeec1babe  sc64menu.n64
-bef8acc58867174ba434b9488ee4e1b1ca52867f  SummerStation64-v0.6-Covers-Logos-and-Clips.zip
+08b68f86b414483c535ea1c20e269ab91fc25e19  SummerStation64-v0.6-Covers-Logos-and-Clips.zip
 65aa379d1e259a9053bcd39a39f987282affdde8  menu/art.pak (inside the zip)
 ```
 </details>
@@ -328,9 +327,6 @@ start.
   Interface sounds by Lokif (CC0). Title lettering drawn with the Anton and
   Mr Dafoe fonts (SIL Open Font License). Vee, the overlays' pictures and
   the palm trees are the project's own.
-- The **OOT File Select** theme in the zip uses sounds and music from
-  *The Legend of Zelda: Ocarina of Time*; they belong to Nintendo and are
-  included for use with the menu on your own console. Ask, and it is removed.
 
 Released under the **GNU Affero General Public License v3**, like
 N64FlashcartMenu; the source is in this repository.
