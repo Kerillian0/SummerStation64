@@ -6,6 +6,7 @@ overlay_leaf.png:  a 16 x 16 leaf with a stem and a lighter middle vein.
 overlay_petal.png: a 12 x 8 cherry petal with a notch at its tip.
 overlay_rain.png:  a 4 x 32 raindrop streak, faint at the top, brightest at its foot.
 overlay_bubble.png: a 16 x 16 bubble: a thin bright ring, a faint inside, a shine.
+overlay_confetti.png: an 8 x 4 scrap of paper, slightly soft at its ends.
 All white in 16 shades (built as I4): the menu tints them as it draws, and
 the shade is also how see-through they are. Fireflies use the fairy's glow.
 Run from assets/images (needs Pillow).
@@ -77,4 +78,12 @@ d.ellipse((3.6 * K, 3.4 * K, 7.0 * K, 6.6 * K), fill=235)
 bubble = shrink(big, 16, 16)
 bubble.save("overlay_bubble.png")
 
-print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32, overlay_bubble.png 16x16")
+# Confetti: a small strip of paper; the menu colors and tumbles it.
+confetti = Image.new("L", (8, 4), 255)
+cp = confetti.load()
+for y in range(4):
+    cp[0, y] = 200
+    cp[7, y] = 200
+confetti.save("overlay_confetti.png")
+
+print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32, overlay_bubble.png 16x16, overlay_confetti.png 8x4")

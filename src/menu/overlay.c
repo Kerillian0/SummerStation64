@@ -18,7 +18,7 @@ typedef struct {
 } part_t;
 
 static const char *const NAMES[OVERLAY_CHOICE_COUNT] = {
-    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers", "Rain", "Storm", "Twinkling Stars", "Bubbles",
+    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers", "Rain", "Storm", "Twinkling Stars", "Bubbles", "Confetti",
 };
 
 static part_t parts[MAX_PARTS];
@@ -36,6 +36,10 @@ static const color_t LEAF_COLORS[] = {
 };
 static const color_t EMBER_COLORS[] = {
     { 0xFF, 0x8A, 0x2A, 0xFF }, { 0xFF, 0xB0, 0x40, 0xFF }, { 0xFF, 0x5A, 0x1E, 0xFF },
+};
+static const color_t CONFETTI_COLORS[] = {
+    { 0xFF, 0x4A, 0x5A, 0xFF }, { 0xFF, 0xD2, 0x3C, 0xFF }, { 0x4A, 0xD8, 0x7A, 0xFF },
+    { 0x4A, 0xA8, 0xFF, 0xFF }, { 0xFF, 0x8A, 0xD8, 0xFF }, { 0xFF, 0x9A, 0x3C, 0xFF },
 };
 static const color_t PETAL_COLORS[] = {
     { 0xF7, 0xB6, 0xC8, 0xFF }, { 0xF2, 0x9A, 0xB4, 0xFF }, { 0xFB, 0xD0, 0xDC, 0xFF },
@@ -79,6 +83,7 @@ static int kind_now (void) {
         case OVERLAY_CHOICE_STORM: kind = THEME_OVERLAY_STORM; break;
         case OVERLAY_CHOICE_STARS: kind = THEME_OVERLAY_STARS; break;
         case OVERLAY_CHOICE_BUBBLES: kind = THEME_OVERLAY_BUBBLES; break;
+        case OVERLAY_CHOICE_CONFETTI: kind = THEME_OVERLAY_CONFETTI; break;
         default: kind = THEME_OVERLAY_NONE; break;
     }
     if (kind == THEME_OVERLAY_SEASON) {
@@ -117,6 +122,7 @@ static void start (int kind) {
         case THEME_OVERLAY_STORM: count = 64; path = "rom:/menu/sprites/overlay_rain.sprite"; break;
         case THEME_OVERLAY_STARS: count = 40; path = "rom:/menu/sprites/overlay_snow.sprite"; break;
         case THEME_OVERLAY_BUBBLES: count = 24; path = "rom:/menu/sprites/overlay_bubble.sprite"; break;
+        case THEME_OVERLAY_CONFETTI: count = 40; path = "rom:/menu/sprites/overlay_confetti.sprite"; break;
         default: return;
     }
     picture = sprite_load(path);
@@ -137,6 +143,7 @@ static void start (int kind) {
             case THEME_OVERLAY_RAIN: p->speed = 380 + rnd() * 140; p->size = 22 + rnd() * 12; break;
             case THEME_OVERLAY_STORM: p->speed = 480 + rnd() * 160; p->size = 26 + rnd() * 14; break;
             case THEME_OVERLAY_BUBBLES: p->speed = 24 + rnd() * 34; p->size = 6 + rnd() * 12; break;
+            case THEME_OVERLAY_CONFETTI: p->speed = 40 + rnd() * 40; p->size = 7 + rnd() * 4; p->tint = (uint8_t) (rnd() * 6); break;
             case THEME_OVERLAY_STARS:   /* still, over the upper part where the sky is */
                 p->speed = 0.6f + rnd() * 1.4f;     /* how fast it twinkles */
                 p->size = 3 + rnd() * 3.5f;
@@ -244,6 +251,10 @@ static void move (void) {
                 break;
             case THEME_OVERLAY_STARS:
                 break;  /* they stay put */
+            case THEME_OVERLAY_CONFETTI:   /* fluttering down, a little to the side */
+                p->y += p->speed * dt;
+                p->x += 6.0f * dt;
+                break;
             case THEME_OVERLAY_BUBBLES:    /* rising, the big ones faster */
                 p->y -= p->speed * dt;
                 break;
@@ -316,6 +327,13 @@ void overlay_draw (int bright) {
                     c = (color_t) { 0xC8, 0xD8, 0xF0, 0xFF };
                     theta = atanf(RAIN_SLANT);      /* along its fall: the picture's length turns to (sin, cos) */
                     alpha = (made_for == THEME_OVERLAY_STORM) ? 170 : 140;
+                    break;
+                case THEME_OVERLAY_CONFETTI:
+                    c = CONFETTI_COLORS[p->tint % 6];
+                    x += sinf(seconds * 1.6f + p->phase) * 18.0f;
+                    theta = p->phase + seconds * (1.5f + (p->tint & 1));     /* spinning */
+                    across = cosf(seconds * 3.2f + p->phase);                /* and flipping */
+                    alpha = 235;
                     break;
                 case THEME_OVERLAY_BUBBLES:
                     c = (color_t) { 0xD8, 0xF4, 0xFF, 0xFF };

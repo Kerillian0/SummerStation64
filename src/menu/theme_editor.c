@@ -162,7 +162,7 @@ static const char *row_label (row_t row) {
 static const char *const BACKGROUNDS[] = { "Solid", "Gradient", "Picture", "Ocean", "Sky" };
 static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", "Radial" };
 static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines" };
-static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season", "Rising embers", "Rain", "Storm", "Twinkling stars", "Bubbles" };
+static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season", "Rising embers", "Rain", "Storm", "Twinkling stars", "Bubbles", "Confetti" };
 static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
 
 /* Pattern sizes the background can be drawn live at, with no stored
