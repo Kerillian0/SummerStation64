@@ -75,6 +75,20 @@ for (const on of [false, true]) {
   check(r.theme && r.theme.drift === 7, 'the drift stays 7 (' + (r.theme && r.theme.drift) + ')');
 }
 
+console.log('An overlay goes in a v3 code (byte 51 bits 6-7, byte 25 bit 6), beside a sky and its settings');
+for (const ov of ['snow', 'leaves', 'fireflies', 'petals', 'season']) {
+  for (const sky of [false, true]) {
+    reset(sky ? {bgType: 'sky', c3: '#6C86C8', useC3: true, drift: 5, timeOfDay: true, overlay: ov} : {overlay: ov, dir: 'radial', dither: true});
+    const r = tm.decodeTheme(tm.encodeTheme());
+    check(!r.error && r.version === 3, ov + ': a v3 code (got ' + (r.error || 'v' + r.version) + ')');
+    check(r.theme && r.theme.overlay === ov, ov + ' comes back (' + (r.theme && r.theme.overlay) + ')');
+    if (sky) check(r.theme.bgType === 'sky' && r.theme.drift === 5 && r.theme.timeOfDay === true, 'the sky keeps its drift and clock');
+    else check(r.theme.bgType === 'gradient' && r.theme.dir === 'radial' && r.theme.dither === true, 'the gradient keeps its direction and dither');
+  }
+}
+reset({});
+check(tm.decodeTheme(tm.encodeTheme()).theme.overlay === 'none', 'no overlay comes back as none');
+
 console.log('A moving pattern goes in a v3 code (byte 52), with its direction and speed');
 for (const motion of ['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right']) {
   for (const speed of [1, 3, 10]) {
