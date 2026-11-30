@@ -209,6 +209,22 @@ bool card_themes_choose (const char *name) {
     return false;
 }
 
+int card_themes_key_of (int choice) {
+    ensure_scanned();
+    int i = choice - THEME_CHOICE_CARD;
+    return (i >= 0 && i < count) ? key_of(names[i]) : 0;
+}
+
+int card_themes_choice_of_key (int key) {
+    ensure_scanned();
+    for (int i = 0; i < count; i++) {
+        if (key_of(names[i]) == key) {
+            return THEME_CHOICE_CARD + i;
+        }
+    }
+    return -1;
+}
+
 int card_themes_generation (void) {
     return generation;
 }

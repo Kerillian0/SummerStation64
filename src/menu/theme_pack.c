@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "card_themes.h"
+#include "mix_match.h"
 #include "safe_mode.h"
 #include "theme_pack.h"
 #include "utils/fs.h"
@@ -69,10 +70,15 @@ void theme_pack_preview_end (void) {
     overriding = false;
 }
 
-/* The folder a theme's files come from: the one previewed, else the card theme in use. */
-static const char *pack_folder (void) {
+/* The folder one kind of a theme's files come from: Mix and Match's
+   choice, else the one previewed, else the card theme in use. */
+static const char *pack_folder (mix_kind_t kind) {
     if (safe_mode_active()) {
         return NULL;
+    }
+    const char *fixed;
+    if (mix_match_fixed(kind, &fixed)) {
+        return fixed;
     }
     if (overriding) {
         return override_folder[0] ? override_folder : NULL;
@@ -83,7 +89,7 @@ static const char *pack_folder (void) {
 const char *theme_pack_sound (const char *file_name, const char *rom_path) {
     static char path[4][160];   /* a few in use at once (the five effects are opened one after another) */
     static int turn = 0;
-    const char *folder = pack_folder();
+    const char *folder = pack_folder(mix_match_kind_of(file_name));
     if (!folder) {
         return rom_path;
     }
@@ -256,7 +262,7 @@ void theme_pack_note_mixing (int ms) {
 
 const char *theme_pack_font (void) {
     static char path[160];
-    const char *folder = pack_folder();
+    const char *folder = pack_folder(MIX_FONT);
     if (!folder) {
         return NULL;
     }

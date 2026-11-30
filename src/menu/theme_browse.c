@@ -7,6 +7,7 @@
 #include "fonts.h"
 #include "sound.h"
 #include "theme_pack.h"
+#include "mix_match.h"
 #include "utils/fs.h"
 
 #define SQUARES         (5)
@@ -121,8 +122,8 @@ static void font_as (int choice) {
     sample_font_free();
     font_for = choice;
     const char *folder = (choice >= THEME_CHOICE_CARD) ? card_themes_folder_of(choice) : NULL;
-    if (!folder) {
-        return;
+    if (!folder || mix_match_fixed(MIX_FONT, NULL)) {
+        return;     /* none, or Mix and Match keeps one font whatever the theme */
     }
     char path[200];
     snprintf(path, sizeof(path), "%s/font.font64", folder);

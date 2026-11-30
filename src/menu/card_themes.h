@@ -61,6 +61,12 @@ const char *card_themes_path_of (int choice);
 /** The folder of any choice's card theme (not only the one in use), or NULL. The text is overwritten by the next call. */
 const char *card_themes_folder_of (int choice);
 
+/** A key for any choice's card theme that stays with its folder name when the list moves (0: not a card theme). */
+int card_themes_key_of (int choice);
+
+/** The Settings choice of the card theme with this key, or -1 if its folder is gone. */
+int card_themes_choice_of_key (int key);
+
 /** Goes up each time the folder is read again, so lists made from it know to start over. */
 int card_themes_generation (void);
 

@@ -17,6 +17,7 @@
 #include "../carousel.h"
 #include "../wallpaper.h"
 #include "../day_night.h"
+#include "../mix_match.h"
 #include "../overlay.h"
 #include "../accent_follow.h"
 #include "../theme_browse.h"
@@ -456,6 +457,39 @@ static void night_theme_changed (menu_t *menu) {
     day_night_changed(menu);
 }
 
+/* Look > Theme > Mix and Match...: music, sounds and the font from another theme. */
+static void mix_music_changed (menu_t *menu) {
+    (void) menu;
+    mix_match_note(MIX_MUSIC);
+    sound_reload_files();
+}
+
+static void mix_sounds_changed (menu_t *menu) {
+    (void) menu;
+    mix_match_note(MIX_SOUNDS);
+    sound_reload_files();
+}
+
+static void mix_font_changed (menu_t *menu) {
+    (void) menu;
+    mix_match_note(MIX_FONT);
+}
+
+static const item_t mix_items[] = {
+    CHOICES("Music From", OPTION_MUSIC_FROM, MIX_CHOICE_COUNT, mix_match_music_name, mix_music_changed,
+        "Where the music and the power-on tune come from. Theme's plays the theme in use's own. Menu's Own always plays the menu's. Or pick a theme on the card that has music: it plays whatever theme is in use."),
+    CHOICES("Sounds From", OPTION_SOUNDS_FROM, MIX_CHOICE_COUNT, mix_match_sounds_name, mix_sounds_changed,
+        "Where the button sounds come from: moving, choosing, going back, settings and tabs. Theme's uses the theme in use's own, Menu's Own always the menu's, or pick a theme on the card that has sounds."),
+    CHOICES("Font From", OPTION_FONT_FROM, MIX_CHOICE_COUNT, mix_match_font_name, mix_font_changed,
+        "Where the menu's text font comes from. Theme's uses the theme in use's font if it has one, Menu's Own always the menu's, or pick a theme on the card that has a font. Restart the console to apply."),
+};
+static const category_t mix_page = { "Mix and Match", mix_items, COUNT(mix_items) };
+
+static void open_mix_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&mix_page);
+}
+
 static const item_t theme_items[] = {
     CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
         "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (further down) can take over in the evening."),
@@ -475,6 +509,8 @@ static const item_t theme_items[] = {
         "The hour the Night Theme takes over. It changes on the cover rows or Folders, never in the middle of Settings."),
     CHOICES("Day From", OPTION_DAY_FROM, 24, day_night_hour_name, day_night_changed,
         "The hour the Theme row's theme comes back."),
+    ACTION("Mix and Match...", open_mix_row,
+        "Keep the music, the button sounds or the font of one theme whatever theme is in use: one theme's music with another's colors, or the menu's own sounds with any theme."),
     CHOICES("Animations", OPTION_ANIMATIONS, ANIMATIONS_COUNT, animations_name, NULL,
         "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
     FEATURE("Rounded Corners", FEATURE_ROUNDED_CORNERS, "Round off the corners of the tabs, the clock, the title panel, the badges and the band behind the button hints. Off draws them square."),
@@ -981,6 +1017,9 @@ static const category_t *row_sub_page (const item_t *it) {
     }
     if (it->action == open_panel_badges_row) {
         return &panel_badge_page;
+    }
+    if (it->action == open_mix_row) {
+        return &mix_page;
     }
     return NULL;
 }

@@ -87,6 +87,12 @@ typedef enum {
     OPTION_BADGE_SAVE,  /**< ...Save found */
     OPTION_BADGE_HACK,  /**< ...Hack */
     OPTION_BADGE_STATUS,    /**< ...the player's status mark */
+    OPTION_MUSIC_FROM,  /**< music and intro tune from: 0 the theme's, 1 the menu's own, 2+ a card theme (mix_match.h) */
+    OPTION_MUSIC_FROM_KEY,  /**< which card theme, by its folder name (like OPTION_THEME_KEY) */
+    OPTION_SOUNDS_FROM, /**< button sounds from, as OPTION_MUSIC_FROM */
+    OPTION_SOUNDS_FROM_KEY,
+    OPTION_FONT_FROM,   /**< the font from, as OPTION_MUSIC_FROM (after a restart) */
+    OPTION_FONT_FROM_KEY,
     OPTION_COUNT
 } option_t;
 
