@@ -67,6 +67,25 @@ for (const drift of [0, 1, 3, 7, 10]) {
   check(r.theme && r.theme.c3.toUpperCase() === '#6C86C8', 'the clouds keep their color');
 }
 
+console.log('A moving pattern goes in a v3 code (byte 52), with its direction and speed');
+for (const motion of ['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right']) {
+  for (const speed of [1, 3, 10]) {
+    reset({pattern: 'dots', pSize: 16, pOpacity: 12, pMotion: motion, pSpeed: speed});
+    const r = tm.decodeTheme(tm.encodeTheme());
+    check(!r.error && r.version === 3, 'a moving pattern is a v3 code (got ' + (r.error || 'v' + r.version) + ')');
+    check(r.theme && r.theme.pMotion === motion, motion + ' comes back (' + (r.theme && r.theme.pMotion) + ')');
+    check(r.theme && r.theme.pSpeed === speed, 'speed ' + speed + ' comes back (' + (r.theme && r.theme.pSpeed) + ')');
+    check(r.theme && r.theme.pattern === 'dots', 'the pattern stays');
+  }
+}
+reset({pattern: 'none', pMotion: 'left', pSpeed: 5});
+check(tm.decodeTheme(tm.encodeTheme()).version === 1, 'no pattern: the motion is left out (still a v1 code)');
+reset({pattern: 'dots', pMotion: 'none'});
+check(tm.decodeTheme(tm.encodeTheme()).theme.pMotion === 'none', 'a still pattern comes back still');
+reset({bgType: 'sky', c3: '#6C86C8', useC3: true, drift: 4, pattern: 'grid', pMotion: 'up'});
+const skyCode = tm.decodeTheme(tm.encodeTheme());
+check(skyCode.theme.pMotion === 'none' && skyCode.theme.drift === 4, 'a sky draws no pattern, so no motion is kept; its drift stays');
+
 console.log('Frame Borders is gone: an old code that set it still loads, the switch ignored, the ones after it in place');
 reset({f_frame_borders: 1, f_updown_scroll: 1});
 const retired = tm.decodeTheme(tm.encodeTheme());

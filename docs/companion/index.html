@@ -285,6 +285,13 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <div class="row"><label class="l" for="pColor-hex">Color</label><div class="color" data-key="pColor"></div></div>
         <div class="row"><label class="l" for="pSize">Size</label><div class="range"><input type="range" id="pSize" min="4" max="64" step="2"><output id="pSizeOut"></output></div></div>
         <div class="row"><label class="l" for="pOpacity">Strength</label><div class="range"><input type="range" id="pOpacity" min="2" max="60" step="1"><output id="pOpacityOut"></output></div></div>
+        <div class="row"><label class="l" for="pMotion">Motion</label>
+          <select id="pMotion">
+            <option value="none">Still</option><option value="left">Left</option><option value="right">Right</option><option value="up">Up</option><option value="down">Down</option>
+            <option value="up-left">Up-left</option><option value="up-right">Up-right</option><option value="down-left">Down-left</option><option value="down-right">Down-right</option>
+          </select>
+        </div>
+        <div class="row" id="pSpeedRow"><label class="l" for="pSpeed">Speed</label><div class="range"><input type="range" id="pSpeed" min="1" max="10" step="1"><output id="pSpeedOut"></output></div></div>
       </div>
     </section>
 
@@ -1198,6 +1205,9 @@ rounded_corners = 1</code></pre>
           <tr><td><code>color</code></td><td>a color</td><td>The pattern's color.</td></tr>
           <tr><td><code>size</code></td><td>2 to 128</td><td>The pattern's size in pixels. See the sizes below: they decide what it costs.</td></tr>
           <tr><td><code>opacity</code></td><td>0 to 100</td><td>How strongly it shows, in percent. 5 to 15 is usually plenty.</td></tr>
+          <tr><td><code>motion</code></td><td><code>none</code>, <code>left</code>, <code>right</code>, <code>up</code>, <code>down</code>, <code>up-left</code>, <code>up-right</code>, <code>down-left</code>, <code>down-right</code></td>
+            <td>Which way the pattern slides; the background under it stays put. Leave it out (or <code>none</code>) for a still pattern. Edit Theme on the console has it as Pattern motion.</td></tr>
+          <tr><td><code>speed</code></td><td><code>1</code> to <code>10</code></td><td>How fast a moving pattern goes: 4 pixels a second per step, <code>3</code> the usual. It costs nothing extra to draw.</td></tr>
         </tbody>
       </table></div>
       <p>These sizes cost next to no memory, so they suit every console. Most other sizes, any ocean background, and any pattern over a
@@ -1511,7 +1521,7 @@ rounded_corners = 1</code></pre>
   ];
 
   var DEFAULTS = {name:'Midnight Gradient',author:'',bgType:'gradient',dir:'vertical',c1:'#1B2A4A',c2:'#0B0E14',useC3:false,c3:'#3A2F6B',
-    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,dither:true,drift:3,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
+    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
     screen:'games'};
   FRAME_KEYS.forEach(function(k){ DEFAULTS[k] = FRAME_STOCK[k]; });
   FEATURES.forEach(function(f){ DEFAULTS['f_' + f.key] = -1; });   // -1 not set, 0 off, 1 on
@@ -1619,6 +1629,8 @@ rounded_corners = 1</code></pre>
   $('pattern').addEventListener('change', function(e){ S.pattern = e.target.value; syncInputs(); changed(); });
   $('pSize').addEventListener('input', function(e){ S.pSize = +e.target.value; syncInputs(); changed(); });
   $('pOpacity').addEventListener('input', function(e){ S.pOpacity = +e.target.value; syncInputs(); changed(); });
+  $('pMotion').addEventListener('change', function(e){ S.pMotion = e.target.value; syncInputs(); changed(); });
+  $('pSpeed').addEventListener('input', function(e){ S.pSpeed = +e.target.value; syncInputs(); changed(); });
   $('dither').addEventListener('change', function(e){ S.dither = e.target.checked; changed(); });
   $('skyDrift').addEventListener('input', function(e){ S.drift = +e.target.value; syncInputs(); changed(); });
   $('crt').addEventListener('change', function(e){ S.crt = e.target.checked; changed(true); render(); });
@@ -1661,6 +1673,8 @@ rounded_corners = 1</code></pre>
     $('patternOpts').hidden = S.pattern === 'none';
     $('pSize').value = S.pSize; $('pSizeOut').textContent = S.pSize + ' px';
     $('pOpacity').value = S.pOpacity; $('pOpacityOut').textContent = S.pOpacity + '%';
+    $('pMotion').value = S.pMotion; $('pSpeedRow').hidden = S.pMotion === 'none';
+    $('pSpeed').value = S.pSpeed; $('pSpeedOut').textContent = S.pSpeed;
     $('dither').checked = S.dither; $('crt').checked = !!S.crt; $('name').value = S.name; $('author').value = S.author;
     FEATURES.forEach(function(f){ if (!f.retired) featureSelects[f.key].value = String(S['f_' + f.key]); });
   }
@@ -1775,10 +1789,24 @@ rounded_corners = 1</code></pre>
     c.drawImage(oceanBuf, 0, 0, w, h);
   }
 
+  // A moving pattern (Motion): shifted by the time passed, 4 px a second per speed step, as on the console.
+  var MOTION_DX = {left: -1, right: 1, 'up-left': -1, 'up-right': 1, 'down-left': -1, 'down-right': 1};
+  var MOTION_DY = {up: -1, down: 1, 'up-left': -1, 'up-right': -1, 'down-left': 1, 'down-right': 1};
+  function patternPeriod(s){
+    return S.pattern === 'dots' || S.pattern === 'grid' ? s : S.pattern === 'scanlines' ? Math.max(4, Math.round(s / 2)) : s * 2;
+  }
   function drawPattern(c, w, h){
     if (S.pattern === 'none') return;
     var s = S.pSize;
     c.save(); c.globalAlpha = S.pOpacity / 100; c.fillStyle = S.pColor;
+    if (moving()) {
+      var period = patternPeriod(s), dx = MOTION_DX[S.pMotion] || 0, dy = MOTION_DY[S.pMotion] || 0;
+      var along = performance.now() / 1000 * S.pSpeed * 4 * (dx && dy ? 0.7071 : 1);
+      var ox = ((dx * along) % period + period) % period, oy = ((dy * along) % period + period) % period;
+      c.beginPath(); c.rect(0, 0, w, h); c.clip();
+      c.translate(ox - period, oy - period);
+      w += period * 2; h += period * 2;     // drawn a period bigger each way, so the edges stay covered
+    }
     var x, y;
     switch (S.pattern) {
       case 'stripes': for (y = 0; y < h; y += s * 2) c.fillRect(0, y, w, s); break;
@@ -2088,11 +2116,19 @@ rounded_corners = 1</code></pre>
     ctx.restore();
   }
 
+  var motionTimer = 0;
   function render(){
     drawBackground(ctx, 640, 480);
     if (S.dither) to16bit(ctx, 640, 480);
     drawUi(ctx);
     if (S.crt) applyCrt();
+    // A moving pattern keeps the preview going, about 20 times a second.
+    if (moving() && !motionTimer) {
+      motionTimer = setTimeout(function(){
+        motionTimer = 0;
+        if (moving() && !raf) raf = requestAnimationFrame(function(){ raf = 0; render(); });
+      }, 50);
+    }
   }
 
   // Contrast
@@ -2136,6 +2172,7 @@ rounded_corners = 1</code></pre>
     }
     L.push('dither = ' + (S.dither ? 1 : 0), '', '[pattern]', 'style = ' + (S.bgType === 'sky' ? 'none' : S.pattern));
     if (S.pattern !== 'none' && S.bgType !== 'sky') L.push('color = ' + hx(S.pColor), 'size = ' + S.pSize, 'opacity = ' + S.pOpacity);
+    if (S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion !== 'none') L.push('motion = ' + S.pMotion, 'speed = ' + S.pSpeed);
     var feats = FEATURES.filter(function(f){ return S['f_' + f.key] !== -1; });
     if (feats.length) {
       L.push('', '[features]');
@@ -2252,7 +2289,9 @@ rounded_corners = 1</code></pre>
    *      the gradient written in byte 25): bit 0 sky (color1 glow, color2 sky,
    *      color3 clouds; byte 25 says gradient), bits 1-4 the sky's drift speed
    *      (0 still to 10, 3 the usual)
-   * [52] reserved, 0
+   * [52] a moving pattern (added later; older Theme Makers ignore it): bits
+   *      0-3 the motion (MOTIONS: 0 still, 1 left ... 8 down-right), bits 4-7
+   *      its speed (1 to 10, 3 the usual)
    * [53..54] CRC-16/CCITT-FALSE of bytes 0..52, big-endian
    *
    * The shortest version that can hold the theme is written: v1 with stock
@@ -2263,6 +2302,8 @@ rounded_corners = 1</code></pre>
   var BG_TYPES = ['solid', 'gradient', 'image', 'ocean'];
   var DIRS = ['vertical', 'horizontal', 'diagonal', 'radial'];
   var PATTERNS = ['none', 'stripes', 'diagonal', 'checker', 'dots', 'grid', 'scanlines'];
+  var MOTIONS = ['none', 'left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'];
+  function moving(){ return S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion && S.pMotion !== 'none'; }
   var COLOR_KEYS = ['text', 'textDim', 'accent', 'panel', 'c1', 'c2', 'c3', 'pColor'];
 
   function crc16(bytes, n){
@@ -2286,7 +2327,7 @@ rounded_corners = 1</code></pre>
       FEATURES.some(function(f){ return S['f_' + f.key] !== -1; });
   }
   function needsV3(){
-    return S.bgType === 'sky' || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
+    return S.bgType === 'sky' || moving() || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55};
   function encodeTheme(){
@@ -2298,6 +2339,7 @@ rounded_corners = 1</code></pre>
     var sky = S.bgType === 'sky';
     b[25] = (sky ? 1 : Math.max(0, BG_TYPES.indexOf(S.bgType))) | (Math.max(0, DIRS.indexOf(S.dir)) << 2) | ((S.useC3 || sky) ? 16 : 0) | (S.dither ? 32 : 0);
     if (sky) b[51] = 1 | (Math.max(0, Math.min(10, S.drift | 0)) << 1);
+    if (version === 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
     b[28] = Math.min(100, Math.max(0, S.pOpacity));
@@ -2341,6 +2383,10 @@ rounded_corners = 1</code></pre>
     t.bgType = BG_TYPES[bytes[25] & 3] || 'gradient';
     t.drift = 3;
     if (version === 3 && (bytes[51] & 1)) { t.bgType = 'sky'; t.drift = Math.min(10, (bytes[51] >> 1) & 15); }
+    t.pMotion = 'none'; t.pSpeed = 3;
+    if (version === 3 && (bytes[52] & 15) && (bytes[52] & 15) < MOTIONS.length) {
+      t.pMotion = MOTIONS[bytes[52] & 15]; t.pSpeed = Math.max(1, Math.min(10, bytes[52] >> 4)) || 3;
+    }
     t.dir = DIRS[(bytes[25] >> 2) & 3];
     t.useC3 = !!(bytes[25] & 16);
     t.dither = !!(bytes[25] & 32);
