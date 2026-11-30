@@ -25,6 +25,16 @@ typedef enum {
     COVER_SIZE_COUNT
 } cover_size_t;
 
+/** Option `side_count` (Look > Layout > Side Covers): how many covers each side of the middle one. */
+typedef enum {
+    SIDE_COUNT_ONE,
+    SIDE_COUNT_TWO,
+    SIDE_COUNT_COUNT
+} side_count_t;
+
+/** Name of a Side Covers value, for Settings. */
+const char *carousel_side_count_name (int value);
+
 /** Name of a Cover Size value, for Settings. */
 const char *carousel_cover_size_name (int value);
 

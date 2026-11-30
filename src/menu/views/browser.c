@@ -1666,6 +1666,10 @@ static void browser_show_shelf (menu_t *menu, bool homebrew, bool retro, bool ha
     }
 }
 
+const char *carousel_side_count_name (int value) {
+    return (value == SIDE_COUNT_ONE) ? "One Each Side" : (value == SIDE_COUNT_TWO) ? "Two Each Side" : "";
+}
+
 const char *carousel_cover_size_name (int value) {
     return (value == COVER_SIZE_SMALL) ? "Small" : (value == COVER_SIZE_NORMAL) ? "Normal" : (value == COVER_SIZE_LARGE) ? "Large" : "";
 }
@@ -2369,7 +2373,16 @@ void carousel_draw (menu_t *menu) {
     const int bright = drawn_moving ? 255 : (255 - carousel_dark); // while covers slide, the fade darkens the whole row at once
     carousel_dark = 0;
     bool center_dimmed = false;
-    const int side_w = angled ? (int) (CAROUSEL_SIDE_W * CAROUSEL_ANGLED_W) : CAROUSEL_SIDE_W; // turned covers take less room
+    // Look > Layout > Side Covers: Two each side shrinks them until two fit
+    // beside the middle cover inside the safe area (one each side is all that
+    // fits at their usual size; the next would cross the screen's edge).
+    float side_k = 1.0f;
+    if (side_covers && options_get(OPTION_SIDE_COUNT) == SIDE_COUNT_TWO) {
+        int room = (DISPLAY_CENTER_X - VISIBLE_AREA_X0) - CAROUSEL_CENTER_W / 2 - 2 * CAROUSEL_GAP;
+        float usual = angled ? CAROUSEL_SIDE_W * CAROUSEL_ANGLED_W : CAROUSEL_SIDE_W;
+        side_k = fminf(1.0f, (room / 2.0f) / usual);
+    }
+    const int side_w = (int) ((angled ? CAROUSEL_SIDE_W * CAROUSEL_ANGLED_W : CAROUSEL_SIDE_W) * side_k); // turned covers take less room
     const int first = CAROUSEL_CENTER_W / 2 + CAROUSEL_GAP + side_w / 2;
     const int step = side_w + CAROUSEL_GAP;
     bool clip_on = false;       // the selected game's clip is in its cover's place (cover_clip.h)
@@ -2421,8 +2434,8 @@ void carousel_draw (menu_t *menu) {
 
             // Size shrinks from the center size to the side size over the first position.
             float grow = (away < 1.0f) ? (1.0f - away) : 0.0f;
-            int w = (int) carousel_lerp(CAROUSEL_SIDE_W, CAROUSEL_CENTER_W, grow);
-            int h = (int) carousel_lerp(CAROUSEL_SIDE_H, CAROUSEL_CENTER_H, grow);
+            int w = (int) carousel_lerp(CAROUSEL_SIDE_W * side_k, CAROUSEL_CENTER_W, grow);
+            int h = (int) carousel_lerp(CAROUSEL_SIDE_H * side_k, CAROUSEL_CENTER_H, grow);
             carousel_fit_to_art(menu, i, &w, &h); // a tall Japanese box is drawn tall, without bars at its sides
             if (offset == 0) {
                 w = (int) (w * pop * deal_scale);

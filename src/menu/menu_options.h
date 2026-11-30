@@ -77,6 +77,7 @@ typedef enum {
     OPTION_OVERLAY,     /**< an overlay_choice_t value: snow, leaves... over the background (overlay.h) */
     OPTION_ACCENT_FOLLOW,   /**< 1: on the cover rows the accent takes the selected cover's color (accent_follow.h) */
     OPTION_COVER_SIZE,  /**< a cover_size_t value: the cover rows' covers smaller or larger (carousel.h) */
+    OPTION_SIDE_COUNT,  /**< a side_count_t value: one or two covers each side of the middle one (carousel.h) */
     OPTION_COUNT
 } option_t;
 

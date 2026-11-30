@@ -485,6 +485,8 @@ static const item_t theme_items[] = {
 static const item_t layout_items[] = {
     CHOICES("Cover Size", OPTION_COVER_SIZE, COVER_SIZE_COUNT, carousel_cover_size_name, NULL,
         "How big the covers are on the rows of covers. Large fills more of the screen; Small leaves more room around them. The covers' bottom edge stays where it is."),
+    CHOICES("Side Covers", OPTION_SIDE_COUNT, SIDE_COUNT_COUNT, carousel_side_count_name, NULL,
+        "With Previous/Next Covers on (Look > Covers): one cover each side of the middle one, or two each side, drawn smaller so both fit on the screen."),
 };
 
 static const item_t cover_items[] = {
