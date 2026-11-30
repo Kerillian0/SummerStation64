@@ -4,6 +4,7 @@
  */
 
 #include <libdragon.h>
+#include <string.h>
 #include "theme_pack.h"
 #include "assistant.h"
 #include "cover_deal.h"
@@ -19,6 +20,7 @@
 #include "safe_mode.h"
 #include "sound.h"
 #include "theme.h"
+#include "title_font.h"
 #include "ui_components.h"
 #include "ui_components/constants.h"
 
@@ -80,6 +82,9 @@ static bool tune_open = false;
 static sprite_t *wordmark = NULL;
 static bool show_logo = true;       /* options `intro_logo` and `intro_title`, read when the intro starts */
 static bool show_title = true;
+static const char *title_text = MENU_DISPLAY_NAME;  /* the player's own name (menu_name.h), read when the intro starts */
+static uint8_t title_font = FNT_TITLE;
+static float title_half = 160.0f;  /* half the width the glint and Vee cover */
 
 /* Vee draws the title in (when the assistant is on): she flies across it
    from the left with the title showing behind her and sparkles trailing,
@@ -223,6 +228,18 @@ void intro_begin (menu_t *menu) {
     int title = options_get(OPTION_INTRO_TITLE);
     show_title = (title != INTRO_TITLE_OFF);
     with_fairy = show_title && options_get(OPTION_ASSISTANT) != ASSISTANT_OFF;
+    title_text = menu_name_shown();
+    title_font = FNT_TITLE;
+    title_half = 160.0f;
+    if (show_title && menu_name_is_own()) {
+        /* The player's own name: the largest title font it fits in, and the glint and Vee across its width. */
+        title_font = title_font_pick(title_text, DISPLAY_WIDTH - 96);
+        int nbytes = strlen(title_text);
+        rdpq_paragraph_t *layout = rdpq_paragraph_build(&(rdpq_textparms_t) {0}, title_font, title_text, &nbytes);
+        float half = ((layout->bbox.x1 - layout->bbox.x0) / 2.0f) + 16.0f;
+        rdpq_paragraph_free(layout);
+        title_half = (half < 80.0f) ? 80.0f : ((half > 300.0f) ? 300.0f : half);
+    }
     trail_next = 0;
     trail_last_at = -1000;
     for (int i = 0; i < TRAIL_POINTS; i++) {
@@ -483,8 +500,8 @@ bool intro_display (menu_t *menu, surface_t *display) {
     }
 
     /* Vee and how much of the title she has drawn so far. */
-    float title_x0 = wordmark ? DISPLAY_CENTER_X - (wordmark->width / 2) : DISPLAY_CENTER_X - 160;
-    float title_x1 = wordmark ? DISPLAY_CENTER_X + (wordmark->width / 2) : DISPLAY_CENTER_X + 160;
+    float title_x0 = wordmark ? DISPLAY_CENTER_X - (wordmark->width / 2) : DISPLAY_CENTER_X - title_half;
+    float title_x1 = wordmark ? DISPLAY_CENTER_X + (wordmark->width / 2) : DISPLAY_CENTER_X + title_half;
     float title_mid = wordmark ? (show_logo ? WORDMARK_Y : DISPLAY_CENTER_Y - (wordmark->height / 2)) + wordmark->height / 2
         : (show_logo ? TITLE_Y + TITLE_HEIGHT / 2 : DISPLAY_CENTER_Y);
     float fairy_x = 0.0f, fairy_y = 0.0f;
@@ -511,7 +528,7 @@ bool intro_display (menu_t *menu, surface_t *display) {
             .align = ALIGN_CENTER,
             .valign = VALIGN_CENTER,
             .style_id = STL_DEFAULT,
-        }, FNT_TITLE, 0, TITLE_Y + shift, "%s", MENU_DISPLAY_NAME);
+        }, title_font, 0, TITLE_Y + shift, "%s", title_text);
         float band;
         if (glint_at(t, title_x0, title_x1, TITLE_HEIGHT, &band)) {
             /* The name again in white, only inside a narrow band: the glint on plain letters. */
@@ -522,7 +539,7 @@ bool intro_display (menu_t *menu, surface_t *display) {
                 .align = ALIGN_CENTER,
                 .valign = VALIGN_CENTER,
                 .style_id = STL_WHITE,
-            }, FNT_TITLE, 0, TITLE_Y + shift, "%s", MENU_DISPLAY_NAME);
+            }, title_font, 0, TITLE_Y + shift, "%s", title_text);
             rdpq_set_scissor(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
         }
     

@@ -18,6 +18,7 @@
 #include "../wallpaper.h"
 #include "../day_night.h"
 #include "../mix_match.h"
+#include "../menu_name.h"
 #include "../overlay.h"
 #include "../accent_follow.h"
 #include "../theme_browse.h"
@@ -196,6 +197,28 @@ static void rename_fairy (menu_t *menu) {
 static const char *fairy_name_info (menu_t *menu) {
     (void) menu;
     return assistant_name();
+}
+
+/* Menu Name: the player's own name for the intro; empty brings back the menu's. */
+static void menu_named (menu_t *menu, const char *name) {
+    (void) menu;
+    if (name) {
+        char kept[MENU_NAME_MAX + 1];
+        snprintf(kept, sizeof(kept), "%s", name);
+        menu_name_set(kept);
+        sound_play_effect(SFX_SETTING);
+    }
+}
+
+static void rename_menu (menu_t *menu) {
+    (void) menu;
+    letter_wheel_name_begin("Menu's name", menu_name_is_own() ? menu_name_shown() : NULL, menu_named);
+    letter_wheel_name_allow_empty();    /* empty: SummerStation64 again */
+}
+
+static const char *menu_name_info (menu_t *menu) {
+    (void) menu;
+    return menu_name_shown();
 }
 
 static void open_sub_page (const category_t *page);    /* with the page state, further down */
@@ -647,6 +670,8 @@ static const item_t startup_items[] = {
         "The look of the spinning logo in the intro. Vaporwave has patterned sides. Classic is the console's own green, blue, red and yellow. Off leaves it out."),
     CHOICES("Intro Title", OPTION_INTRO_TITLE, INTRO_TITLE_COUNT, intro_title_name, NULL,
         "The menu's name under the logo in the intro, in plain letters. Off leaves it out. With the logo or the title off, the other sits in the middle."),
+    ACTION_INFO("Menu Name", rename_menu, menu_name_info,
+        "Give the menu a name of your own, shown under the logo in the intro in place of SummerStation64. One name for everyone on this console. Clear it to bring back SummerStation64."),
     CHOICES("Fade In", OPTION_FADE, FADE_COUNT, intro_fade_name, NULL,
         "When the menu starts, the picture comes up from black and the background music rises, over one or two seconds. Off shows the menu at once."),
     CHOICES("Game Start", OPTION_GAME_START, GAME_START_COUNT, game_start_name, NULL,

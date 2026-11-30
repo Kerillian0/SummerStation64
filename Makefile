@@ -99,6 +99,7 @@ SRCS = \
 	menu/collection_theme.c \
 	menu/avatar_crop.c \
 	menu/mix_match.c \
+	menu/menu_name.c \
 	menu/memory_log.c \
 	menu/log_file.c \
 	menu/tab_names.c \
