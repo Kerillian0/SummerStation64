@@ -64,6 +64,12 @@ player sees. The
 project welcomes new art, descriptions and fixes; its README shows how to
 start.
 
+## 💬 Community
+
+Share your themes, ask questions and report bugs on the
+**[SummerStation64 Discord](https://discord.gg/zVcxN9xNh)**, or open an issue
+here.
+
 ## ✨ Highlights
 
 | | |
@@ -112,8 +118,8 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
 
 ## 📚 Documentation
 
-- **[Release notes and install guide](docs/RELEASE_NOTES_v0.5.md)**
-  ([v0.4a](docs/RELEASE_NOTES_v0.4a.md), [v0.3c](docs/RELEASE_NOTES_v0.3c.md), [v0.3a](docs/RELEASE_NOTES_v0.3a.md), [v0.3](docs/RELEASE_NOTES_v0.3.md), [v0.2](docs/RELEASE_NOTES_v0.2.md), [v0.1](docs/RELEASE_NOTES_v0.1.md)): what's
+- **[Release notes and install guide](docs/RELEASE_NOTES_v0.6.md)**
+  ([v0.5](docs/RELEASE_NOTES_v0.5.md), [v0.4a](docs/RELEASE_NOTES_v0.4a.md), [v0.3c](docs/RELEASE_NOTES_v0.3c.md), [v0.3a](docs/RELEASE_NOTES_v0.3a.md), [v0.3](docs/RELEASE_NOTES_v0.3.md), [v0.2](docs/RELEASE_NOTES_v0.2.md), [v0.1](docs/RELEASE_NOTES_v0.1.md)): what's
   new, installing, first steps, controls, settings and known limitations.
 - **[SummerStation64 Companion](https://kerillian0.github.io/SummerStation64/companion/)**:
   the Theme Maker, Card Prep (checks your games against known good dumps),
@@ -155,6 +161,11 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
 - **v1.0:** menu achievements: for finishing games (from time played) and
   whole collections (every Zelda, every Mario Party, ...), unlocking special
   themes, music, sounds, fonts and intros; menu milestones and other fun ones.
+- **v0.6** ✅ released: make it yours: themes previewed live, four new
+  themes, overlays (snow, rain, storms, embers, stars...), background effects
+  (aurora, synthwave horizon, starfield), a Night Theme, Theme Shuffle, cover
+  wallpapers and profile pictures, layout choices, eight tabs, and settings
+  backup.
 - **After v0.5:** extra support for the **ModRetro M64** and **Analogue 3D**:
   32-bit color, 60 frames a second, a layout that uses the safe area of HDMI
   displays, and widescreen if needed.
