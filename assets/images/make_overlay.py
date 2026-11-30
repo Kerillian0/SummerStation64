@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Pictures for the seasonal overlays (src/menu/overlay.c), drawn from scratch.
+
+overlay_snow.png:  an 8 x 8 soft snowflake (a round dot, bright in the middle).
+overlay_leaf.png:  a 16 x 16 leaf with a stem and a lighter middle vein.
+overlay_petal.png: a 12 x 8 cherry petal with a notch at its tip.
+All white in 16 shades (built as I4): the menu tints them as it draws, and
+the shade is also how see-through they are. Fireflies use the fairy's glow.
+Run from assets/images (needs Pillow).
+"""
+import math
+from PIL import Image, ImageDraw
+
+K = 8   # drawn 8 times larger, then shrunk for soft edges
+
+
+def shrink(img, w, h):
+    return img.resize((w, h), Image.LANCZOS)
+
+
+# Snow: a soft dot.
+snow = Image.new("L", (8, 8), 0)
+sp = snow.load()
+for y in range(8):
+    for x in range(8):
+        d = math.hypot(x + 0.5 - 4, y + 0.5 - 4) / 4
+        sp[x, y] = int(255 * max(0.0, 1.0 - d) ** 0.8)
+snow.save("overlay_snow.png")
+
+# Leaf: a pointed oval on a slant, a stem, a lighter vein.
+big = Image.new("L", (16 * K, 16 * K), 0)
+d = ImageDraw.Draw(big)
+pts = []
+for i in range(40):
+    t = i / 39 * math.pi
+    # along the leaf (0 at the stem, 1 at the tip), its half width
+    a = i / 39
+    w = math.sin(t) * 0.36
+    pts.append((a, w))
+outline = [(a, w) for a, w in pts] + [(a, -w) for a, w in reversed(pts)]
+ang = math.radians(-40)
+def place(a, w):
+    x, y = (a - 0.5) * 13, w * 13
+    return (8 + x * math.cos(ang) - y * math.sin(ang)) * K, (8 + x * math.sin(ang) + y * math.cos(ang)) * K
+d.polygon([place(a, w) for a, w in outline], fill=210)
+d.line([place(-0.08, 0), place(0.95, 0)], fill=255, width=K)
+leaf = shrink(big, 16, 16)
+leaf.save("overlay_leaf.png")
+
+# Petal: a rounded teardrop with a small notch at the wide end.
+big = Image.new("L", (12 * K, 8 * K), 0)
+d = ImageDraw.Draw(big)
+d.ellipse((1 * K, 1 * K, 11 * K, 7 * K), fill=230)
+d.polygon([(10.6 * K, 3.2 * K), (12 * K, 4 * K), (10.6 * K, 4.8 * K), (9.6 * K, 4 * K)], fill=0)
+d.ellipse((0, 2.6 * K, 2.4 * K, 5.4 * K), fill=0)
+petal = shrink(big, 12, 8)
+petal.save("overlay_petal.png")
+
+print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8")

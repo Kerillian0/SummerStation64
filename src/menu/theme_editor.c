@@ -43,6 +43,7 @@ typedef enum {
     R_PATTERN_STRENGTH,
     R_MOTION,
     R_MOTION_SPEED,
+    R_OVERLAY,
     R_SAVE,
     R_UNDO,
     R_COUNT
@@ -148,6 +149,7 @@ static const char *row_label (row_t row) {
         case R_PATTERN_SIZE: return "Pattern size";
         case R_PATTERN_STRENGTH: return "Pattern strength";
         case R_MOTION: return "Pattern motion";
+        case R_OVERLAY: return "Overlay";
         case R_MOTION_SPEED: return "Motion speed";
         case R_SAVE: return "Save as Theme...";
         case R_UNDO: return "Undo All Changes";
@@ -160,6 +162,7 @@ static const char *row_label (row_t row) {
 static const char *const BACKGROUNDS[] = { "Solid", "Gradient", "Picture", "Ocean", "Sky" };
 static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", "Radial" };
 static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines" };
+static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season" };
 static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
 
 /* Pattern sizes the background can be drawn live at, with no stored
@@ -207,6 +210,7 @@ static void row_value (row_t row, char *out, size_t size) {
         case R_PATTERN_STRENGTH: snprintf(out, size, "%d%%", edit.pattern_opacity); break;
         case R_MOTION: snprintf(out, size, "%s", MOTIONS[edit.pattern_motion]); break;
         case R_MOTION_SPEED: snprintf(out, size, "%d", edit.pattern_speed); break;
+        case R_OVERLAY: snprintf(out, size, "%s", OVERLAYS[edit.overlay]); break;
         default: out[0] = '\0'; break;
     }
 }
@@ -284,6 +288,9 @@ static bool row_step (row_t row, int way) {
         }
         case R_MOTION:
             edit.pattern_motion = (theme_motion_t) wrap(edit.pattern_motion + way, THEME_MOTION_COUNT);
+            return true;
+        case R_OVERLAY:
+            edit.overlay = (theme_overlay_t) wrap(edit.overlay + way, THEME_OVERLAY_COUNT);
             return true;
         case R_MOTION_SPEED: {
             int v = edit.pattern_speed + way;

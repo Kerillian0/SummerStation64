@@ -1,4 +1,5 @@
 #include "../wallpaper.h"
+#include "../overlay.h"
 #include "../cover_list.h"
 #include <stdarg.h>
 #include "../assistant.h"
@@ -344,6 +345,7 @@ static void draw(menu_t *menu, surface_t *display) {
     rdpq_attach(display, NULL);
 
     if (COVER_ROWS) wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
+    overlay_here();     // snow, leaves... behind the covers (overlay.h)
     ui_components_background_draw();
 
     if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {

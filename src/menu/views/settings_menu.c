@@ -16,6 +16,7 @@
 #include "../card_themes.h"
 #include "../wallpaper.h"
 #include "../day_night.h"
+#include "../overlay.h"
 #include "../theme_browse.h"
 #include "../intro_logo.h"
 #include "../art_tint.h"
@@ -469,6 +470,8 @@ static void night_theme_changed (menu_t *menu) {
 static const item_t background_items[] = {
     CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
         "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
+    CHOICES("Overlay", OPTION_OVERLAY, OVERLAY_CHOICE_COUNT, overlay_choice_name, NULL,
+        "Something drifting over the background, behind the covers: Snow, Falling Leaves, Fireflies or Cherry Petals. By Season picks one by the month. Theme's shows what the theme asks for, usually nothing."),
     CHOICES("Night Theme", OPTION_NIGHT_THEME, THEME_CHOICE_COUNT + 1, day_night_theme_name, night_theme_changed,
         "A second theme for the evening: from Night From until Day From it takes over from the Theme row, with its own colors, background, sounds and music. Off keeps one theme all day. Needs the clock set."),
     CHOICES("Night From", OPTION_NIGHT_FROM, 24, day_night_hour_name, day_night_changed,

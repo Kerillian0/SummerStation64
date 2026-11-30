@@ -54,6 +54,7 @@
 #include "../games_ui.h"
 #include "../box_motion.h"
 #include "../wallpaper.h"
+#include "../overlay.h"
 #include "../cover_list.h"
 #include "../carousel.h"
 #include "../tabs.h"
@@ -2766,6 +2767,7 @@ static void draw (menu_t *menu, surface_t *d) {
     if (!folders_tab && !cards_showing()) {
         wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
     }
+    overlay_here();     // snow, leaves... behind the covers and the Folders list (overlay.h)
     ui_components_background_draw();
     if (fade_parts && !theme_background_dimmed()) {
         theme_background_dim(0); // the player's own picture was drawn instead: don't leave the request waiting

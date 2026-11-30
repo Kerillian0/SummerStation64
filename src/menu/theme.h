@@ -57,6 +57,17 @@ typedef enum {
     THEME_MOTION_COUNT
 } theme_motion_t;
 
+/** Something drifting over the background (theme.ini [background] `overlay`; overlay.h). */
+typedef enum {
+    THEME_OVERLAY_NONE,
+    THEME_OVERLAY_SNOW,
+    THEME_OVERLAY_LEAVES,
+    THEME_OVERLAY_FIREFLIES,
+    THEME_OVERLAY_PETALS,
+    THEME_OVERLAY_SEASON,       /**< the season's, by the clock's month */
+    THEME_OVERLAY_COUNT
+} theme_overlay_t;
+
 #define THEME_SPEED_USUAL   (3)     /**< a moving pattern's usual speed: 12 pixels a second */
 #define THEME_SPEED_MAX     (10)    /**< the fastest: 40 pixels a second */
 
@@ -87,6 +98,7 @@ typedef struct {
     color_t color3;
     bool use_color3;
     bool dither;
+    theme_overlay_t overlay;    /* what the theme asks to drift over its background (the player's Overlay setting decides) */
     bool time_of_day;   /* sky: its colors follow the clock (theme.ini `time_of_day`); the theme's own are the night look */
     int drift;          /* sky: how fast the clouds drift (theme.ini `drift`), 0 still to THEME_DRIFT_MAX; THEME_DRIFT_USUAL by default */
     char image[64];

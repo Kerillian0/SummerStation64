@@ -20,6 +20,9 @@
  */
 bool theme_parse_file (theme_t *t, const char *path);
 
+/** An overlay's name as theme.ini spells it ("none", "snow", "leaves", "fireflies", "petals", "season"). */
+const char *theme_overlay_name (int overlay);
+
 /** A pattern motion's name as theme.ini spells it ("none", "left", ... "down-right"). */
 const char *theme_motion_name (int motion);
 

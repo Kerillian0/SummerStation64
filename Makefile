@@ -94,6 +94,7 @@ SRCS = \
 	menu/theme_browse.c \
 	menu/wallpaper.c \
 	menu/day_night.c \
+	menu/overlay.c \
 	menu/memory_log.c \
 	menu/log_file.c \
 	menu/tab_names.c \
@@ -247,7 +248,10 @@ IMAGES = \
 	fairy.png \
 	sparkle.png \
 	glow.png \
-	settings_icons.png
+	settings_icons.png \
+	overlay_snow.png \
+	overlay_leaf.png \
+	overlay_petal.png
 
 # The smallest formats that hold them: 16 colors for the paks, 16 shades for the button disc.
 MKSPRITE_FLAGS ?= --format CI4
@@ -268,6 +272,10 @@ $(FILESYSTEM_DIR)/menu/sprites/cart_bottom.sprite: MKSPRITE_FLAGS=--format RGBA1
 $(FILESYSTEM_DIR)/menu/sprites/fairy.sprite: MKSPRITE_FLAGS=--format IA16
 $(FILESYSTEM_DIR)/menu/sprites/glow.sprite: MKSPRITE_FLAGS=--format I8
 $(FILESYSTEM_DIR)/menu/sprites/sparkle.sprite: MKSPRITE_FLAGS=--format I4
+# The seasonal overlays' snowflake, leaf and petal: 16 shades, tinted by the menu (make_overlay.py).
+$(FILESYSTEM_DIR)/menu/sprites/overlay_snow.sprite: MKSPRITE_FLAGS=--format I4
+$(FILESYSTEM_DIR)/menu/sprites/overlay_leaf.sprite: MKSPRITE_FLAGS=--format I4
+$(FILESYSTEM_DIR)/menu/sprites/overlay_petal.sprite: MKSPRITE_FLAGS=--format I4
 
 OBJS = $(addprefix $(BUILD_DIR)/, $(addsuffix .o,$(basename $(SRCS))))
 MINIZ_OBJS = $(filter $(BUILD_DIR)/libs/miniz/%.o,$(OBJS))

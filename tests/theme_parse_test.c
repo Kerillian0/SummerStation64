@@ -328,6 +328,16 @@ static void test_write_read_back (void) {
         theme_parse_file(&b, "/tmp/theme_write_test.ini");
         CHECK(b.drift == d);
     }
+    /* Every overlay, written and read back; none writes nothing. */
+    for (int o = 0; o < THEME_OVERLAY_COUNT; o++) {
+        a.overlay = (theme_overlay_t) o;
+        theme_write_file(&a, "/tmp/theme_write_test.ini");
+        start(&b);
+        b.overlay = (o == THEME_OVERLAY_NONE) ? THEME_OVERLAY_NONE : THEME_OVERLAY_SNOW + (o == THEME_OVERLAY_SNOW);
+        theme_parse_file(&b, "/tmp/theme_write_test.ini");
+        CHECK(b.overlay == (theme_overlay_t) o);
+    }
+    a.overlay = THEME_OVERLAY_NONE;
     /* A sky that follows the clock: written only for a sky, read back on and off. */
     for (int on = 0; on <= 1; on++) {
         a.bg_type = THEME_BG_SKY;

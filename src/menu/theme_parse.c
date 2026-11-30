@@ -76,6 +76,12 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             else if (!strcasecmp(v, "image")) t->bg_type = THEME_BG_IMAGE;
             else if (!strcasecmp(v, "ocean")) t->bg_type = THEME_BG_OCEAN;
             else if (!strcasecmp(v, "sky")) t->bg_type = THEME_BG_SKY;
+        } else if (!strcasecmp(key, "overlay")) {
+            for (int o = 0; o < THEME_OVERLAY_COUNT; o++) {
+                if (!strcasecmp(v, theme_overlay_name(o))) {
+                    t->overlay = (theme_overlay_t) o;
+                }
+            }
         } else if (!strcasecmp(key, "time_of_day")) {
             t->time_of_day = (atoi(v) != 0);
         } else if (!strcasecmp(key, "drift")) {
@@ -127,6 +133,11 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             parse_int(v, &t->pattern_speed, 1, THEME_SPEED_MAX);
         }
     }
+}
+
+const char *theme_overlay_name (int overlay) {
+    static const char *const names[THEME_OVERLAY_COUNT] = { "none", "snow", "leaves", "fireflies", "petals", "season" };
+    return (overlay >= 0 && overlay < THEME_OVERLAY_COUNT) ? names[overlay] : "none";
 }
 
 const char *theme_motion_name (int motion) {
@@ -251,6 +262,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     }
     if (t->image[0]) {
         fprintf(f, "image = %s\n", t->image);
+    }
+    if (t->overlay != THEME_OVERLAY_NONE) {
+        fprintf(f, "overlay = %s\n", theme_overlay_name(t->overlay));
     }
 
     fprintf(f, "\n[pattern]\nstyle = %s\n", pattern_name(t->pattern));

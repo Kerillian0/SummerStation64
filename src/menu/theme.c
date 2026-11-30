@@ -14,6 +14,7 @@
 #include "card_themes.h"
 #include "menu_options.h"
 #include "wallpaper.h"
+#include "overlay.h"
 
 static theme_t theme;
 static surface_t background;
@@ -53,6 +54,7 @@ static void theme_set_defaults (theme_t *t) {
     t->dither = true;
     t->drift = THEME_DRIFT_USUAL;
     t->time_of_day = false;
+    t->overlay = THEME_OVERLAY_NONE;
     t->pattern = THEME_PATTERN_NONE;
     t->pattern_color = RGBA32(0xFF, 0xFF, 0xFF, 0xFF);
     t->pattern_size = 16;
@@ -1200,6 +1202,7 @@ void theme_background_fade_part (int x0, int y0, int x1, int y1, int alpha) {
 
 void theme_background_draw (void) {
     if (wallpaper_draw(0, 0, display_get_width(), display_get_height(), 255 - dim_dark, 255)) {
+        overlay_draw(255 - dim_dark);   /* snow, leaves... over it (overlay.h) */
         dim_applied = (dim_dark > 0);   /* darkened as it was drawn, like the theme's */
         dim_dark = 0;
         return;
@@ -1232,6 +1235,7 @@ void theme_background_draw (void) {
         rdpq_fill_rectangle(0, 0, display_get_width(), display_get_height());
     }
     rdpq_mode_pop();
+    overlay_draw(255 - dim_dark);   /* snow, leaves... over the background, under everything else (overlay.h) */
     dim_applied = (dim_dark > 0);
     dim_dark = 0;
 }

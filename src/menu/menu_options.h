@@ -74,6 +74,7 @@ typedef enum {
     OPTION_NIGHT_THEME_KEY, /**< which card theme the Night Theme is, by its folder name (like OPTION_THEME_KEY) */
     OPTION_NIGHT_FROM,  /**< the hour night starts, 0-23 (19) */
     OPTION_DAY_FROM,    /**< the hour day starts, 0-23 (7) */
+    OPTION_OVERLAY,     /**< an overlay_choice_t value: snow, leaves... over the background (overlay.h) */
     OPTION_COUNT
 } option_t;
 
