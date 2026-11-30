@@ -18,6 +18,11 @@ typedef struct {
     color_t top, bottom, middle;    /* middle is used when has_middle is set */
     bool has_middle;
     bool ocean;                     /* the ocean background: top = water, bottom = foam */
+    bool sky;                       /* the sky background: top = the glow at the bottom, bottom = the sky above, middle = the clouds */
+    bool time_of_day;               /* sky: dawn, day and dusk by the clock; these colors at night */
+    theme_overlay_t overlay;        /* what drifts over it when the player's Overlay is Theme's */
+    theme_motion_t motion;          /* the pattern moving */
+    int speed;                      /* its speed (0: the usual) */
     theme_pattern_t pattern;
     color_t pattern_color;
     int pattern_size;
@@ -77,6 +82,32 @@ static const look_t looks[BUILTIN_THEME_COUNT] = {
         .top = RGB(0x0C78BE), .bottom = RGB(0xA8E4EE), .middle = RGB(0x8CE6EE),
         .pattern = THEME_PATTERN_NONE, .pattern_color = RGB(0xFFFFFF), .pattern_size = 16, .pattern_opacity = 0,
     },
+    [BUILTIN_THEME_OPEN_SKY] = {       /* the Theme Maker's Night Sky, following the clock */
+        .name = "Open Sky",
+        .text = RGB(0xFFFFFF), .text_dim = RGB(0xB8C8E8), .accent = RGB(0xF2D060), .panel = RGB(0x0A1A40),
+        .highlight = RGB(0x2A4A9A), .tab_active = RGB(0x2A4A9A), .tab_inactive = RGB(0x14244C),
+        .sky = true, .time_of_day = true,
+        .top = RGB(0x2A44A8), .bottom = RGB(0x0B1328), .middle = RGB(0x6C86C8), .has_middle = true,
+        .pattern = THEME_PATTERN_NONE, .pattern_color = RGB(0xFFFFFF), .pattern_size = 16, .pattern_opacity = 0,
+    },
+    [BUILTIN_THEME_FOREST] = {         /* deep greens, a faint slanted grain drifting down slowly */
+        .name = "Forest",
+        .text = RGB(0xF2F7EE), .text_dim = RGB(0xB5C9AE), .accent = RGB(0xE8B04A), .panel = RGB(0x12261A),
+        .highlight = RGB(0x2E6A46), .tab_active = RGB(0x2E6A46), .tab_inactive = RGB(0x173A26),
+        .direction = THEME_DIR_VERTICAL,
+        .top = RGB(0x24563A), .bottom = RGB(0x0A1A12),
+        .pattern = THEME_PATTERN_DIAGONAL, .pattern_color = RGB(0xA8E0A0), .pattern_size = 32, .pattern_opacity = 6,
+        .motion = THEME_MOTION_DOWN_LEFT, .speed = 1,
+    },
+    [BUILTIN_THEME_CAMPFIRE] = {       /* a dark night warming to an ember glow at the bottom, with fireflies */
+        .name = "Campfire",
+        .text = RGB(0xFFF3E8), .text_dim = RGB(0xD8B8A8), .accent = RGB(0xFF9A3C), .panel = RGB(0x231210),
+        .highlight = RGB(0x7A3220), .tab_active = RGB(0x7A3220), .tab_inactive = RGB(0x3A1A14),
+        .direction = THEME_DIR_VERTICAL,
+        .top = RGB(0x120A0E), .middle = RGB(0x3A1410), .bottom = RGB(0x8A3414), .has_middle = true,
+        .overlay = THEME_OVERLAY_FIREFLIES,
+        .pattern = THEME_PATTERN_NONE, .pattern_color = RGB(0xFFFFFF), .pattern_size = 16, .pattern_opacity = 0,
+    },
 };
 
 const char *builtin_theme_name (int choice) {
@@ -105,7 +136,13 @@ void builtin_theme_apply (theme_t *theme, int choice) {
         theme->tab_active_border = look->tab_active_border;
         theme->tab_inactive_border = look->tab_inactive_border;
     }
-    theme->bg_type = look->ocean ? THEME_BG_OCEAN : THEME_BG_GRADIENT;
+    theme->bg_type = look->ocean ? THEME_BG_OCEAN : look->sky ? THEME_BG_SKY : THEME_BG_GRADIENT;
+    theme->time_of_day = look->time_of_day;
+    theme->overlay = look->overlay;
+    theme->pattern_motion = look->motion;
+    if (look->speed > 0) {
+        theme->pattern_speed = look->speed;
+    }
     theme->direction = look->direction;
     theme->color1 = look->top;
     theme->color2 = look->bottom;

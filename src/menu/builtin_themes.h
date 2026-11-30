@@ -22,6 +22,9 @@ typedef enum {
     BUILTIN_THEME_OCEAN,
     BUILTIN_THEME_MINT_GRID,
     BUILTIN_THEME_GRAPE,
+    BUILTIN_THEME_OPEN_SKY,     /**< the sky, following the clock (v0.6); new ones go last, after these: collection themes and shuffle marks keep built-ins by number */
+    BUILTIN_THEME_FOREST,
+    BUILTIN_THEME_CAMPFIRE,
     BUILTIN_THEME_COUNT
 } builtin_theme_t;
 

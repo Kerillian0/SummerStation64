@@ -77,7 +77,7 @@ static bool fresh = false;      /* a new theme, not saved yet */
 /* A new theme first picks the look it starts from: the built-in ones, then a plain dark one. */
 static const int start_looks[] = {
     BUILTIN_THEME_MIDNIGHT, BUILTIN_THEME_SUNSET, BUILTIN_THEME_BEACH, BUILTIN_THEME_OCEAN,
-    BUILTIN_THEME_MINT_GRID, BUILTIN_THEME_GRAPE, -1,
+    BUILTIN_THEME_MINT_GRID, BUILTIN_THEME_GRAPE, BUILTIN_THEME_OPEN_SKY, BUILTIN_THEME_FOREST, BUILTIN_THEME_CAMPFIRE, -1,
 };
 #define START_COUNT ((int) (sizeof(start_looks) / sizeof(start_looks[0])))
 static bool starting = false;   /* choosing that look */
