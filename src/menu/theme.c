@@ -15,6 +15,7 @@
 #include "menu_options.h"
 #include "wallpaper.h"
 #include "overlay.h"
+#include "theme_shuffle.h"
 
 static theme_t theme;
 static surface_t background;
@@ -1015,6 +1016,7 @@ void theme_init (void) {
     accent_overridden = false;      /* a new theme: its own accent */
 
     theme_set_defaults(&theme);
+    theme_shuffle_start();      /* Theme Shuffle: a new theme at each start and for each player picked */
 
     /* One of the built-in themes, or the player's own file from the card.
        With no file, and in safe mode, it is the stock look (Midnight). */

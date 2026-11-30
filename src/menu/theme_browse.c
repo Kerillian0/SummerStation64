@@ -8,6 +8,7 @@
 #include "sound.h"
 #include "theme_pack.h"
 #include "mix_match.h"
+#include "theme_shuffle.h"
 #include "utils/fs.h"
 
 #define SQUARES         (5)
@@ -218,6 +219,7 @@ void theme_browse_swatch_draw (int choice, int x, int y, int row_height) {
 }
 
 void theme_browse_close (bool kept) {
+    theme_shuffle_flush();      /* marks made with Z */
     sample_font_free();
     if (sounding != -1) {
         theme_pack_preview_end();

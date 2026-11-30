@@ -19,6 +19,7 @@
 #include "../day_night.h"
 #include "../mix_match.h"
 #include "../menu_name.h"
+#include "../theme_shuffle.h"
 #include "../overlay.h"
 #include "../accent_follow.h"
 #include "../theme_browse.h"
@@ -516,6 +517,8 @@ static void open_mix_row (menu_t *menu) {
 static const item_t theme_items[] = {
     CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
         "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (further down) can take over in the evening."),
+    CHOICES("Theme Shuffle", OPTION_THEME_SHUFFLE, THEME_SHUFFLE_COUNT, theme_shuffle_name, NULL,
+        "A different theme each time the menu starts (and for each player picked). All Themes picks from every theme; Marked Only from the ones you mark with Z in the Theme list. The Theme row shows the one picked."),
     CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
         "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
     ACTION("Edit Theme", open_theme_editor,
@@ -1293,6 +1296,9 @@ static void pick_process (menu_t *menu) {
         picking = NULL;
         sound_play_effect(SFX_SETTING);
         return;
+    } else if (menu->actions.lz_context && picking->option == OPTION_THEME) {
+        theme_shuffle_toggle(pick_values[pick_row]);    /* Z: in or out of Theme Shuffle's picks */
+        sound_play_effect(SFX_SETTING);
     } else if (menu->actions.back) {
         if (picking->option == OPTION_THEME) {
             theme_browse_close(false);  /* the theme in use comes back */
@@ -1323,7 +1329,8 @@ static void pick_draw (void) {
     int x0 = DISPLAY_CENTER_X - (width / 2);
     int y0 = DISPLAY_CENTER_Y - (height / 2);
     rdpq_text_printf(&(rdpq_textparms_t) { .width = width, .height = 26, .align = ALIGN_CENTER, .valign = VALIGN_CENTER,
-        .wrap = WRAP_ELLIPSES, .style_id = STL_GRAY }, FNT_DEFAULT, x0, y0 + 6, "%s", picking->label);
+        .wrap = WRAP_ELLIPSES, .style_id = STL_GRAY }, FNT_DEFAULT, x0, y0 + 6, "%s",
+        themes ? "Theme  (Ⓩ marks for Shuffle)" : picking->label);
     int current = options_get(picking->option);
     static animations_glide_t pick_glide;
     int bar_y = animations_glide(&pick_glide, y0 + 34 + ((pick_row - pick_first) * PICK_ROW_HEIGHT));   /* Showy: the bar glides between rows */
@@ -1333,6 +1340,10 @@ static void pick_draw (void) {
         int y = y0 + 34 + (i * PICK_ROW_HEIGHT);
         if (themes) {
             theme_browse_swatch_draw(pick_values[r], x0 + width - 44 - THEME_BROWSE_SWATCH_WIDTH, y, PICK_ROW_HEIGHT);
+            if (theme_shuffle_marked(pick_values[r])) {
+                rdpq_text_printf(&(rdpq_textparms_t) { .width = 14, .height = PICK_ROW_HEIGHT, .valign = VALIGN_CENTER, .style_id = STL_YELLOW },
+                    FNT_DEFAULT, x0 + 10, y, "*");     /* marked for Theme Shuffle */
+            }
         }
         rdpq_text_printf(&(rdpq_textparms_t) { .width = PICK_WIDTH - 72, .height = PICK_ROW_HEIGHT, .valign = VALIGN_CENTER,
             .wrap = WRAP_ELLIPSES, .style_id = (pick_values[r] == current) ? STL_GREEN : STL_DEFAULT },

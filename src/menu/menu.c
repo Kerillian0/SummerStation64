@@ -39,6 +39,7 @@
 #include "profiles.h"
 #include "frame_rate.h"
 #include "sound.h"
+#include "theme_shuffle.h"
 #include "usb_comm.h"
 #include "utils/fs.h"
 #include "views/views.h"
@@ -97,6 +98,7 @@ static void menu_init (boot_params_t *boot_params) {
     memory_log_step("card, controllers, graphics queues");
 
     actions_init();
+    theme_shuffle_start();  // SummerStation64: Theme Shuffle picks this start's theme before its sounds and music load
     sound_init_default();
     sound_init_sfx();
     sound_init_bgm();

@@ -93,6 +93,7 @@ typedef enum {
     OPTION_SOUNDS_FROM_KEY,
     OPTION_FONT_FROM,   /**< the font from, as OPTION_MUSIC_FROM (after a restart) */
     OPTION_FONT_FROM_KEY,
+    OPTION_THEME_SHUFFLE,   /**< a theme_shuffle_t value: a new theme at each start (theme_shuffle.h) */
     OPTION_COUNT
 } option_t;
 
