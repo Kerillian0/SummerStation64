@@ -258,7 +258,8 @@ IMAGES = \
 	settings_icons.png \
 	overlay_snow.png \
 	overlay_leaf.png \
-	overlay_petal.png
+	overlay_petal.png \
+	overlay_rain.png
 
 # The smallest formats that hold them: 16 colors for the paks, 16 shades for the button disc.
 MKSPRITE_FLAGS ?= --format CI4
@@ -283,6 +284,7 @@ $(FILESYSTEM_DIR)/menu/sprites/sparkle.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_snow.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_leaf.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_petal.sprite: MKSPRITE_FLAGS=--format I4
+$(FILESYSTEM_DIR)/menu/sprites/overlay_rain.sprite: MKSPRITE_FLAGS=--format I4
 
 OBJS = $(addprefix $(BUILD_DIR)/, $(addsuffix .o,$(basename $(SRCS))))
 MINIZ_OBJS = $(filter $(BUILD_DIR)/libs/miniz/%.o,$(OBJS))

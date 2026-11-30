@@ -76,7 +76,7 @@ for (const on of [false, true]) {
 }
 
 console.log('An overlay goes in a v3 code (byte 51 bits 6-7, byte 25 bits 6-7), beside a sky and its settings');
-for (const ov of ['snow', 'leaves', 'fireflies', 'petals', 'season', 'embers']) {
+for (const ov of ['snow', 'leaves', 'fireflies', 'petals', 'season', 'embers', 'rain', 'storm']) {
   for (const sky of [false, true]) {
     reset(sky ? {bgType: 'sky', c3: '#6C86C8', useC3: true, drift: 5, timeOfDay: true, overlay: ov} : {overlay: ov, dir: 'radial', dither: true});
     const r = tm.decodeTheme(tm.encodeTheme());

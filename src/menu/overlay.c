@@ -7,7 +7,7 @@
 #include "safe_mode.h"
 #include "theme.h"
 
-#define MAX_PARTS   (48)
+#define MAX_PARTS   (64)
 
 typedef struct {
     float x, y;         /* where it is (fireflies: the middle of its wander) */
@@ -18,7 +18,7 @@ typedef struct {
 } part_t;
 
 static const char *const NAMES[OVERLAY_CHOICE_COUNT] = {
-    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers",
+    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers", "Rain", "Storm",
 };
 
 static part_t parts[MAX_PARTS];
@@ -74,6 +74,8 @@ static int kind_now (void) {
         case OVERLAY_CHOICE_PETALS: kind = THEME_OVERLAY_PETALS; break;
         case OVERLAY_CHOICE_SEASON: kind = THEME_OVERLAY_SEASON; break;
         case OVERLAY_CHOICE_EMBERS: kind = THEME_OVERLAY_EMBERS; break;
+        case OVERLAY_CHOICE_RAIN: kind = THEME_OVERLAY_RAIN; break;
+        case OVERLAY_CHOICE_STORM: kind = THEME_OVERLAY_STORM; break;
         default: kind = THEME_OVERLAY_NONE; break;
     }
     if (kind == THEME_OVERLAY_SEASON) {
@@ -106,6 +108,8 @@ static void start (int kind) {
         case THEME_OVERLAY_FIREFLIES: count = 18; path = "rom:/menu/sprites/glow.sprite"; break;
         case THEME_OVERLAY_PETALS: count = 22; path = "rom:/menu/sprites/overlay_petal.sprite"; break;
         case THEME_OVERLAY_EMBERS: count = 28; path = "rom:/menu/sprites/glow.sprite"; break;
+        case THEME_OVERLAY_RAIN: count = 48; path = "rom:/menu/sprites/overlay_rain.sprite"; break;
+        case THEME_OVERLAY_STORM: count = 64; path = "rom:/menu/sprites/overlay_rain.sprite"; break;
         default: return;
     }
     picture = sprite_load(path);
@@ -120,10 +124,45 @@ static void start (int kind) {
             case THEME_OVERLAY_LEAVES: p->speed = 28 + rnd() * 26; p->size = 12 + rnd() * 6; p->tint = (uint8_t) (rnd() * 4); break;
             case THEME_OVERLAY_FIREFLIES: p->speed = 4 + rnd() * 6; p->size = 10 + rnd() * 8; p->y = h * (0.3f + rnd() * 0.65f); break;
             case THEME_OVERLAY_EMBERS: p->speed = 22 + rnd() * 30; p->size = 5 + rnd() * 6; p->tint = (uint8_t) (rnd() * 3); break;
+            case THEME_OVERLAY_RAIN: p->speed = 380 + rnd() * 140; p->size = 22 + rnd() * 12; break;
+            case THEME_OVERLAY_STORM: p->speed = 480 + rnd() * 160; p->size = 26 + rnd() * 14; break;
             default: p->speed = 26 + rnd() * 22; p->size = 9 + rnd() * 5; p->tint = (uint8_t) (rnd() * 3); break;
         }
     }
     debugf("overlay: %d of kind %d\n", count, kind);
+}
+
+#define RAIN_SLANT      (0.22f)     /* sideways per pixel fallen */
+
+/* Storm: lightning every 6-18 s, a bright flash and a smaller one after it. 0-1 now. */
+static float lightning (void) {
+    static float next = 4.0f;
+    if (seconds > next + 1.0f) {
+        next = seconds + 6.0f + rnd() * 12.0f;
+    }
+    float t = seconds - next;
+    if (t < 0.0f || t > 0.6f) {
+        return 0.0f;
+    }
+    float first = (t < 0.04f) ? t / 0.04f : expf(-(t - 0.04f) / 0.07f);
+    float second = (t < 0.2f) ? 0.0f : ((t < 0.23f) ? (t - 0.2f) / 0.03f : expf(-(t - 0.23f) / 0.12f)) * 0.7f;
+    return (first > second) ? first : second;
+}
+
+/* The flash: the top of the background mixed toward a pale blue-white, fading out
+   by 60% of the way down (the chip's adding blend overflows, so a see-through mix). */
+static void flash_draw (float amount, int bright) {
+    float w = display_get_width(), h = display_get_height() * 0.6f;
+    float a = amount * 0.42f;
+    float r = 0.91f * bright / 255.0f, g = 0.94f * bright / 255.0f, b = 1.0f * bright / 255.0f;
+    float top_left[6] = { 0, 0, r, g, b, a }, top_right[6] = { w, 0, r, g, b, a };
+    float low_right[6] = { w, h, r, g, b, 0 }, low_left[6] = { 0, h, r, g, b, 0 };
+    rdpq_set_mode_standard();
+    rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    rdpq_mode_dithering(DITHER_BAYER_NONE);
+    rdpq_triangle(&TRIFMT_SHADE, top_left, top_right, low_right);
+    rdpq_triangle(&TRIFMT_SHADE, top_left, low_right, low_left);
 }
 
 static float wrap (float v, float lo, float hi) {
@@ -158,6 +197,11 @@ static void move (void) {
                 p->x += cosf(p->phase) * p->speed * dt;
                 p->y += sinf(p->phase * 1.7f) * p->speed * 0.5f * dt;
                 break;
+            case THEME_OVERLAY_RAIN:
+            case THEME_OVERLAY_STORM:      /* falling fast, blown to the right (the slant drawn) */
+                p->y += p->speed * dt;
+                p->x += p->speed * RAIN_SLANT * dt;
+                break;
             case THEME_OVERLAY_EMBERS:     /* rising, drifting a little with the heat */
                 p->y -= p->speed * dt;
                 p->x += 3.0f * dt;
@@ -181,6 +225,14 @@ void overlay_draw (int bright) {
         return;
     }
     move();
+    if (made_for == THEME_OVERLAY_STORM) {
+        float amount = lightning();
+        if (amount > 0.01f) {
+            rdpq_mode_push();
+                flash_draw(amount, bright);
+            rdpq_mode_pop();
+        }
+    }
     int pw = picture->width, ph = picture->height;
     float h = display_get_height();
     rdpq_mode_push();
@@ -214,6 +266,12 @@ void overlay_draw (int bright) {
                     alpha = (int) ((60.0f + 190.0f * low) * (0.75f + 0.25f * sinf(seconds * 9.0f + p->phase * 5.0f)));
                     break;
                 }
+                case THEME_OVERLAY_RAIN:
+                case THEME_OVERLAY_STORM:
+                    c = (color_t) { 0xC8, 0xD8, 0xF0, 0xFF };
+                    theta = atanf(RAIN_SLANT);      /* along its fall: the picture's length turns to (sin, cos) */
+                    alpha = (made_for == THEME_OVERLAY_STORM) ? 170 : 140;
+                    break;
                 case THEME_OVERLAY_FIREFLIES:
                     c = (color_t) { 0xD8, 0xF0, 0x70, 0xFF };
                     x += sinf(seconds * 0.35f + p->phase) * 40.0f;
@@ -232,9 +290,10 @@ void overlay_draw (int bright) {
                 across = (across < 0) ? -0.15f : 0.15f;     /* edge-on: a sliver, not nothing */
             }
             rdpq_set_prim_color(RGBA32(c.r * bright / 255, c.g * bright / 255, c.b * bright / 255, alpha > 0 ? alpha : 0));
+            bool streak = (made_for == THEME_OVERLAY_RAIN || made_for == THEME_OVERLAY_STORM);
             rdpq_sprite_blit(picture, x, y, &(rdpq_blitparms_t) {
                 .cx = pw / 2, .cy = ph / 2,
-                .scale_x = k * fabsf(across), .scale_y = k,
+                .scale_x = streak ? 0.75f : k * fabsf(across), .scale_y = streak ? p->size / ph : k,     /* a streak: thin, its length */
                 .theta = theta,
             });
         }

@@ -4,6 +4,7 @@
 overlay_snow.png:  an 8 x 8 soft snowflake (a round dot, bright in the middle).
 overlay_leaf.png:  a 16 x 16 leaf with a stem and a lighter middle vein.
 overlay_petal.png: a 12 x 8 cherry petal with a notch at its tip.
+overlay_rain.png:  a 4 x 32 raindrop streak, faint at the top, brightest at its foot.
 All white in 16 shades (built as I4): the menu tints them as it draws, and
 the shade is also how see-through they are. Fireflies use the fairy's glow.
 Run from assets/images (needs Pillow).
@@ -56,4 +57,14 @@ d.ellipse((0, 2.6 * K, 2.4 * K, 5.4 * K), fill=0)
 petal = shrink(big, 12, 8)
 petal.save("overlay_petal.png")
 
-print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8")
+# Rain: a thin streak, fading in from the top, soft at the sides.
+rain = Image.new("L", (4, 32), 0)
+rp = rain.load()
+for y in range(32):
+    along = (y + 0.5) / 32
+    for x in range(4):
+        across = 1.0 - abs(x + 0.5 - 2) / 2
+        rp[x, y] = int(255 * (along ** 1.4) * max(0.0, across) ** 0.7)
+rain.save("overlay_rain.png")
+
+print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32")

@@ -66,6 +66,8 @@ typedef enum {
     THEME_OVERLAY_PETALS,
     THEME_OVERLAY_SEASON,       /**< the season's, by the clock's month */
     THEME_OVERLAY_EMBERS,       /**< orange sparks rising and fading (new kinds go last: their numbers are kept) */
+    THEME_OVERLAY_RAIN,         /**< thin streaks falling at a slant */
+    THEME_OVERLAY_STORM,        /**< heavier rain, and now and then lightning lights the sky */
     THEME_OVERLAY_COUNT
 } theme_overlay_t;
 
