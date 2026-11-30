@@ -55,6 +55,8 @@ static void theme_set_defaults (theme_t *t) {
     t->pattern_color = RGBA32(0xFF, 0xFF, 0xFF, 0xFF);
     t->pattern_size = 16;
     t->pattern_opacity = 10;
+    t->pattern_motion = THEME_MOTION_NONE;
+    t->pattern_speed = THEME_SPEED_USUAL;
     for (int i = 0; i < FEATURE_COUNT; i++) {
         t->features[i] = FEATURE_UNSET;
     }
@@ -699,6 +701,36 @@ static void sky_draw (int x0, int y0, int x1, int y1, int bright, int w, int h) 
     rdpq_set_scissor(0, 0, w, h);
 }
 
+/* A moving pattern: how far its tile has moved (in tile texels), added up
+   from the time passed so a change of speed carries on smoothly, kept within
+   one tile. Each frame's parts all ask at nearly the same moment. */
+#define MOTION_PX_PER_S (4.0f)  /* per step of `speed` */
+
+static void pattern_shift (float *sx, float *sy) {
+    static float x = 0.0f, y = 0.0f;
+    static uint32_t last_ms = 0;
+    uint32_t now = get_ticks_ms();
+    float seconds = (float) (uint32_t) (now - last_ms) / 1000.0f;
+    last_ms = now;
+    if (seconds > 0.25f) {
+        seconds = 0.0f;     /* back from a pause or another screen: carry on, don't jump */
+    }
+    float step = seconds * theme.pattern_speed * MOTION_PX_PER_S * tile_scale;
+    static const int8_t dx[THEME_MOTION_COUNT] = { 0, -1, 1, 0, 0, -1, 1, -1, 1 };
+    static const int8_t dy[THEME_MOTION_COUNT] = { 0, 0, 0, -1, 1, -1, -1, 1, 1 };
+    int m = (theme.pattern_motion < THEME_MOTION_COUNT) ? theme.pattern_motion : THEME_MOTION_NONE;
+    float k = (dx[m] && dy[m]) ? 0.7071f : 1.0f;    /* diagonals at the same speed */
+    x += dx[m] * step * k;
+    y += dy[m] * step * k;
+    float w = pattern_tile.width ? pattern_tile.width : 1, h = pattern_tile.height ? pattern_tile.height : 1;
+    x = fmodf(x, w);
+    y = fmodf(y, h);
+    if (x < 0) x += w;
+    if (y < 0) y += h;
+    *sx = x;
+    *sy = y;
+}
+
 /* Draws the part x0..x1, y0..y1 of the background, `bright` 0-255. */
 static void live_draw (int x0, int y0, int x1, int y1, int bright) {
     int w = display_get_width();
@@ -724,7 +756,10 @@ static void live_draw (int x0, int y0, int x1, int y1, int bright) {
         }
         rdpq_tex_multi_begin();
         rdpq_tex_upload(TILE0, &gradient_coarse, &(rdpq_texparms_t) { .s.scale_log = coarse_log, .t.scale_log = coarse_log });
-        rdpq_tex_upload(TILE1, &pattern_tile, &(rdpq_texparms_t) { .s.repeats = REPEAT_INFINITE, .t.repeats = REPEAT_INFINITE });
+        float sx, sy;
+        pattern_shift(&sx, &sy);
+        rdpq_tex_upload(TILE1, &pattern_tile, &(rdpq_texparms_t) { .s.repeats = REPEAT_INFINITE, .t.repeats = REPEAT_INFINITE,
+                                                                     .s.translate = sx, .t.translate = sy });
         rdpq_tex_multi_end();
         rdpq_texture_rectangle_scaled(TILE0, x0, y0, x1, y1,
             x0 * tile_scale, y0 * tile_scale, x1 * tile_scale, y1 * tile_scale);
@@ -806,9 +841,13 @@ static void live_draw (int x0, int y0, int x1, int y1, int bright) {
         /* The pattern color mixed into the gradient by the tile's strength. */
         rdpq_mode_combiner(RDPQ_COMBINER1((PRIM, SHADE, TEX0, SHADE), (0, 0, 0, SHADE)));
         rdpq_set_prim_color(RGBA32(theme.pattern_color.r * bright / 255, theme.pattern_color.g * bright / 255, theme.pattern_color.b * bright / 255, 0xFF));
+        float sx, sy;
+        pattern_shift(&sx, &sy);
         rdpq_tex_upload(TILE0, &pattern_tile, &(rdpq_texparms_t) {
             .s.repeats = REPEAT_INFINITE,
             .t.repeats = REPEAT_INFINITE,
+            .s.translate = sx,      /* a moving pattern (theme.ini `motion`) */
+            .t.translate = sy,
         });
     } else {
         rdpq_mode_combiner(RDPQ_COMBINER_SHADE);

@@ -20,6 +20,9 @@
  */
 bool theme_parse_file (theme_t *t, const char *path);
 
+/** A pattern motion's name as theme.ini spells it ("none", "left", ... "down-right"). */
+const char *theme_motion_name (int motion);
+
 /**
  * Write `t` to `path` as a theme.ini that theme_parse_file() reads back the
  * same (every key written, so nothing comes from Midnight's defaults).

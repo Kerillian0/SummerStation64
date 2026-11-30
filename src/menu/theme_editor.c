@@ -40,6 +40,8 @@ typedef enum {
     R_PATTERN_COLOR,
     R_PATTERN_SIZE,
     R_PATTERN_STRENGTH,
+    R_MOTION,
+    R_MOTION_SPEED,
     R_SAVE,
     R_UNDO,
     R_COUNT
@@ -94,7 +96,9 @@ static bool row_shown (row_t row) {
         case R_PATTERN: return !sky();     /* the sky draws no pattern */
         case R_PATTERN_COLOR:
         case R_PATTERN_SIZE:
-        case R_PATTERN_STRENGTH: return patterned() && !sky();
+        case R_PATTERN_STRENGTH:
+        case R_MOTION: return patterned() && !sky();
+        case R_MOTION_SPEED: return patterned() && !sky() && edit.pattern_motion != THEME_MOTION_NONE;
         default: return true;
     }
 }
@@ -117,7 +121,7 @@ static color_t *row_color (row_t row) {
 }
 
 static bool row_is_background (row_t row) {
-    return row >= R_BACKGROUND && row <= R_PATTERN_STRENGTH;
+    return row >= R_BACKGROUND && row <= R_MOTION_SPEED;
 }
 
 static const char *row_label (row_t row) {
@@ -140,6 +144,8 @@ static const char *row_label (row_t row) {
         case R_PATTERN_COLOR: return "Pattern color";
         case R_PATTERN_SIZE: return "Pattern size";
         case R_PATTERN_STRENGTH: return "Pattern strength";
+        case R_MOTION: return "Pattern motion";
+        case R_MOTION_SPEED: return "Motion speed";
         case R_SAVE: return "Save as Theme...";
         case R_UNDO: return "Undo All Changes";
         default: return "";
@@ -151,6 +157,7 @@ static const char *row_label (row_t row) {
 static const char *const BACKGROUNDS[] = { "Solid", "Gradient", "Picture", "Ocean", "Sky" };
 static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", "Radial" };
 static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines" };
+static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
 
 /* Pattern sizes the background can be drawn live at, with no stored
    picture (theme.c: the pattern must repeat every 2, 4, ... 64 pixels). */
@@ -194,6 +201,8 @@ static void row_value (row_t row, char *out, size_t size) {
         case R_PATTERN: snprintf(out, size, "%s", PATTERNS[edit.pattern]); break;
         case R_PATTERN_SIZE: snprintf(out, size, "%d", edit.pattern_size); break;
         case R_PATTERN_STRENGTH: snprintf(out, size, "%d%%", edit.pattern_opacity); break;
+        case R_MOTION: snprintf(out, size, "%s", MOTIONS[edit.pattern_motion]); break;
+        case R_MOTION_SPEED: snprintf(out, size, "%d", edit.pattern_speed); break;
         default: out[0] = '\0'; break;
     }
 }
@@ -264,6 +273,17 @@ static bool row_step (row_t row, int way) {
                 return false;
             }
             edit.pattern_opacity = v;
+            return true;
+        }
+        case R_MOTION:
+            edit.pattern_motion = (theme_motion_t) wrap(edit.pattern_motion + way, THEME_MOTION_COUNT);
+            return true;
+        case R_MOTION_SPEED: {
+            int v = edit.pattern_speed + way;
+            if (v < 1 || v > THEME_SPEED_MAX) {
+                return false;
+            }
+            edit.pattern_speed = v;
             return true;
         }
         default:

@@ -43,6 +43,23 @@ typedef enum {
     THEME_PATTERN_SCANLINES,
 } theme_pattern_t;
 
+/** Which way a pattern moves (theme.ini [pattern] `motion`). */
+typedef enum {
+    THEME_MOTION_NONE,
+    THEME_MOTION_LEFT,
+    THEME_MOTION_RIGHT,
+    THEME_MOTION_UP,
+    THEME_MOTION_DOWN,
+    THEME_MOTION_UP_LEFT,
+    THEME_MOTION_UP_RIGHT,
+    THEME_MOTION_DOWN_LEFT,
+    THEME_MOTION_DOWN_RIGHT,
+    THEME_MOTION_COUNT
+} theme_motion_t;
+
+#define THEME_SPEED_USUAL   (3)     /**< a moving pattern's usual speed: 12 pixels a second */
+#define THEME_SPEED_MAX     (10)    /**< the fastest: 40 pixels a second */
+
 #define THEME_DRIFT_USUAL   (3)     /**< the sky's usual drift: one screen width every two minutes */
 #define THEME_DRIFT_MAX     (10)    /**< the fastest: a screen width every 36 seconds */
 
@@ -77,6 +94,8 @@ typedef struct {
     color_t pattern_color;
     int pattern_size;
     int pattern_opacity; /* 0-100 */
+    theme_motion_t pattern_motion;  /* which way the pattern moves (theme.ini `motion`), THEME_MOTION_NONE still */
+    int pattern_speed;  /* 1 to THEME_SPEED_MAX, 4 pixels a second each (theme.ini `speed`) */
 
     int8_t features[FEATURE_COUNT]; /* FEATURE_UNSET, 0 or 1 */
 } theme_t;

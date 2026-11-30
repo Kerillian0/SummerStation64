@@ -164,6 +164,17 @@ static void test_limits (void) {
     CHECK(theme_parse_file(&t, write_file(
         "[background]\ntype = sky\ndrift = -4\n")));
     CHECK(t.drift == 0);
+    start(&t);
+    CHECK(theme_parse_file(&t, write_file(
+        "[pattern]\nmotion = Down-Left\nspeed = 99\n")));
+    CHECK(t.pattern_motion == THEME_MOTION_DOWN_LEFT);
+    CHECK(t.pattern_speed == THEME_SPEED_MAX);
+    start(&t);
+    t.pattern_motion = THEME_MOTION_UP;
+    CHECK(theme_parse_file(&t, write_file(
+        "[pattern]\nmotion = sideways\nspeed = 0\n")));
+    CHECK(t.pattern_motion == THEME_MOTION_UP);     /* an unknown direction changes nothing */
+    CHECK(t.pattern_speed == 1);
 }
 
 static void test_layout (void) {
@@ -316,6 +327,27 @@ static void test_write_read_back (void) {
         b.drift = (d == THEME_DRIFT_USUAL) ? 0 : THEME_DRIFT_USUAL;
         theme_parse_file(&b, "/tmp/theme_write_test.ini");
         CHECK(b.drift == d);
+    }
+    /* A moving pattern: every direction and speed, and none written when still. */
+    a.bg_type = THEME_BG_GRADIENT;
+    a.pattern = THEME_PATTERN_DOTS;
+    for (int m = 0; m < THEME_MOTION_COUNT; m++) {
+        for (int v = 1; v <= THEME_SPEED_MAX; v++) {
+            a.pattern_motion = (theme_motion_t) m;
+            a.pattern_speed = v;
+            theme_write_file(&a, "/tmp/theme_write_test.ini");
+            start(&b);
+            b.pattern_motion = (m == THEME_MOTION_LEFT) ? THEME_MOTION_RIGHT : THEME_MOTION_LEFT;
+            b.pattern_speed = (v == THEME_SPEED_USUAL) ? 1 : THEME_SPEED_USUAL;
+            if (m == THEME_MOTION_NONE) {
+                b.pattern_motion = THEME_MOTION_NONE;     /* nothing is written: what was there stays */
+            }
+            theme_parse_file(&b, "/tmp/theme_write_test.ini");
+            CHECK(b.pattern_motion == (theme_motion_t) m);
+            if (m != THEME_MOTION_NONE) {
+                CHECK(b.pattern_speed == v);
+            }
+        }
     }
 }
 

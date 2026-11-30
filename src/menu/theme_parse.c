@@ -115,8 +115,23 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             parse_int(v, &t->pattern_size, 2, 128);
         } else if (!strcasecmp(key, "opacity")) {
             parse_int(v, &t->pattern_opacity, 0, 100);
+        } else if (!strcasecmp(key, "motion")) {
+            for (int m = 0; m < THEME_MOTION_COUNT; m++) {
+                if (!strcasecmp(v, theme_motion_name(m))) {
+                    t->pattern_motion = (theme_motion_t) m;
+                }
+            }
+        } else if (!strcasecmp(key, "speed")) {
+            parse_int(v, &t->pattern_speed, 1, THEME_SPEED_MAX);
         }
     }
+}
+
+const char *theme_motion_name (int motion) {
+    static const char *const names[THEME_MOTION_COUNT] = {
+        "none", "left", "right", "up", "down", "up-left", "up-right", "down-left", "down-right"
+    };
+    return (motion >= 0 && motion < THEME_MOTION_COUNT) ? names[motion] : "none";
 }
 
 bool theme_parse_file (theme_t *t, const char *path) {
@@ -236,6 +251,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     fprintf(f, "\n[pattern]\nstyle = %s\n", pattern_name(t->pattern));
     write_color(f, "color", t->pattern_color);
     fprintf(f, "size = %d\nopacity = %d\n", t->pattern_size, t->pattern_opacity);
+    if (t->pattern_motion != THEME_MOTION_NONE) {
+        fprintf(f, "motion = %s\nspeed = %d\n", theme_motion_name(t->pattern_motion), t->pattern_speed);
+    }
 
     bool any = false;
     for (int i = 0; i < FEATURE_COUNT; i++) {
