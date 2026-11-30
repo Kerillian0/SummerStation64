@@ -27,6 +27,7 @@ static int made_for = THEME_OVERLAY_NONE;   /* the kind the table was filled for
 static uint32_t moved_at = 0;
 static float seconds = 0.0f;                /* time the overlay has run, for sways and pulses */
 static bool here = false;
+static bool theme_own = false;              /* Edit Theme: the theme's overlay, whatever the player chose */
 static sprite_t *picture = NULL;            /* the kind's picture, loaded when it starts */
 static sprite_t *streak = NULL;             /* stars: the shooting star's tail (the raindrop's picture) */
 static uint32_t seed = 0x2545F491;
@@ -51,6 +52,12 @@ const char *overlay_choice_name (int choice) {
 
 void overlay_frame_begin (void) {
     here = false;
+    theme_own = false;
+}
+
+void overlay_show_theme_here (void) {
+    here = true;
+    theme_own = true;
 }
 
 void overlay_here (void) {
@@ -73,7 +80,7 @@ static int kind_now (void) {
     if (safe_mode_active()) {
         return THEME_OVERLAY_NONE;
     }
-    int choice = options_get(OPTION_OVERLAY);
+    int choice = theme_own ? OVERLAY_CHOICE_THEME : options_get(OPTION_OVERLAY);
     int kind;
     switch (choice) {
         case OVERLAY_CHOICE_THEME: kind = theme_get()->overlay; break;

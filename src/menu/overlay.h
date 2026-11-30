@@ -44,6 +44,9 @@ void overlay_frame_begin (void);
 /** A screen that shows the overlay (cover rows, Folders), before it draws the background. */
 void overlay_here (void);
 
+/** Edit Theme, each frame: show the theme's own overlay here, whatever the player's Overlay setting (with overlay_here()). */
+void overlay_show_theme_here (void);
+
 /** True if a screen asked for the overlay this frame (the background effects show there too, bg_effect.h). */
 bool overlay_shown_here (void);
 

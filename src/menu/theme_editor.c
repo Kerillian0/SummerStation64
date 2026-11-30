@@ -5,6 +5,7 @@
 
 #include "assistant.h"
 #include "theme_editor.h"
+#include "overlay.h"
 #include "builtin_themes.h"
 #include "card_themes.h"
 #include "fonts.h"
@@ -245,6 +246,57 @@ static void row_value (row_t row, char *out, size_t size) {
 
 static int wrap (int v, int count) {
     return (v + count) % count;
+}
+
+/* Rows with many choices also open a list on A (Left / Right still step). */
+static row_t listing = R_COUNT;     /* the row whose list is open, or R_COUNT */
+static int list_pos = 0;            /* the choice under the cursor */
+static int list_before = 0;         /* the choice when the list opened: B puts it back */
+static bool list_dirty_before = false;
+static int list_first = 0;          /* the first choice shown */
+
+static int list_count (row_t row) {
+    switch (row) {
+        case R_PATTERN: return (int) (sizeof(PATTERNS) / sizeof(PATTERNS[0]));
+        case R_MOTION: return THEME_MOTION_COUNT;
+        case R_OVERLAY: return THEME_OVERLAY_COUNT;
+        default: return 0;
+    }
+}
+
+static const char *list_label (row_t row, int i) {
+    switch (row) {
+        case R_PATTERN: return PATTERNS[i];
+        case R_MOTION: return MOTIONS[i];
+        case R_OVERLAY: return OVERLAYS[i];
+        default: return "";
+    }
+}
+
+static int list_get (row_t row) {
+    switch (row) {
+        case R_PATTERN: return edit.pattern;
+        case R_MOTION: return edit.pattern_motion;
+        case R_OVERLAY: return edit.overlay;
+        default: return 0;
+    }
+}
+
+static void list_set (row_t row, int i) {
+    switch (row) {
+        case R_PATTERN: {
+            bool was_none = !patterned();
+            edit.pattern = (theme_pattern_t) i;
+            if (was_none && edit.pattern_opacity == 0) {
+                edit.pattern_opacity = 10;      /* so the new pattern shows */
+            }
+            size_snap();
+            break;
+        }
+        case R_MOTION: edit.pattern_motion = (theme_motion_t) i; break;
+        case R_OVERLAY: edit.overlay = (theme_overlay_t) i; break;
+        default: break;
+    }
 }
 
 /* Step a choice row one way (-1 or 1). False if it can't go further. */
@@ -499,6 +551,7 @@ static int clamp_step (int v, int step) {
 static void picker_process (menu_t *menu) {
     if (menu->actions.enter) {
         picking = NULL;
+    listing = R_COUNT;
         sound_play_effect(SFX_SETTING);
         return;
     }
@@ -506,6 +559,7 @@ static void picker_process (menu_t *menu) {
         *picking = picked_before;
         show_changes(row_is_background(selected));
         picking = NULL;
+    listing = R_COUNT;
         sound_play_effect(SFX_EXIT);
         return;
     }
@@ -778,6 +832,7 @@ static void quick_save (void) {
 static void close_editor (void) {
     open_now = false;
     picking = NULL;
+    listing = R_COUNT;
     rebuild_pending = false;
     theme_reload();     /* the theme in use again (the saved one, after a save) */
     fonts_restyle();
@@ -798,6 +853,7 @@ void theme_editor_open (void) {
     selected = R_TEXT;
     first_row = 0;
     picking = NULL;
+    listing = R_COUNT;
     ask = ASK_NONE;
     message = NULL;
     rebuild_pending = false;
@@ -887,6 +943,7 @@ static bool any_button (menu_t *menu) {
 }
 
 void theme_editor_process (menu_t *menu) {
+    overlay_show_theme_here();      /* the overlay and the effect show on the preview too (bg_effect.h) */
     if (rebuild_pending && (get_ticks_ms() - rebuild_at) >= REBUILD_REST_MS) {
         rebuild_pending = false;
         theme_preview(&edit, true);     /* made on the next draw */
@@ -952,6 +1009,33 @@ void theme_editor_process (menu_t *menu) {
         picker_process(menu);
         return;
     }
+    if (listing != R_COUNT) {
+        /* A list: the theme changes as the cursor moves; A keeps it, B puts the old one back. */
+        int n = list_count(listing);
+        int was = list_pos;
+        if (menu->actions.go_up && list_pos > 0) {
+            list_pos--;
+        } else if (menu->actions.go_down && list_pos < n - 1) {
+            list_pos++;
+        } else if (menu->actions.enter) {
+            listing = R_COUNT;
+            sound_play_effect(SFX_SETTING);
+            return;
+        } else if (menu->actions.back) {
+            list_set(listing, list_before);
+            show_changes(row_is_background(listing));
+            dirty = list_dirty_before;
+            listing = R_COUNT;
+            sound_play_effect(SFX_EXIT);
+            return;
+        }
+        if (list_pos != was) {
+            list_set(listing, list_pos);
+            show_changes(row_is_background(listing));
+            sound_play_effect(SFX_CURSOR);
+        }
+        return;
+    }
 
     row_t rows[R_COUNT];
     int n = shown_rows(rows);
@@ -979,6 +1063,12 @@ void theme_editor_process (menu_t *menu) {
         sound_play_effect(SFX_ENTER);
     } else if (menu->actions.settings) {
         quick_save();
+        sound_play_effect(SFX_ENTER);
+    } else if (menu->actions.enter && list_count(selected) > 0) {
+        listing = selected;
+        list_pos = list_before = list_get(selected);
+        list_dirty_before = dirty;
+        list_first = 0;
         sound_play_effect(SFX_ENTER);
     } else if (menu->actions.enter && selected == R_UNDO) {
         if (dirty) {
@@ -1062,6 +1152,30 @@ static void draw_row (row_t row, int y, bool chosen) {
         char value[24];
         row_value(row, value, sizeof(value));
         text(LIST_X + ROW_PADDING, y, LIST_WIDTH - ROW_PADDING * 2, ALIGN_RIGHT, STL_DEFAULT, value);
+    }
+}
+
+/* A row's list of choices, in the rows' place: the one under the cursor highlighted, the one it had in the accent color. */
+static void draw_choices (void) {
+    int n = list_count(listing);
+    if (list_first > list_pos) {
+        list_first = list_pos;
+    } else if (list_pos >= list_first + VISIBLE_ROWS) {
+        list_first = list_pos - VISIBLE_ROWS + 1;
+    }
+    for (int k = list_first; k < n && k < list_first + VISIBLE_ROWS; k++) {
+        int y = ROWS_Y + (k - list_first) * ROW_HEIGHT;
+        if (k == list_pos) {
+            ui_components_box_draw(LIST_X, y, LIST_X + LIST_WIDTH, y + ROW_HEIGHT, theme_get()->highlight);
+        }
+        text(LIST_X + ROW_PADDING, y, LIST_WIDTH - ROW_PADDING * 2, ALIGN_LEFT, (k == list_before) ? STL_GREEN : STL_DEFAULT, list_label(listing, k));
+    }
+    if (n > VISIBLE_ROWS) {
+        int track = VISIBLE_ROWS * ROW_HEIGHT;
+        int thumb = (track * VISIBLE_ROWS) / n;
+        int thumb_y = ROWS_Y + ((track - thumb) * list_first) / (n - VISIBLE_ROWS);
+        fill(SCROLLBAR_X, ROWS_Y, SCROLLBAR_X + 4, ROWS_Y + track, theme_get()->tab_inactive);
+        fill(SCROLLBAR_X, thumb_y, SCROLLBAR_X + 4, thumb_y + thumb, theme_get()->accent);
     }
 }
 
@@ -1224,27 +1338,33 @@ void theme_editor_draw (void) {
         return;
     }
     text(LIST_X + ROW_PADDING, TITLE_Y, LIST_WIDTH, ALIGN_LEFT, STL_GRAY,
-        picking ? row_label(selected) : fresh ? (dirty ? "NEW THEME (changed)" : "NEW THEME") : (dirty ? "EDIT THEME (changed)" : "EDIT THEME"));
+        (picking || listing != R_COUNT) ? row_label(selected) : fresh ? (dirty ? "NEW THEME (changed)" : "NEW THEME") : (dirty ? "EDIT THEME (changed)" : "EDIT THEME"));
     text(PREVIEW_X0, TITLE_Y, PREVIEW_X1 - PREVIEW_X0, ALIGN_LEFT, STL_GRAY, edit.name);
 
     if (picking) {
         draw_picker();
+    } else if (listing != R_COUNT) {
+        draw_choices();
     } else {
         draw_list();
     }
     draw_preview();
 
     const char *first;
-    if (picking) {
+    if (listing != R_COUNT) {
+        first = "A: Keep this one";
+    } else if (picking) {
         first = "A: Keep this color";
     } else if (row_color(selected)) {
         first = "A: Pick a color";
     } else if (selected == R_SAVE || selected == R_UNDO) {
         first = "A: Select";
+    } else if (list_count(selected) > 0) {
+        first = "A: Choose from a list    Left / Right: Change";
     } else {
         first = "A / Left / Right: Change";
     }
-    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "%s\n%s", first, picking ? "B: Cancel" : "B: Back    START: Save");
+    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "%s\n%s", first, (picking || listing != R_COUNT) ? "B: Cancel" : "B: Back    START: Save");
 
     if (copy.on) {
         int percent = (copy.total > 0) ? (int) ((copy.done * 100) / copy.total) : 100;
