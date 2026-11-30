@@ -149,7 +149,7 @@ static void chosen_load (void) {
 bool wallpaper_use_cover (menu_t *menu, int index) {
     surface_t *image = NULL;
     uint32_t key = 0;
-    if (carousel_art_picture(menu, index, &image, &key) != ART_TINT_KNOWN) {
+    if (carousel_art_picture(menu, index, true, &image, &key) != ART_TINT_KNOWN) {   /* the side showing, back included */
         return false;
     }
     surface_t pic = shrink(image);
@@ -195,7 +195,7 @@ void wallpaper_cover_row (menu_t *menu, int index) {
     }
     surface_t *image = NULL;
     uint32_t key = 0;
-    art_tint_state_t state = carousel_art_picture(menu, index, &image, &key);
+    art_tint_state_t state = carousel_art_picture(menu, index, false, &image, &key);
     if (state == ART_TINT_PENDING) {
         return;     /* keep what is shown until the new cover's art is in */
     }

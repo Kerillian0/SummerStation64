@@ -53,9 +53,10 @@ art_tint_state_t carousel_art_tint_state (menu_t *menu, int index, color_t *out)
 /**
  * Entry `index`'s cover picture as it is loaded (16-bit, or 256 colours with
  * baked_art_palette()), for the wallpaper; `key` tells covers apart.
- * PENDING while its art is on the way (or the selected box is turned over).
+ * PENDING while its art is on the way, or while the selected box is turned
+ * over unless `any_side` (then the side showing).
  */
-art_tint_state_t carousel_art_picture (menu_t *menu, int index, surface_t **image, uint32_t *key);
+art_tint_state_t carousel_art_picture (menu_t *menu, int index, bool any_side, surface_t **image, uint32_t *key);
 
 /**
  * The shape of entry `index`'s art (width divided by height), once it has

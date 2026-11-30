@@ -1266,7 +1266,7 @@ art_tint_state_t carousel_art_tint_state (menu_t *menu, int index, color_t *out)
     return ART_TINT_KNOWN;
 }
 
-art_tint_state_t carousel_art_picture (menu_t *menu, int index, surface_t **image, uint32_t *key) {
+art_tint_state_t carousel_art_picture (menu_t *menu, int index, bool any_side, surface_t **image, uint32_t *key) {
     slot_t *slot = slot_find(menu, index);
     if (!slot || slot->card_pending || (slot->art && slot->art->loading)) {
         return ART_TINT_PENDING;
@@ -1275,7 +1275,12 @@ art_tint_state_t carousel_art_picture (menu_t *menu, int index, surface_t **imag
         return ART_TINT_NONE;
     }
     if (index == center_index && side != IMAGE_BOXART_FRONT) {
-        return ART_TINT_PENDING;    /* turned over: the front's picture stays */
+        if (!any_side || flip != FLIP_NONE) {
+            return ART_TINT_PENDING;    /* turned over: the front's picture stays (or mid-turn) */
+        }
+        *image = slot_image(slot);      /* the side showing: the back, or a cartridge's back */
+        *key = (slot->hash ? slot->hash : 1) ^ 0x5A5A5A5A;
+        return ART_TINT_KNOWN;
     }
     *image = slot->art->image;
     *key = slot->hash ? slot->hash : 1;
