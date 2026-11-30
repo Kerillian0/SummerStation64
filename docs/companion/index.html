@@ -263,6 +263,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       </div>
       <div id="skyOnly">
         <div class="row"><label class="l" for="skyDrift">Cloud drift</label><div class="range"><input type="range" id="skyDrift" min="0" max="10" step="1"><output id="skyDriftOut"></output></div></div>
+        <div class="row"><span class="l">Follow the clock</span><label class="check"><input type="checkbox" id="skyClock"> Dawn, a blue day sky and dusk; these colors at night</label></div>
         <p class="hint">A night sky: dark above, a glow at the bottom, soft clouds that drift across. The menu draws it itself from a
           tiny picture (19 KB), so it suits every console. It draws no pattern.</p>
       </div>
@@ -1187,6 +1188,9 @@ rounded_corners = 1</code></pre>
           <tr><td><code>color1</code></td><td>a color</td><td>The solid color, the gradient's start (the top, on a vertical one), the ocean's water, or the sky's glow at the bottom.</td></tr>
           <tr><td><code>color2</code></td><td>a color</td><td>The gradient's end, the ocean's foam, or the sky above.</td></tr>
           <tr><td><code>color3</code></td><td>a color, or <code>none</code></td><td>An optional middle color for a gradient, or the sky's clouds (<code>none</code>: a light tint of the sky).</td></tr>
+          <tr><td><code>time_of_day</code></td><td><code>1</code> or <code>0</code></td><td>Sky only: the sky follows the console's clock. The theme's
+            own colors are its night; around 6:30 AM comes an orange dawn, from 8:30 AM to 5 PM a blue day sky with white clouds, around 7 PM
+            an orange-red dusk, and night again by 8:30 PM. Without a set clock the theme's colors stay. Edit Theme has it as Follow the clock.</td></tr>
           <tr><td><code>drift</code></td><td><code>0</code> to <code>10</code></td><td>Sky only: how fast the clouds drift. <code>3</code> (the usual) crosses one screen width in two minutes, <code>10</code> in 36 seconds; <code>0</code> keeps them still. Edit Theme on the console has it as Cloud drift.</td></tr>
           <tr><td><code>direction</code></td><td><code>vertical</code>, <code>horizontal</code>, <code>diagonal</code>, <code>radial</code></td>
             <td>Which way the gradient runs. <b>radial</b> starts with <code>color1</code> in the middle of the screen.</td></tr>
@@ -1521,7 +1525,7 @@ rounded_corners = 1</code></pre>
   ];
 
   var DEFAULTS = {name:'Midnight Gradient',author:'',bgType:'gradient',dir:'vertical',c1:'#1B2A4A',c2:'#0B0E14',useC3:false,c3:'#3A2F6B',
-    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
+    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
     screen:'games'};
   FRAME_KEYS.forEach(function(k){ DEFAULTS[k] = FRAME_STOCK[k]; });
   FEATURES.forEach(function(f){ DEFAULTS['f_' + f.key] = -1; });   // -1 not set, 0 off, 1 on
@@ -1633,6 +1637,7 @@ rounded_corners = 1</code></pre>
   $('pSpeed').addEventListener('input', function(e){ S.pSpeed = +e.target.value; syncInputs(); changed(); });
   $('dither').addEventListener('change', function(e){ S.dither = e.target.checked; changed(); });
   $('skyDrift').addEventListener('input', function(e){ S.drift = +e.target.value; syncInputs(); changed(); });
+  $('skyClock').addEventListener('change', function(e){ S.timeOfDay = e.target.checked; changed(); });
   $('crt').addEventListener('change', function(e){ S.crt = e.target.checked; changed(true); render(); });
   $('name').addEventListener('input', function(e){ S.name = e.target.value; changed(true); });
   $('author').addEventListener('input', function(e){ S.author = e.target.value; changed(true); });
@@ -1660,7 +1665,7 @@ rounded_corners = 1</code></pre>
       colorFields.c3.pick.value = S.c3; colorFields.c3.hex.value = S.c3;
     }
     $('gradOnly').hidden = !grad;
-    $('skyOnly').hidden = !sky; $('skyDrift').value = S.drift; $('skyDriftOut').textContent = driftName(S.drift);
+    $('skyOnly').hidden = !sky; $('skyDrift').value = S.drift; $('skyDriftOut').textContent = driftName(S.drift); $('skyClock').checked = !!S.timeOfDay;
     $('patternSection').hidden = sky;
     $('colorStops').hidden = img;
     $('imageOnly').hidden = !img;
@@ -2169,6 +2174,7 @@ rounded_corners = 1</code></pre>
       L.push('color2 = ' + hx(S.c2));     // color1 is the water, color2 the foam
     } else if (S.bgType === 'sky') {
       L.push('color2 = ' + hx(S.c2), 'color3 = ' + hx(S.c3), 'drift = ' + S.drift);   // color1 the glow at the bottom, color2 the sky, color3 the clouds
+      if (S.timeOfDay) L.push('time_of_day = 1');
     }
     L.push('dither = ' + (S.dither ? 1 : 0), '', '[pattern]', 'style = ' + (S.bgType === 'sky' ? 'none' : S.pattern));
     if (S.pattern !== 'none' && S.bgType !== 'sky') L.push('color = ' + hx(S.pColor), 'size = ' + S.pSize, 'opacity = ' + S.pOpacity);
@@ -2288,7 +2294,7 @@ rounded_corners = 1</code></pre>
    * [51] background extras (added later; older Theme Makers ignore it and read
    *      the gradient written in byte 25): bit 0 sky (color1 glow, color2 sky,
    *      color3 clouds; byte 25 says gradient), bits 1-4 the sky's drift speed
-   *      (0 still to 10, 3 the usual)
+   *      (0 still to 10, 3 the usual), bit 5 the sky follows the clock
    * [52] a moving pattern (added later; older Theme Makers ignore it): bits
    *      0-3 the motion (MOTIONS: 0 still, 1 left ... 8 down-right), bits 4-7
    *      its speed (1 to 10, 3 the usual)
@@ -2338,7 +2344,7 @@ rounded_corners = 1</code></pre>
     COLOR_KEYS.forEach(function(k, i){ putColor(b, 1 + i * 3, S[k]); });
     var sky = S.bgType === 'sky';
     b[25] = (sky ? 1 : Math.max(0, BG_TYPES.indexOf(S.bgType))) | (Math.max(0, DIRS.indexOf(S.dir)) << 2) | ((S.useC3 || sky) ? 16 : 0) | (S.dither ? 32 : 0);
-    if (sky) b[51] = 1 | (Math.max(0, Math.min(10, S.drift | 0)) << 1);
+    if (sky) b[51] = 1 | (Math.max(0, Math.min(10, S.drift | 0)) << 1) | (S.timeOfDay ? 32 : 0);
     if (version === 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
@@ -2382,7 +2388,8 @@ rounded_corners = 1</code></pre>
     COLOR_KEYS.forEach(function(k, i){ t[k] = getColor(bytes, 1 + i * 3); });
     t.bgType = BG_TYPES[bytes[25] & 3] || 'gradient';
     t.drift = 3;
-    if (version === 3 && (bytes[51] & 1)) { t.bgType = 'sky'; t.drift = Math.min(10, (bytes[51] >> 1) & 15); }
+    t.timeOfDay = false;
+    if (version === 3 && (bytes[51] & 1)) { t.bgType = 'sky'; t.drift = Math.min(10, (bytes[51] >> 1) & 15); t.timeOfDay = !!(bytes[51] & 32); }
     t.pMotion = 'none'; t.pSpeed = 3;
     if (version === 3 && (bytes[52] & 15) && (bytes[52] & 15) < MOTIONS.length) {
       t.pMotion = MOTIONS[bytes[52] & 15]; t.pSpeed = Math.max(1, Math.min(10, bytes[52] >> 4)) || 3;

@@ -67,6 +67,14 @@ for (const drift of [0, 1, 3, 7, 10]) {
   check(r.theme && r.theme.c3.toUpperCase() === '#6C86C8', 'the clouds keep their color');
 }
 
+console.log('A sky that follows the clock keeps it (byte 51, bit 5), its drift beside it');
+for (const on of [false, true]) {
+  reset({bgType: 'sky', c3: '#6C86C8', useC3: true, drift: 7, timeOfDay: on});
+  const r = tm.decodeTheme(tm.encodeTheme());
+  check(r.theme && r.theme.timeOfDay === on, 'follow the clock ' + on + ' comes back (' + (r.theme && r.theme.timeOfDay) + ')');
+  check(r.theme && r.theme.drift === 7, 'the drift stays 7 (' + (r.theme && r.theme.drift) + ')');
+}
+
 console.log('A moving pattern goes in a v3 code (byte 52), with its direction and speed');
 for (const motion of ['left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right']) {
   for (const speed of [1, 3, 10]) {
