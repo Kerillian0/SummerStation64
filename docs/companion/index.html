@@ -301,7 +301,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       <div class="row"><label class="l" for="overlay">Drifting</label>
         <select id="overlay">
           <option value="none">None</option><option value="snow">Snow</option><option value="leaves">Falling leaves</option>
-          <option value="fireflies">Fireflies</option><option value="petals">Cherry petals</option><option value="embers">Rising embers</option><option value="rain">Rain</option><option value="storm">Storm</option>
+          <option value="fireflies">Fireflies</option><option value="petals">Cherry petals</option><option value="embers">Rising embers</option><option value="rain">Rain</option><option value="storm">Storm</option><option value="stars">Twinkling stars</option>
           <option value="season">By season</option>
         </select>
       </div>
@@ -1204,7 +1204,7 @@ rounded_corners = 1</code></pre>
           <tr><td><code>time_of_day</code></td><td><code>1</code> or <code>0</code></td><td>Sky only: the sky follows the console's clock. The theme's
             own colors are its night; around 6:30 AM comes an orange dawn, from 8:30 AM to 5 PM a blue day sky with white clouds, around 7 PM
             an orange-red dusk, and night again by 8:30 PM. Without a set clock the theme's colors stay. Edit Theme has it as Follow the clock.</td></tr>
-          <tr><td><code>overlay</code></td><td><code>none</code>, <code>snow</code>, <code>leaves</code>, <code>fireflies</code>, <code>petals</code>, <code>embers</code>, <code>rain</code>, <code>storm</code>, <code>season</code></td>
+          <tr><td><code>overlay</code></td><td><code>none</code>, <code>snow</code>, <code>leaves</code>, <code>fireflies</code>, <code>petals</code>, <code>embers</code>, <code>rain</code>, <code>storm</code>, <code>stars</code>, <code>season</code></td>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
@@ -1738,8 +1738,20 @@ rounded_corners = 1</code></pre>
   function drawOverlay(c, w, h){
     var kind = overlayKind();
     if (kind === 'none') return;
-    var t = performance.now() / 1000, n = {snow: 44, leaves: 16, fireflies: 18, petals: 22, embers: 28, rain: 48, storm: 64}[kind];
+    var t = performance.now() / 1000, n = {snow: 44, leaves: 16, fireflies: 18, petals: 22, embers: 28, rain: 48, storm: 64, stars: 40}[kind];
     var emberColors = ['255,138,42', '255,176,64', '255,90,30'];
+    if (kind === 'stars') {
+      // A shooting star every 10 s in the preview, down and to the left, about 0.7 s.
+      var st = (t % 10) - 3;
+      if (st >= 0 && st < 0.7) {
+        var sx0 = w * 0.8, sy0 = h * 0.12, hx = sx0 - 0.87 * 620 * st * w / 640, hy = sy0 + 0.5 * 620 * st * h / 480;
+        var aS = st < 0.1 ? st / 0.1 : (0.7 - st) / 0.6, len = 77 * w / 640;
+        var gS = c.createLinearGradient(hx + 0.87 * len, hy - 0.5 * len, hx, hy);
+        gS.addColorStop(0, 'rgba(255,255,255,0)'); gS.addColorStop(1, 'rgba(255,255,255,' + (0.9 * aS) + ')');
+        c.save(); c.globalAlpha = 1; c.strokeStyle = gS; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(hx + 0.87 * len, hy - 0.5 * len); c.lineTo(hx, hy); c.stroke(); c.restore();
+      }
+    }
     if (kind === 'storm') {
       // Lightning every 12 s in the preview: a flash and a smaller one after it, over the top 60%.
       var lt = (t % 12) - 4, flash = 0;
@@ -1765,6 +1777,11 @@ rounded_corners = 1</code></pre>
         x = ((x % wrapW) + wrapW) % wrapW - 24; y = ((y % wrapH) + wrapH) % wrapH - 24;
         c.globalAlpha = (120 + size * 12) / 255; c.fillStyle = '#FFFFFF';
         c.beginPath(); c.arc(x, y, size / 2, 0, 6.283); c.fill();
+      } else if (kind === 'stars') {
+        var twinkle = 0.5 + 0.5 * Math.sin(t * (0.6 + r2 * 1.4) * 2 + ph), szS = 3 + ((i * 7919) % 100) / 100 * 3.5;
+        x = r1 * w; y = h * r2 * r3 * 0.85;
+        c.globalAlpha = (70 + 170 * twinkle * twinkle) / 255; c.fillStyle = ['#FFFFFF', '#E0EAFF', '#FFF0D0', '#FFFFFF'][i % 4];
+        c.beginPath(); c.arc(x, y, szS / 2, 0, 6.283); c.fill();
       } else if (kind === 'rain' || kind === 'storm') {
         var storm = kind === 'storm', spR = storm ? 480 + r2 * 160 : 380 + r2 * 140, lenR = storm ? 26 + r1 * 14 : 22 + r1 * 12;
         x = r1 * w + t * spR * 0.22; y = r2 * h + t * spR;
@@ -2409,7 +2426,7 @@ rounded_corners = 1</code></pre>
   var BG_TYPES = ['solid', 'gradient', 'image', 'ocean'];
   var DIRS = ['vertical', 'horizontal', 'diagonal', 'radial'];
   var PATTERNS = ['none', 'stripes', 'diagonal', 'checker', 'dots', 'grid', 'scanlines'];
-  var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season', 'embers', 'rain', 'storm'];
+  var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season', 'embers', 'rain', 'storm', 'stars'];
   var MOTIONS = ['none', 'left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'];
   function moving(){ return S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion && S.pMotion !== 'none'; }
   var COLOR_KEYS = ['text', 'textDim', 'accent', 'panel', 'c1', 'c2', 'c3', 'pColor'];

@@ -18,7 +18,7 @@ typedef struct {
 } part_t;
 
 static const char *const NAMES[OVERLAY_CHOICE_COUNT] = {
-    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers", "Rain", "Storm",
+    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers", "Rain", "Storm", "Twinkling Stars",
 };
 
 static part_t parts[MAX_PARTS];
@@ -28,6 +28,7 @@ static uint32_t moved_at = 0;
 static float seconds = 0.0f;                /* time the overlay has run, for sways and pulses */
 static bool here = false;
 static sprite_t *picture = NULL;            /* the kind's picture, loaded when it starts */
+static sprite_t *streak = NULL;             /* stars: the shooting star's tail (the raindrop's picture) */
 static uint32_t seed = 0x2545F491;
 
 static const color_t LEAF_COLORS[] = {
@@ -76,6 +77,7 @@ static int kind_now (void) {
         case OVERLAY_CHOICE_EMBERS: kind = THEME_OVERLAY_EMBERS; break;
         case OVERLAY_CHOICE_RAIN: kind = THEME_OVERLAY_RAIN; break;
         case OVERLAY_CHOICE_STORM: kind = THEME_OVERLAY_STORM; break;
+        case OVERLAY_CHOICE_STARS: kind = THEME_OVERLAY_STARS; break;
         default: kind = THEME_OVERLAY_NONE; break;
     }
     if (kind == THEME_OVERLAY_SEASON) {
@@ -94,10 +96,12 @@ static int kind_now (void) {
 }
 
 static void start (int kind) {
-    if (picture) {
+    if (picture || streak) {
         rspq_wait();
-        sprite_free(picture);
+        if (picture) sprite_free(picture);
+        if (streak) sprite_free(streak);
         picture = NULL;
+        streak = NULL;
     }
     made_for = kind;
     count = 0;
@@ -110,9 +114,13 @@ static void start (int kind) {
         case THEME_OVERLAY_EMBERS: count = 28; path = "rom:/menu/sprites/glow.sprite"; break;
         case THEME_OVERLAY_RAIN: count = 48; path = "rom:/menu/sprites/overlay_rain.sprite"; break;
         case THEME_OVERLAY_STORM: count = 64; path = "rom:/menu/sprites/overlay_rain.sprite"; break;
+        case THEME_OVERLAY_STARS: count = 40; path = "rom:/menu/sprites/overlay_snow.sprite"; break;
         default: return;
     }
     picture = sprite_load(path);
+    if (kind == THEME_OVERLAY_STARS) {
+        streak = sprite_load("rom:/menu/sprites/overlay_rain.sprite");
+    }
     int w = display_get_width(), h = display_get_height();
     for (int i = 0; i < count; i++) {
         part_t *p = &parts[i];
@@ -126,6 +134,12 @@ static void start (int kind) {
             case THEME_OVERLAY_EMBERS: p->speed = 22 + rnd() * 30; p->size = 5 + rnd() * 6; p->tint = (uint8_t) (rnd() * 3); break;
             case THEME_OVERLAY_RAIN: p->speed = 380 + rnd() * 140; p->size = 22 + rnd() * 12; break;
             case THEME_OVERLAY_STORM: p->speed = 480 + rnd() * 160; p->size = 26 + rnd() * 14; break;
+            case THEME_OVERLAY_STARS:   /* still, over the upper part where the sky is */
+                p->speed = 0.6f + rnd() * 1.4f;     /* how fast it twinkles */
+                p->size = 3 + rnd() * 3.5f;
+                p->y = h * rnd() * rnd() * 0.85f;  /* more near the top */
+                p->tint = (uint8_t) (rnd() * 4);
+                break;
             default: p->speed = 26 + rnd() * 22; p->size = 9 + rnd() * 5; p->tint = (uint8_t) (rnd() * 3); break;
         }
     }
@@ -147,6 +161,29 @@ static float lightning (void) {
     float first = (t < 0.04f) ? t / 0.04f : expf(-(t - 0.04f) / 0.07f);
     float second = (t < 0.2f) ? 0.0f : ((t < 0.23f) ? (t - 0.2f) / 0.03f : expf(-(t - 0.23f) / 0.12f)) * 0.7f;
     return (first > second) ? first : second;
+}
+
+/* Stars: a shooting star every 8-20 s, across the upper part, about 0.7 s long. */
+static void shooting_star_draw (int bright) {
+    static float next = 6.0f, from_x, from_y;
+    if (seconds > next + 0.8f) {
+        next = seconds + 8.0f + rnd() * 12.0f;
+        from_x = display_get_width() * (0.35f + rnd() * 0.6f);
+        from_y = display_get_height() * (0.05f + rnd() * 0.25f);
+    }
+    float t = seconds - next;
+    if (!streak || t < 0.0f || t > 0.7f) {
+        return;
+    }
+    const float dx = -0.87f, dy = 0.5f, speed = 620.0f;     /* down and to the left */
+    float x = from_x + dx * speed * t, y = from_y + dy * speed * t;
+    float a = (t < 0.1f) ? t / 0.1f : (0.7f - t) / 0.6f;   /* in quickly, out slowly */
+    rdpq_set_prim_color(RGBA32(bright, bright, bright, (int) (230.0f * a)));
+    rdpq_sprite_blit(streak, x, y, &(rdpq_blitparms_t) {
+        .cx = streak->width / 2, .cy = streak->height,     /* its bright foot leads */
+        .scale_x = 1.0f, .scale_y = 2.4f,
+        .theta = atan2f(dx, dy),    /* the picture's length turns to (sin, cos): along the flight */
+    });
 }
 
 /* The flash: the top of the background mixed toward a pale blue-white, fading out
@@ -202,6 +239,8 @@ static void move (void) {
                 p->y += p->speed * dt;
                 p->x += p->speed * RAIN_SLANT * dt;
                 break;
+            case THEME_OVERLAY_STARS:
+                break;  /* they stay put */
             case THEME_OVERLAY_EMBERS:     /* rising, drifting a little with the heat */
                 p->y -= p->speed * dt;
                 p->x += 3.0f * dt;
@@ -272,6 +311,13 @@ void overlay_draw (int bright) {
                     theta = atanf(RAIN_SLANT);      /* along its fall: the picture's length turns to (sin, cos) */
                     alpha = (made_for == THEME_OVERLAY_STORM) ? 170 : 140;
                     break;
+                case THEME_OVERLAY_STARS: {
+                    static const color_t STAR_COLORS[4] = { { 0xFF, 0xFF, 0xFF, 0xFF }, { 0xE0, 0xEA, 0xFF, 0xFF }, { 0xFF, 0xF0, 0xD0, 0xFF }, { 0xFF, 0xFF, 0xFF, 0xFF } };
+                    c = STAR_COLORS[p->tint & 3];
+                    float twinkle = 0.5f + 0.5f * sinf(seconds * p->speed * 2.0f + p->phase);
+                    alpha = (int) (70.0f + 170.0f * twinkle * twinkle);
+                    break;
+                }
                 case THEME_OVERLAY_FIREFLIES:
                     c = (color_t) { 0xD8, 0xF0, 0x70, 0xFF };
                     x += sinf(seconds * 0.35f + p->phase) * 40.0f;
@@ -290,12 +336,15 @@ void overlay_draw (int bright) {
                 across = (across < 0) ? -0.15f : 0.15f;     /* edge-on: a sliver, not nothing */
             }
             rdpq_set_prim_color(RGBA32(c.r * bright / 255, c.g * bright / 255, c.b * bright / 255, alpha > 0 ? alpha : 0));
-            bool streak = (made_for == THEME_OVERLAY_RAIN || made_for == THEME_OVERLAY_STORM);
+            bool drop = (made_for == THEME_OVERLAY_RAIN || made_for == THEME_OVERLAY_STORM);
             rdpq_sprite_blit(picture, x, y, &(rdpq_blitparms_t) {
                 .cx = pw / 2, .cy = ph / 2,
-                .scale_x = streak ? 0.75f : k * fabsf(across), .scale_y = streak ? p->size / ph : k,     /* a streak: thin, its length */
+                .scale_x = drop ? 0.75f : k * fabsf(across), .scale_y = drop ? p->size / ph : k,     /* a raindrop: thin, its length */
                 .theta = theta,
             });
+        }
+        if (made_for == THEME_OVERLAY_STARS) {
+            shooting_star_draw(bright);
         }
     rdpq_mode_pop();
 }

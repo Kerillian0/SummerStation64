@@ -136,7 +136,7 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
 }
 
 const char *theme_overlay_name (int overlay) {
-    static const char *const names[THEME_OVERLAY_COUNT] = { "none", "snow", "leaves", "fireflies", "petals", "season", "embers", "rain", "storm" };
+    static const char *const names[THEME_OVERLAY_COUNT] = { "none", "snow", "leaves", "fireflies", "petals", "season", "embers", "rain", "storm", "stars" };
     return (overlay >= 0 && overlay < THEME_OVERLAY_COUNT) ? names[overlay] : "none";
 }
 
