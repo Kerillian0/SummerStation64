@@ -23,6 +23,8 @@ typedef struct {
     theme_overlay_t overlay;        /* what drifts over it when the player's Overlay is Theme's */
     theme_motion_t motion;          /* the pattern moving */
     int speed;                      /* its speed (0: the usual) */
+    theme_effect_t effect;          /* drawn over the background (bg_effect.h) */
+    bool palms;                     /* the horizon's palm trees */
     theme_pattern_t pattern;
     color_t pattern_color;
     int pattern_size;
@@ -108,6 +110,15 @@ static const look_t looks[BUILTIN_THEME_COUNT] = {
         .overlay = THEME_OVERLAY_EMBERS,
         .pattern = THEME_PATTERN_NONE, .pattern_color = RGB(0xFFFFFF), .pattern_size = 16, .pattern_opacity = 0,
     },
+    [BUILTIN_THEME_SYNTHWAVE] = {      /* a violet sky warming to hot pink, the banded sun, a pink grid, palms and stars */
+        .name = "Synthwave",
+        .text = RGB(0xFFFFFF), .text_dim = RGB(0xD8B8F0), .accent = RGB(0xFF3CC8), .panel = RGB(0x1A0830),
+        .highlight = RGB(0x6A1E8A), .tab_active = RGB(0x6A1E8A), .tab_inactive = RGB(0x2E0E4A),
+        .direction = THEME_DIR_VERTICAL,
+        .top = RGB(0x12062C), .middle = RGB(0x4A125E), .bottom = RGB(0xB82A6E), .has_middle = true,
+        .effect = THEME_EFFECT_HORIZON, .palms = true, .overlay = THEME_OVERLAY_STARS,
+        .pattern = THEME_PATTERN_NONE, .pattern_color = RGB(0xFFFFFF), .pattern_size = 16, .pattern_opacity = 0,
+    },
 };
 
 const char *builtin_theme_name (int choice) {
@@ -139,6 +150,8 @@ void builtin_theme_apply (theme_t *theme, int choice) {
     theme->bg_type = look->ocean ? THEME_BG_OCEAN : look->sky ? THEME_BG_SKY : THEME_BG_GRADIENT;
     theme->time_of_day = look->time_of_day;
     theme->overlay = look->overlay;
+    theme->effect = look->effect;
+    theme->palms = look->palms;
     theme->pattern_motion = look->motion;
     if (look->speed > 0) {
         theme->pattern_speed = look->speed;
