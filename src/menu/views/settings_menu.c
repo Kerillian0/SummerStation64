@@ -17,6 +17,7 @@
 #include "../wallpaper.h"
 #include "../day_night.h"
 #include "../overlay.h"
+#include "../accent_follow.h"
 #include "../theme_browse.h"
 #include "../intro_logo.h"
 #include "../art_tint.h"
@@ -451,6 +452,8 @@ static void change_preferred_region (menu_t *menu) {
 static const item_t theme_items[] = {
     CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
         "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (Background page) can take over in the evening."),
+    CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
+        "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
     ACTION("Edit Theme", open_theme_editor,
         "Change the theme in use: its colors, background and pattern, seen on the whole menu as you go. Save it as a theme of your own in menu/themes, under a name you choose."),
     ACTION("New Theme", new_theme,

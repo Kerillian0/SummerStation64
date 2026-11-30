@@ -42,6 +42,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_NIGHT_FROM] = { "night_from", 19 },     /* 7 PM */
     [OPTION_DAY_FROM] = { "day_from", 7 },          /* 7 AM */
     [OPTION_OVERLAY] = { "overlay", 0 },            /* the theme's (usually none) */
+    [OPTION_ACCENT_FOLLOW] = { "accent_follow", 0 },    /* off */
     [OPTION_RING_TINT] = { "ring_tint", 1 },    /* on the Game info screen */
     [OPTION_PERF_OVERLAY] = { "perf_overlay", 0 },
     [OPTION_PAK_BADGES] = { "pak_badges", 2 },  /* colored */

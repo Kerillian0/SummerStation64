@@ -1,5 +1,6 @@
 #include "../wallpaper.h"
 #include "../overlay.h"
+#include "../accent_follow.h"
 #include "../cover_list.h"
 #include <stdarg.h>
 #include "../assistant.h"
@@ -346,6 +347,7 @@ static void draw(menu_t *menu, surface_t *display) {
 
     if (COVER_ROWS) wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
     overlay_here();     // snow, leaves... behind the covers (overlay.h)
+    if (COVER_ROWS) accent_follow_cover_row(menu, cover_list_current(menu)->selected);  // Accent From Cover (accent_follow.h)
     ui_components_background_draw();
 
     if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {

@@ -55,6 +55,7 @@
 #include "../box_motion.h"
 #include "../wallpaper.h"
 #include "../overlay.h"
+#include "../accent_follow.h"
 #include "../cover_list.h"
 #include "../carousel.h"
 #include "../tabs.h"
@@ -2766,6 +2767,7 @@ static void draw (menu_t *menu, surface_t *d) {
 
     if (!folders_tab && !cards_showing()) {
         wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
+        accent_follow_cover_row(menu, cover_list_current(menu)->selected);  // Accent From Cover (accent_follow.h)
     }
     overlay_here();     // snow, leaves... behind the covers and the Folders list (overlay.h)
     ui_components_background_draw();

@@ -86,6 +86,10 @@ static rgbf_t sky_color (const theme_t *t, float u, float v);   /* the sky, furt
 static int sky_clock_minute (const theme_t *t);
 static void sky_palette (const theme_t *t, int minute);
 static int sky_made_minute = -1;    /* the clock step the sky picture was made for (-1: the theme's own colors) */
+/* Accent From Cover (accent_follow.h): the accent changed for one frame, and the theme's own. */
+static bool accent_overridden = false;
+static color_t accent_own;
+
 
 static float gradient_pos (const theme_t *t, int x, int y, int w, int h) {
     switch (t->direction) {
@@ -1008,6 +1012,7 @@ void theme_init (void) {
         return;
     }
     initialized = true;
+    accent_overridden = false;      /* a new theme: its own accent */
 
     theme_set_defaults(&theme);
 
@@ -1038,6 +1043,21 @@ bool theme_load_choice (theme_t *t, int choice) {
     return false;
 }
 
+void theme_accent_override (color_t c) {
+    if (!accent_overridden) {
+        accent_own = theme.accent;
+        accent_overridden = true;
+    }
+    theme.accent = c;
+}
+
+void theme_accent_restore (void) {
+    if (accent_overridden) {
+        theme.accent = accent_own;
+        accent_overridden = false;
+    }
+}
+
 void theme_reload (void) {
     theme_background_suspend();     /* lets go of the old background... */
     theme_background_resume();      /* ...and the new one is built on the next draw */
@@ -1046,6 +1066,7 @@ void theme_reload (void) {
 }
 
 void theme_preview (const theme_t *t, bool background) {
+    theme_accent_restore();     /* the theme shown keeps its own accent */
     if (background) {
         theme_background_suspend();
         theme_background_resume();

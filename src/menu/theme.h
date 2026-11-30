@@ -144,6 +144,10 @@ void theme_defaults (theme_t *t);
  */
 bool theme_load_choice (theme_t *t, int choice);
 
+/** Accent From Cover: use `c` as the accent until theme_accent_restore() (each frame starts with the theme's own). */
+void theme_accent_override (color_t c);
+void theme_accent_restore (void);
+
 /** Current theme (defaults if nothing was loaded). */
 const theme_t *theme_get (void);
 
