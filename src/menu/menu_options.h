@@ -78,6 +78,7 @@ typedef enum {
     OPTION_ACCENT_FOLLOW,   /**< 1: on the cover rows the accent takes the selected cover's color (accent_follow.h) */
     OPTION_COVER_SIZE,  /**< a cover_size_t value: the cover rows' covers smaller or larger (carousel.h) */
     OPTION_SIDE_COUNT,  /**< a side_count_t value: one or two covers each side of the middle one (carousel.h) */
+    OPTION_MINIMAL,     /**< 1: the cover rows leave out the button hints and the position bar (games_ui.h) */
     OPTION_COUNT
 } option_t;
 

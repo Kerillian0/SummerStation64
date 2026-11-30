@@ -296,6 +296,9 @@ void collections_ui_draw (menu_t *menu) {
     }
     const char *name = collections_name(collections_id(selected));
     games_ui_title_panel_draw(name, NULL, games, false, false, NULL, NULL, -1, 0);
+    if (games_ui_minimal()) {
+        return;     /* Look > Layout > Minimal: no position bar or button hints */
+    }
     games_ui_position_draw(name, selected, count, NULL);
 
     games_ui_hints_backdrop_draw();

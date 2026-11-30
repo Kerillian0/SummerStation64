@@ -487,6 +487,8 @@ static const item_t layout_items[] = {
         "How big the covers are on the rows of covers. Large fills more of the screen; Small leaves more room around them. The covers' bottom edge stays where it is."),
     CHOICES("Side Covers", OPTION_SIDE_COUNT, SIDE_COUNT_COUNT, carousel_side_count_name, NULL,
         "With Previous/Next Covers on (Look > Covers): one cover each side of the middle one, or two each side, drawn smaller so both fit on the screen."),
+    CHOICES("Minimal", OPTION_MINIMAL, 2, games_ui_minimal_name, NULL,
+        "On leaves the button hints and the position bar off the rows of covers, for players who know the buttons. Settings and the other screens keep their hints."),
 };
 
 static const item_t cover_items[] = {

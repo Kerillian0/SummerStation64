@@ -2759,7 +2759,9 @@ void carousel_draw (menu_t *menu) {
     }
     games_ui_title_panel_draw(title, kind, lead, hack, is_new, with, facts, review, status);
     const char *letter_from = (sort_order_current() == SORT_REVIEW_SCORE) ? " " : !detail ? entry_file_name(selected_entry->name) : (sort_order_current() == SORT_DEVELOPER) ? detail : " "; // the letter of what the list is sorted by; none for dates or scores
-    games_ui_position_draw(letter_from, covers->selected, covers->entries, (covers->list == menu->browser.list) ? games_filter_label() : NULL); // the file name: that is what the list is sorted by
+    if (!games_ui_minimal()) {     // Look > Layout > Minimal leaves it out
+        games_ui_position_draw(letter_from, covers->selected, covers->entries, (covers->list == menu->browser.list) ? games_filter_label() : NULL); // the file name: that is what the list is sorted by
+    }
 }
 #endif
 
@@ -2931,7 +2933,7 @@ static void draw (menu_t *menu, surface_t *d) {
 #endif
 
 #if BROWSER_CAROUSEL
-    if (!cards_showing() && !letter_wheel_keyboard_showing()) carousel_hints_draw(menu);
+    if (!cards_showing() && !letter_wheel_keyboard_showing() && !games_ui_minimal()) carousel_hints_draw(menu);   // Minimal: none
 #else
     const char *action = NULL;
 

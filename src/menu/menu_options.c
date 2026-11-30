@@ -45,6 +45,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_ACCENT_FOLLOW] = { "accent_follow", 0 },    /* off */
     [OPTION_COVER_SIZE] = { "cover_size", 1 },      /* Normal */
     [OPTION_SIDE_COUNT] = { "side_count", 0 },      /* one each side */
+    [OPTION_MINIMAL] = { "minimal", 0 },            /* off */
     [OPTION_RING_TINT] = { "ring_tint", 1 },    /* on the Game info screen */
     [OPTION_PERF_OVERLAY] = { "perf_overlay", 0 },
     [OPTION_PAK_BADGES] = { "pak_badges", 2 },  /* colored */

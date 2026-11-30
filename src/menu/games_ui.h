@@ -165,4 +165,10 @@ void games_ui_time (char *out, size_t size, int hour, int minute);
 const char *games_ui_clock_name (int value);
 menu_mode_t games_ui_origin (void);
 
+/** Look > Layout > Minimal: the cover rows leave out the button hints and the position bar. */
+bool games_ui_minimal (void);
+
+/** Name of a Minimal value, for Settings ("Off", "On"). */
+const char *games_ui_minimal_name (int value);
+
 #endif /* GAMES_UI_H__ */

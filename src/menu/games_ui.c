@@ -390,6 +390,14 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     }
 }
 
+bool games_ui_minimal (void) {
+    return options_get(OPTION_MINIMAL) != 0;
+}
+
+const char *games_ui_minimal_name (int value) {
+    return (value == 0) ? "Off" : (value == 1) ? "On" : "";
+}
+
 void games_ui_time (char *out, size_t size, int hour, int minute) {
     if (options_get(OPTION_CLOCK_24H)) {
         snprintf(out, size, "%d:%02d", hour, minute);
