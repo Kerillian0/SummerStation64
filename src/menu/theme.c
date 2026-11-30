@@ -840,6 +840,11 @@ static void live_draw (int x0, int y0, int x1, int y1, int bright) {
     if (tiled) {
         /* The pattern color mixed into the gradient by the tile's strength. */
         rdpq_mode_combiner(RDPQ_COMBINER1((PRIM, SHADE, TEX0, SHADE), (0, 0, 0, SHADE)));
+        if (theme.pattern_motion != THEME_MOTION_NONE) {
+            /* A moving pattern glides between pixels instead of jumping a whole
+               pixel at a time (2-pixel steps on 240p were worse: too stoppy). */
+            rdpq_mode_filter(FILTER_BILINEAR);
+        }
         rdpq_set_prim_color(RGBA32(theme.pattern_color.r * bright / 255, theme.pattern_color.g * bright / 255, theme.pattern_color.b * bright / 255, 0xFF));
         float sx, sy;
         pattern_shift(&sx, &sy);
