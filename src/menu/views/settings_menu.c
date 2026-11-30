@@ -450,28 +450,21 @@ static void change_preferred_region (menu_t *menu) {
     resort_browser(menu);
 }
 
-static const item_t theme_items[] = {
-    CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
-        "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (Background page) can take over in the evening."),
-    CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
-        "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
-    ACTION("Edit Theme", open_theme_editor,
-        "Change the theme in use: its colors, background and pattern, seen on the whole menu as you go. Save it as a theme of your own in menu/themes, under a name you choose."),
-    ACTION("New Theme", new_theme,
-        "Make a theme from scratch: pick a look to start from (a built-in one or plain dark), then change it the same way as Edit Theme and save it under a name you choose."),
-    CHOICES("Animations", OPTION_ANIMATIONS, ANIMATIONS_COUNT, animations_name, NULL,
-        "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
-    FEATURE("Rounded Corners", FEATURE_ROUNDED_CORNERS, "Round off the corners of the tabs, the clock, the title panel, the badges and the band behind the button hints. Off draws them square."),
-    FEATURE("Button Icons", FEATURE_BUTTON_ICONS, "Show the buttons in the hints along the bottom in their own shapes and colors. Off shows them as plain boxes."),
-};
-
 /* Night Theme changed: note which card theme it is, then show it if it's night. */
 static void night_theme_changed (menu_t *menu) {
     card_themes_note_night();
     day_night_changed(menu);
 }
 
-static const item_t background_items[] = {
+static const item_t theme_items[] = {
+    CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
+        "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (further down) can take over in the evening."),
+    CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
+        "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
+    ACTION("Edit Theme", open_theme_editor,
+        "Change the theme in use: its colors, background and pattern, seen on the whole menu as you go. Save it as a theme of your own in menu/themes, under a name you choose."),
+    ACTION("New Theme", new_theme,
+        "Make a theme from scratch: pick a look to start from (a built-in one or plain dark), then change it the same way as Edit Theme and save it under a name you choose."),
     CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
         "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
     CHOICES("Overlay", OPTION_OVERLAY, OVERLAY_CHOICE_COUNT, overlay_choice_name, NULL,
@@ -482,6 +475,10 @@ static const item_t background_items[] = {
         "The hour the Night Theme takes over. It changes on the cover rows or Folders, never in the middle of Settings."),
     CHOICES("Day From", OPTION_DAY_FROM, 24, day_night_hour_name, day_night_changed,
         "The hour the Theme row's theme comes back."),
+    CHOICES("Animations", OPTION_ANIMATIONS, ANIMATIONS_COUNT, animations_name, NULL,
+        "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
+    FEATURE("Rounded Corners", FEATURE_ROUNDED_CORNERS, "Round off the corners of the tabs, the clock, the title panel, the badges and the band behind the button hints. Off draws them square."),
+    FEATURE("Button Icons", FEATURE_BUTTON_ICONS, "Show the buttons in the hints along the bottom in their own shapes and colors. Off shows them as plain boxes."),
     ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
 };
 
@@ -571,7 +568,7 @@ static const item_t fairy_items[] = {
 };
 static const category_t fairy_page = { "Fairy Look", fairy_items, COUNT(fairy_items) };
 
-/* A row that opens another page's rows in its place (Look > Assistant >
+/* A row that opens another page's rows in its place (Console > Assistant >
    Fairy Look...); B goes back to the row it was opened from. */
 static const category_t *sub_page = NULL;
 static int sub_from_item = 0;
@@ -851,13 +848,11 @@ static const item_t information_items[] = {
 
 static const category_t look_pages[] = {
     { "Theme", theme_items, COUNT(theme_items) },
-    { "Background", background_items, COUNT(background_items) },
     { "Covers", cover_items, COUNT(cover_items) },
     { "Layout", layout_items, COUNT(layout_items) },
     { "3D Boxes", box_items, COUNT(box_items) },
     { "Badges", badge_items, COUNT(badge_items) },
     { "Game Info", game_info_items, COUNT(game_info_items) },
-    { "Assistant", assistant_items, COUNT(assistant_items) },
     { "Start-up", startup_items, COUNT(startup_items) },
 };
 
@@ -878,6 +873,7 @@ static const category_t console_pages[] = {
     { "Screenshots", screenshot_items, COUNT(screenshot_items) },
     { "Clips", clip_items, COUNT(clip_items) },
     { "Tools", tool_items, COUNT(tool_items) },
+    { "Assistant", assistant_items, COUNT(assistant_items) },
     { "About", information_items, COUNT(information_items) },
 };
 
@@ -2112,18 +2108,34 @@ static void draw (menu_t *menu, surface_t *d) {
     }
 
     static animations_glide_t category_glide, item_glide;
-    draw_selection(LEFT_X, animations_glide(&category_glide, ROWS_Y + (category * ROW_HEIGHT)) + rise, LEFT_WIDTH, !in_items);   /* Showy: glides */
+    /* A heading with more pages than fit: the page list scrolls, with a bar of its own. */
+    static int first_page = 0;
+    int page_count = groups[group].count;
+    if (category < first_page) first_page = category;
+    if (category >= first_page + VISIBLE_ROWS) first_page = category - VISIBLE_ROWS + 1;
+    if (first_page > page_count - VISIBLE_ROWS) first_page = page_count - VISIBLE_ROWS;
+    if (first_page < 0) first_page = 0;
+    draw_selection(LEFT_X, animations_glide(&category_glide, ROWS_Y + ((category - first_page) * ROW_HEIGHT)) + rise, LEFT_WIDTH, !in_items);   /* Showy: glides */
     int first_icon = 0;     /* the icons are in page order, heading by heading */
     for (int g = 0; g < group; g++) {
         first_icon += groups[g].count;
     }
-    for (int i = 0; i < groups[group].count; i++) {
-        int y = ROWS_Y + (i * ROW_HEIGHT) + rise;
+    for (int i = first_page; i < groups[group].count && i < first_page + VISIBLE_ROWS; i++) {
+        int y = ROWS_Y + ((i - first_page) * ROW_HEIGHT) + rise;
         /* Tight round the icon, and no padding at the name's end: "Game Folders" just fits. */
         int name_x = LEFT_X + 4 + PAGE_ICON + 4;
         draw_page_icon(first_icon + i, LEFT_X + 4, y + (ROW_HEIGHT - PAGE_ICON) / 2);
         rdpq_text_printf(&(rdpq_textparms_t) { .width = LEFT_X + LEFT_WIDTH - name_x, .height = ROW_HEIGHT, .valign = VALIGN_CENTER,
             .wrap = WRAP_ELLIPSES, .style_id = STL_DEFAULT }, FNT_DEFAULT, name_x, y, "%s", groups[group].pages[i].label);
+    }
+
+    if (page_count > VISIBLE_ROWS) {
+        int track = VISIBLE_ROWS * ROW_HEIGHT;
+        int thumb = (track * VISIBLE_ROWS) / page_count;
+        int thumb_y = ROWS_Y + ((track - thumb) * first_page) / (page_count - VISIBLE_ROWS);
+        int bx = LEFT_X + LEFT_WIDTH;
+        draw_fill(bx, ROWS_Y, bx + 3, ROWS_Y + track, theme_get()->tab_inactive);
+        draw_fill(bx, thumb_y, bx + 3, thumb_y + thumb, theme_get()->accent);
     }
 
     // A page with more rows than fit gets a bar showing how far down you are.

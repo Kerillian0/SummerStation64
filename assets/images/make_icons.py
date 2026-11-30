@@ -33,7 +33,7 @@ The icons are kept as small as the console allows:
 - avatar_disc.png: a 64 x 64 white disc in 16 shades (2 KB), the round
   ring behind a profile picture, tinted to the player's color. Larger than
   button.png so its edge stays sharp at the picture's size.
-- settings_icons.png: Settings' 24 page icons, 18 x 18 each side by side
+- settings_icons.png: Settings' 23 page icons, 18 x 18 each side by side
   (378 x 18), white in 16 shades (about 3.4 KB), tinted by the menu.
 """
 from PIL import Image, ImageDraw
@@ -342,11 +342,6 @@ def icon_theme(d, k):       # a painter's palette with its thumb hole and paint 
     d.ellipse(p(k, 10.5, 9.5, 14.5, 13.5), fill=0)
     for cx, cy in ((5, 6), (9, 4.6), (5, 11)):
         d.ellipse(p(k, cx - 1.6, cy - 1.6, cx + 1.6, cy + 1.6), fill=0)
-def icon_background(d, k):  # a framed picture: a hill under a moon (Look > Background)
-    d.rectangle(p(k, 0.5, 2.5, 17.5, 15.5), fill=W)
-    d.rectangle(p(k, 2.2, 4.2, 15.8, 13.8), fill=0)
-    d.polygon([(x * k, y * k) for x, y in [(2.2, 13.8), (6.5, 8.2), (9.6, 11.2), (11.8, 9.2), (15.8, 13.8)]], fill=W)
-    d.ellipse(p(k, 11.2, 5.4, 14.2, 8.4), fill=W)
 def icon_covers(d, k):      # a row of covers: the middle one larger
     d.rectangle(p(k, 0.5, 5, 4, 13), fill=W)
     d.rectangle(p(k, 14, 5, 17.5, 13), fill=W)
@@ -453,9 +448,9 @@ def icon_ask(d, k):         # a speech bubble with three dots (Help > Questions)
     for x in (5, 9, 13):
         d.ellipse(p(k, x - 1.4, 5.6, x + 1.4, 8.4), fill=0)
 
-PAGE_ICONS = [icon_theme, icon_background, icon_covers, icon_layout, icon_box, icon_badges, icon_info, icon_fairy, icon_power,
+PAGE_ICONS = [icon_theme, icon_covers, icon_layout, icon_box, icon_badges, icon_info, icon_power,
               icon_library, icon_names, icon_folder, icon_save, icon_tabs, icon_profile, icon_file,
-              icon_controller, icon_sound, icon_tv, icon_camera, icon_film, icon_gear, icon_about,
+              icon_controller, icon_sound, icon_tv, icon_camera, icon_film, icon_gear, icon_fairy, icon_about,
               icon_ask]
 strip = Image.new("L", (ICON * len(PAGE_ICONS), ICON), 0)
 for i, draw in enumerate(PAGE_ICONS):

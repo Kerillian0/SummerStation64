@@ -489,7 +489,7 @@ const char *assistant_mood_name (int choice) {
     return (choice >= 0 && choice < ASSISTANT_MOOD_COUNT) ? names[choice] : "";
 }
 
-/* The fairy's colour (Settings > Look > Assistant > Fairy Look > Fairy Color): its own,
+/* The fairy's colour (Settings > Console > Assistant > Fairy Look > Fairy Color): its own,
    the theme's accent, or one of these. */
 static const struct { const char *name; uint32_t rgb; } fairy_colors[] = {
     { "Coral", 0xFF7A6A }, { "Gold", 0xFFC83C }, { "Lime", 0x9BE04A }, { "Mint", 0x4CE0B0 },
@@ -1624,7 +1624,7 @@ static float ease_out (float t) {
 }
 
 /* How it comes and goes, how it moves while it stays, and how its glow
-   breathes (Settings > Look > Assistant > Fairy Look...). */
+   breathes (Settings > Console > Assistant > Fairy Look...). */
 enum { ARRIVAL_FLY, ARRIVAL_SPARKLE, ARRIVAL_FADE, ARRIVAL_DROP };
 enum { IDLE_BOB, IDLE_STILL, IDLE_WANDER, IDLE_BOUNCE };
 enum { GLOW_STEADY, GLOW_GENTLE, GLOW_STRONG };

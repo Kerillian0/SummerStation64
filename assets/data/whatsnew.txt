@@ -6,7 +6,7 @@ whatsnew 1
 ;   item <name>     a row (about 30 characters at most)
 ;   go <path>       optional: where A "Show me" goes, as Settings shows it:
 ;                   "Look > Theme > Animations" (heading > page > row; a row's
-;                   own page adds one more: "Look > Assistant > Fairy Look... > Fairy Color")
+;                   own page adds one more: "Console > Assistant > Fairy Look... > Fairy Color")
 ;   about <text>    what Vee says about it (about 200 characters at most)
 ;
 ; Paths must match settings_menu.c (tests/whats_new_check.py checks them).
@@ -29,13 +29,13 @@ item Setup wizard
 go Console > About > Setup Wizard
 about I can walk you through the main choices again any time: your TV, the picture, regions and names, the look and how I talk.
 item Meet Vee
-go Look > Assistant > Assistant
+go Console > Assistant > Assistant
 about That's me! I pop up now and then with a tip, welcome you back from your games and have a word about the ones you rest on. Rarely, Chatty or off: you choose.
 item Ask me a question
 go Help > Questions > Ask a Question
 about Answers about the whole menu, in eight topics. Also last in the Z menu on the covers.
 item Make me your own
-go Look > Assistant > Fairy Look...
+go Console > Assistant > Fairy Look...
 about Give me a new name, another colour, a new way to fly in and move about, and a glow that breathes.
 item Showy animations
 go Look > Theme > Animations

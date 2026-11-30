@@ -1,6 +1,6 @@
 /**
  * @file day_night.h
- * @brief A second theme for the night: Look > Background > Night Theme, with
+ * @brief A second theme for the night: Look > Theme > Night Theme, with
  *        Night From and Day From hours (7 PM and 7 AM at first).
  *
  * The Theme row stays the day theme. From Night From until Day From the

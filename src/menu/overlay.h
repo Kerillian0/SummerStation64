@@ -3,7 +3,7 @@
  * @brief Seasonal overlays: snow, falling leaves, fireflies or cherry petals
  *        drifting over the background, behind the covers and text.
  *
- * Option `overlay` (Look > Background > Overlay): Theme's (whatever the
+ * Option `overlay` (Look > Theme > Overlay): Theme's (whatever the
  * theme's `overlay` key asks for, usually none), Off, one of the four, or By
  * Season (winter snow, spring petals, summer fireflies, autumn leaves, by the
  * clock's month). Drawn on the cover rows and Folders only, right after the

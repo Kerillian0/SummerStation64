@@ -223,7 +223,7 @@ static void fill (menu_t *menu) {
             break;
         case STEP_NAME:
             snprintf(keep_name, sizeof(keep_name), "Keep \"%s\"", assistant_name());
-            add(keep_name, "Settings > Look > Assistant > Fairy Look changes it, my colour and how I fly in, any time.", 0);
+            add(keep_name, "Settings > Console > Assistant > Fairy Look changes it, my colour and how I fly in, any time.", 0);
             add("Give me a new name...", "Type it with the keyboard: START keeps it, Z goes back.", 1);
             selected = 0;
             break;
