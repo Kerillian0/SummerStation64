@@ -11,6 +11,73 @@ whatsnew 1
 ;
 ; Paths must match settings_menu.c (tests/whats_new_check.py checks them).
 
+version 0.6
+item Themes, shown as you pick
+go Look > Theme > Theme
+about Each theme in the list has its colour squares, and the one you rest on shows live behind Settings. Rest a second and you hear its music and sounds too.
+item Four new themes
+go Look > Theme > Theme
+about Open Sky follows the clock, Forest has a drifting grain, Campfire glows with rising embers, and Synthwave has a sun, a grid, palms and stars!
+item Overlays
+go Look > Theme > Overlay
+about Snow, leaves, fireflies, petals, embers, rain, a storm with lightning, twinkling stars, bubbles, confetti or dust, drifting behind the covers. By Season picks one.
+item Effects for your themes
+go Look > Theme > Edit Theme
+about Edit Theme adds an aurora, a synthwave horizon, a starfield, dark corners and colours that slowly breathe. Patterns can move, and there are nine new ones.
+item Night Theme
+go Look > Theme > Night Theme... > Night Theme
+about A second theme for the evening, with its own look, music and sounds, taking over between the hours you choose.
+item Theme Shuffle
+go Look > Theme > Theme Shuffle
+about A different theme every time the menu starts. Z in the Theme list marks the ones you'd like it to pick from.
+item Mix and match
+go Look > Theme > Mix and Match... > Music From
+about Keep one theme's music, another's button sounds and a third's font, whatever theme is showing.
+item Covers as wallpaper
+go Look > Theme > Wallpaper
+about The selected cover, blurred, behind the rows of covers, or one cover of your choice behind every screen: Z on a game, Use as wallpaper.
+item Accent from the cover
+go Look > Style > Accent From Cover
+about The tabs, the ring and the badges take on the colour of the cover you're on.
+item A theme per collection
+about Z on a collection's card, Theme for this collection: it takes over while the collection is open, music and all.
+item Profile picture from a cover
+about Z on a game, Make profile picture: frame part of its cover and it becomes your picture.
+item Your own menu name
+go Look > Start-up > Menu Name
+about Give the menu a name of your own and the intro shows it under the logo.
+item Covers your way
+go Look > Covers > Cover Size
+about Small, Normal or Large covers, two side covers each side (Look > Sides & 3D), and a tab bar and clock in the style you like (Look > Style).
+item Minimal
+go Look > Style > Minimal
+about Leaves the button hints and the position bar off the rows of covers, for when you know the buttons by heart.
+item Pick your badges
+go Look > Badges > Title Panel Badges... > New
+about Show or hide each badge under a game's name: New, Players, Expansion Pak, Save Found, Hack, Status and the accessories.
+item Up to eight tabs
+go Games > Tabs > First Tab
+about Eight tabs now, four in view, each with a name of your own. Any folder can be a tab too: Z on it in the Folders tab.
+item Back up your settings
+go Console > Tools > Back Up Settings
+about Everything the menu keeps about you, in one file on the card. The last five are kept, and a new menu version backs up by itself first.
+item Settings, tidied
+about Every page fits without scrolling now. Style, Sides & 3D, Clock & Idle and Captures are new pages; Z still finds any setting by name.
+item Music Boost
+go Console > Sound > Music Boost
+about Quiet music too quiet? Boost it up to four times louder, on top of Music Volume.
+item 12- or 24-hour clock
+go Console > Clock & Idle > Clock Format
+about 2:35 PM or 14:35, on the tab bar and on your kept saves.
+item Region cover choice
+go Games > Library > Region Copies
+about Fixed Cover always shows your Preferred Region's copy, and Z on a game kept in several regions picks which copy gives its cover.
+item Save Log
+go Console > About > Save Log
+about Writes my last log lines to menu/log.txt for a bug report. After a crash, a RESET keeps the lines from before it too.
+item More room without the Pak
+about Without the Expansion Pak the menu needs far less memory now: its code is smaller, and the rows of covers use 256-colour covers.
+
 version 0.5
 item Box art in its own file
 about The box art now lives in menu/art.pak on the card, so the menu starts on every card. Get it, with the logos and clips, from the release's Covers, Logos and Clips zip.
