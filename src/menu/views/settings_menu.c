@@ -547,7 +547,7 @@ static const item_t theme_items[] = {
     CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
         "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
     CHOICES("Overlay", OPTION_OVERLAY, OVERLAY_CHOICE_COUNT, overlay_choice_name, NULL,
-        "Something drifting over the background, behind the covers: Snow, Falling Leaves, Fireflies or Cherry Petals. By Season picks one by the month. Theme's shows what the theme asks for, usually nothing."),
+        "Something drifting over the background, behind the covers: Snow, Falling Leaves, Fireflies, Cherry Petals or Rising Embers. By Season picks one by the month. Theme's shows what the theme asks for, usually nothing."),
 };
 
 static const item_t style_items[] = {

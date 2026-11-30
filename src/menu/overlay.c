@@ -18,7 +18,7 @@ typedef struct {
 } part_t;
 
 static const char *const NAMES[OVERLAY_CHOICE_COUNT] = {
-    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season",
+    "Theme's", "Off", "Snow", "Falling Leaves", "Fireflies", "Cherry Petals", "By Season", "Rising Embers",
 };
 
 static part_t parts[MAX_PARTS];
@@ -32,6 +32,9 @@ static uint32_t seed = 0x2545F491;
 
 static const color_t LEAF_COLORS[] = {
     { 0xD8, 0x6A, 0x1E, 0xFF }, { 0xB8, 0x3A, 0x1E, 0xFF }, { 0xE0, 0xB0, 0x30, 0xFF }, { 0x9A, 0x5A, 0x2A, 0xFF },
+};
+static const color_t EMBER_COLORS[] = {
+    { 0xFF, 0x8A, 0x2A, 0xFF }, { 0xFF, 0xB0, 0x40, 0xFF }, { 0xFF, 0x5A, 0x1E, 0xFF },
 };
 static const color_t PETAL_COLORS[] = {
     { 0xF7, 0xB6, 0xC8, 0xFF }, { 0xF2, 0x9A, 0xB4, 0xFF }, { 0xFB, 0xD0, 0xDC, 0xFF },
@@ -70,6 +73,7 @@ static int kind_now (void) {
         case OVERLAY_CHOICE_FIREFLIES: kind = THEME_OVERLAY_FIREFLIES; break;
         case OVERLAY_CHOICE_PETALS: kind = THEME_OVERLAY_PETALS; break;
         case OVERLAY_CHOICE_SEASON: kind = THEME_OVERLAY_SEASON; break;
+        case OVERLAY_CHOICE_EMBERS: kind = THEME_OVERLAY_EMBERS; break;
         default: kind = THEME_OVERLAY_NONE; break;
     }
     if (kind == THEME_OVERLAY_SEASON) {
@@ -101,6 +105,7 @@ static void start (int kind) {
         case THEME_OVERLAY_LEAVES: count = 16; path = "rom:/menu/sprites/overlay_leaf.sprite"; break;
         case THEME_OVERLAY_FIREFLIES: count = 18; path = "rom:/menu/sprites/glow.sprite"; break;
         case THEME_OVERLAY_PETALS: count = 22; path = "rom:/menu/sprites/overlay_petal.sprite"; break;
+        case THEME_OVERLAY_EMBERS: count = 28; path = "rom:/menu/sprites/glow.sprite"; break;
         default: return;
     }
     picture = sprite_load(path);
@@ -114,6 +119,7 @@ static void start (int kind) {
             case THEME_OVERLAY_SNOW: p->speed = 18 + rnd() * 26; p->size = 4 + rnd() * 5; break;
             case THEME_OVERLAY_LEAVES: p->speed = 28 + rnd() * 26; p->size = 12 + rnd() * 6; p->tint = (uint8_t) (rnd() * 4); break;
             case THEME_OVERLAY_FIREFLIES: p->speed = 4 + rnd() * 6; p->size = 10 + rnd() * 8; p->y = h * (0.3f + rnd() * 0.65f); break;
+            case THEME_OVERLAY_EMBERS: p->speed = 22 + rnd() * 30; p->size = 5 + rnd() * 6; p->tint = (uint8_t) (rnd() * 3); break;
             default: p->speed = 26 + rnd() * 22; p->size = 9 + rnd() * 5; p->tint = (uint8_t) (rnd() * 3); break;
         }
     }
@@ -152,6 +158,10 @@ static void move (void) {
                 p->x += cosf(p->phase) * p->speed * dt;
                 p->y += sinf(p->phase * 1.7f) * p->speed * 0.5f * dt;
                 break;
+            case THEME_OVERLAY_EMBERS:     /* rising, drifting a little with the heat */
+                p->y -= p->speed * dt;
+                p->x += 3.0f * dt;
+                break;
             default:    /* petals, carried sideways by the wind */
                 p->x += p->speed * dt;
                 p->y += p->speed * 0.45f * dt;
@@ -172,6 +182,7 @@ void overlay_draw (int bright) {
     }
     move();
     int pw = picture->width, ph = picture->height;
+    float h = display_get_height();
     rdpq_mode_push();
         rdpq_set_mode_standard();
         rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
@@ -194,6 +205,15 @@ void overlay_draw (int bright) {
                     across = cosf(seconds * 2.1f + p->phase);   /* tumbling */
                     alpha = 230;
                     break;
+                case THEME_OVERLAY_EMBERS: {
+                    c = EMBER_COLORS[p->tint % 3];
+                    x += sinf(seconds * 1.3f + p->phase) * 9.0f;
+                    /* Bright near the bottom, fading out as it rises, with a flicker. */
+                    float low = (y + 24.0f) / (h + 48.0f);
+                    low = (low < 0.0f) ? 0.0f : (low > 1.0f ? 1.0f : low);
+                    alpha = (int) ((60.0f + 190.0f * low) * (0.75f + 0.25f * sinf(seconds * 9.0f + p->phase * 5.0f)));
+                    break;
+                }
                 case THEME_OVERLAY_FIREFLIES:
                     c = (color_t) { 0xD8, 0xF0, 0x70, 0xFF };
                     x += sinf(seconds * 0.35f + p->phase) * 40.0f;

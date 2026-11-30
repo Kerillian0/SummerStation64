@@ -99,13 +99,13 @@ static const look_t looks[BUILTIN_THEME_COUNT] = {
         .pattern = THEME_PATTERN_DIAGONAL, .pattern_color = RGB(0xA8E0A0), .pattern_size = 32, .pattern_opacity = 6,
         .motion = THEME_MOTION_DOWN_LEFT, .speed = 1,
     },
-    [BUILTIN_THEME_CAMPFIRE] = {       /* a dark night warming to an ember glow at the bottom, with fireflies */
+    [BUILTIN_THEME_CAMPFIRE] = {       /* a dark night warming to an ember glow at the bottom, sparks rising */
         .name = "Campfire",
         .text = RGB(0xFFF3E8), .text_dim = RGB(0xD8B8A8), .accent = RGB(0xFF9A3C), .panel = RGB(0x231210),
         .highlight = RGB(0x7A3220), .tab_active = RGB(0x7A3220), .tab_inactive = RGB(0x3A1A14),
         .direction = THEME_DIR_VERTICAL,
         .top = RGB(0x120A0E), .middle = RGB(0x3A1410), .bottom = RGB(0x8A3414), .has_middle = true,
-        .overlay = THEME_OVERLAY_FIREFLIES,
+        .overlay = THEME_OVERLAY_EMBERS,
         .pattern = THEME_PATTERN_NONE, .pattern_color = RGB(0xFFFFFF), .pattern_size = 16, .pattern_opacity = 0,
     },
 };

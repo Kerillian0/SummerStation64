@@ -4,8 +4,8 @@
  *        drifting over the background, behind the covers and text.
  *
  * Option `overlay` (Look > Theme > Overlay): Theme's (whatever the
- * theme's `overlay` key asks for, usually none), Off, one of the four, or By
- * Season (winter snow, spring petals, summer fireflies, autumn leaves, by the
+ * theme's `overlay` key asks for, usually none), Off, one of the kinds (snow,
+ * leaves, fireflies, petals, rising embers), or By Season (winter snow, spring petals, summer fireflies, autumn leaves, by the
  * clock's month). Drawn on the cover rows and Folders only, right after the
  * background. 16-48 small tinted pictures moved by the clock; a few hundred
  * bytes of pictures and a small table.
@@ -25,6 +25,7 @@ typedef enum {
     OVERLAY_CHOICE_FIREFLIES,
     OVERLAY_CHOICE_PETALS,
     OVERLAY_CHOICE_SEASON,
+    OVERLAY_CHOICE_EMBERS,  /* new kinds go last: options.ini keeps the number */
     OVERLAY_CHOICE_COUNT
 } overlay_choice_t;
 

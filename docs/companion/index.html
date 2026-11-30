@@ -301,7 +301,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       <div class="row"><label class="l" for="overlay">Drifting</label>
         <select id="overlay">
           <option value="none">None</option><option value="snow">Snow</option><option value="leaves">Falling leaves</option>
-          <option value="fireflies">Fireflies</option><option value="petals">Cherry petals</option><option value="season">By season</option>
+          <option value="fireflies">Fireflies</option><option value="petals">Cherry petals</option><option value="embers">Rising embers</option>
+          <option value="season">By season</option>
         </select>
       </div>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
@@ -1203,7 +1204,7 @@ rounded_corners = 1</code></pre>
           <tr><td><code>time_of_day</code></td><td><code>1</code> or <code>0</code></td><td>Sky only: the sky follows the console's clock. The theme's
             own colors are its night; around 6:30 AM comes an orange dawn, from 8:30 AM to 5 PM a blue day sky with white clouds, around 7 PM
             an orange-red dusk, and night again by 8:30 PM. Without a set clock the theme's colors stay. Edit Theme has it as Follow the clock.</td></tr>
-          <tr><td><code>overlay</code></td><td><code>none</code>, <code>snow</code>, <code>leaves</code>, <code>fireflies</code>, <code>petals</code>, <code>season</code></td>
+          <tr><td><code>overlay</code></td><td><code>none</code>, <code>snow</code>, <code>leaves</code>, <code>fireflies</code>, <code>petals</code>, <code>embers</code>, <code>season</code></td>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
@@ -1737,7 +1738,8 @@ rounded_corners = 1</code></pre>
   function drawOverlay(c, w, h){
     var kind = overlayKind();
     if (kind === 'none') return;
-    var t = performance.now() / 1000, n = {snow: 44, leaves: 16, fireflies: 18, petals: 22}[kind];
+    var t = performance.now() / 1000, n = {snow: 44, leaves: 16, fireflies: 18, petals: 22, embers: 28}[kind];
+    var emberColors = ['255,138,42', '255,176,64', '255,90,30'];
     var leafColors = ['#D86A1E', '#B83A1E', '#E0B030', '#9A5A2A'], petalColors = ['#F7B6C8', '#F29AB4', '#FBD0DC'];
     c.save();
     for (var i = 0; i < n; i++) {
@@ -1749,6 +1751,15 @@ rounded_corners = 1</code></pre>
         x = ((x % wrapW) + wrapW) % wrapW - 24; y = ((y % wrapH) + wrapH) % wrapH - 24;
         c.globalAlpha = (120 + size * 12) / 255; c.fillStyle = '#FFFFFF';
         c.beginPath(); c.arc(x, y, size / 2, 0, 6.283); c.fill();
+      } else if (kind === 'embers') {
+        var spE = 22 + r2 * 30, szE = 5 + r1 * 6;
+        x = r1 * w + t * 3 + Math.sin(t * 1.3 + ph) * 9; y = r2 * h - t * spE;
+        x = ((x % wrapW) + wrapW) % wrapW - 24; y = ((y % wrapH) + wrapH) % wrapH - 24;
+        var low = Math.min(1, Math.max(0, (y + 24) / wrapH));
+        var aE = (60 + 190 * low) * (0.75 + 0.25 * Math.sin(t * 9 + ph * 5)) / 255;
+        var gE = c.createRadialGradient(x, y, 0, x, y, szE / 2 + 2);
+        gE.addColorStop(0, 'rgba(' + emberColors[i % 3] + ',' + Math.max(0, aE) + ')'); gE.addColorStop(1, 'rgba(' + emberColors[i % 3] + ',0)');
+        c.globalAlpha = 1; c.fillStyle = gE; c.fillRect(x - szE, y - szE, szE * 2, szE * 2);
       } else if (kind === 'fireflies') {
         x = r1 * w + Math.sin(t * 0.35 + ph) * 40; y = h * (0.3 + r2 * 0.65) + Math.sin(t * 0.27 + ph * 1.7) * 26;
         var a = (110 + 110 * Math.sin(t * 1.6 + ph * 3)) / 255;
@@ -2361,8 +2372,8 @@ rounded_corners = 1</code></pre>
    *      the gradient written in byte 25): bit 0 sky (color1 glow, color2 sky,
    *      color3 clouds; byte 25 says gradient), bits 1-4 the sky's drift speed
    *      (0 still to 10, 3 the usual), bit 5 the sky follows the clock,
-   *      bits 6-7 the overlay's low two bits (OVERLAYS; its third bit is byte
-   *      25's bit 6, which older Theme Makers ignore too)
+   *      bits 6-7 the overlay's low two bits (OVERLAYS; its third and fourth
+   *      bits are byte 25's bits 6 and 7, which older Theme Makers ignore too)
    * [52] a moving pattern (added later; older Theme Makers ignore it): bits
    *      0-3 the motion (MOTIONS: 0 still, 1 left ... 8 down-right), bits 4-7
    *      its speed (1 to 10, 3 the usual)
@@ -2376,7 +2387,7 @@ rounded_corners = 1</code></pre>
   var BG_TYPES = ['solid', 'gradient', 'image', 'ocean'];
   var DIRS = ['vertical', 'horizontal', 'diagonal', 'radial'];
   var PATTERNS = ['none', 'stripes', 'diagonal', 'checker', 'dots', 'grid', 'scanlines'];
-  var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season'];
+  var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season', 'embers'];
   var MOTIONS = ['none', 'left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'];
   function moving(){ return S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion && S.pMotion !== 'none'; }
   var COLOR_KEYS = ['text', 'textDim', 'accent', 'panel', 'c1', 'c2', 'c3', 'pColor'];
@@ -2415,7 +2426,7 @@ rounded_corners = 1</code></pre>
     b[25] = (sky ? 1 : Math.max(0, BG_TYPES.indexOf(S.bgType))) | (Math.max(0, DIRS.indexOf(S.dir)) << 2) | ((S.useC3 || sky) ? 16 : 0) | (S.dither ? 32 : 0);
     if (sky) b[51] = 1 | (Math.max(0, Math.min(10, S.drift | 0)) << 1) | (S.timeOfDay ? 32 : 0);
     var ov = Math.max(0, OVERLAYS.indexOf(S.overlay || 'none'));
-    if (version === 3 && ov) { b[51] |= (ov & 3) << 6; b[25] |= ((ov >> 2) & 1) << 6; }
+    if (version === 3 && ov) { b[51] |= (ov & 3) << 6; b[25] |= ((ov >> 2) & 3) << 6; }
     if (version === 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
@@ -2462,7 +2473,7 @@ rounded_corners = 1</code></pre>
     t.timeOfDay = false;
     if (version === 3 && (bytes[51] & 1)) { t.bgType = 'sky'; t.drift = Math.min(10, (bytes[51] >> 1) & 15); t.timeOfDay = !!(bytes[51] & 32); }
     t.overlay = 'none';
-    if (version === 3) t.overlay = OVERLAYS[((bytes[51] >> 6) & 3) | (((bytes[25] >> 6) & 1) << 2)] || 'none';
+    if (version === 3) t.overlay = OVERLAYS[((bytes[51] >> 6) & 3) | (((bytes[25] >> 6) & 3) << 2)] || 'none';
     t.pMotion = 'none'; t.pSpeed = 3;
     if (version === 3 && (bytes[52] & 15) && (bytes[52] & 15) < MOTIONS.length) {
       t.pMotion = MOTIONS[bytes[52] & 15]; t.pSpeed = Math.max(1, Math.min(10, bytes[52] >> 4)) || 3;
