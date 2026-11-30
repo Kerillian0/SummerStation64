@@ -378,7 +378,7 @@ static void draw(menu_t *menu, surface_t *display) {
             cover_row_draw(menu, "No games played yet", "Options");
         }
         if (!letter_wheel_keyboard_showing()) {
-            games_ui_hint_right_draw(0, "START", "Settings");
+            if (!games_ui_minimal()) games_ui_hint_right_draw(0, "START", "Settings");   // Look > Layout > Minimal: none
         }
         ui_components_context_menu_draw(&row_context_menu);
         letter_wheel_draw();    // naming a new collection

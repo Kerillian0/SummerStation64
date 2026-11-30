@@ -990,11 +990,16 @@ void games_ui_fade_rects (void (*rect) (int, int, int, int), bool bare_only) {
     if (player_shown()) {
         rect(TABS_X - 2, PLAYER_Y - 4, TABS_X + PLAYER_WIDTH, PLAYER_Y + PLAYER_DOT + 4);
     }
-    rect(POSITION_X0, POSITION_Y, POSITION_X1, POSITION_Y + POSITION_HEIGHT);
+    bool minimal = games_ui_minimal();     /* Look > Layout > Minimal: no position bar or hints there to darken */
+    if (!minimal) {
+        rect(POSITION_X0, POSITION_Y, POSITION_X1, POSITION_Y + POSITION_HEIGHT);
+    }
     if (bare_only) {
         return;
     }
     /* With their own backing: the title panel and the band behind the hints. */
     rect(GAMES_UI_CONTENT_X0, PANEL_Y, GAMES_UI_CONTENT_X1, PANEL_Y + PANEL_HEIGHT);
-    rect(GAMES_UI_CONTENT_X0 - 8, HINTS_Y - 5, GAMES_UI_CONTENT_X1 + 8, HINTS_Y + (2 * HINT_ROW_HEIGHT) + 1);
+    if (!minimal) {
+        rect(GAMES_UI_CONTENT_X0 - 8, HINTS_Y - 5, GAMES_UI_CONTENT_X1 + 8, HINTS_Y + (2 * HINT_ROW_HEIGHT) + 1);
+    }
 }

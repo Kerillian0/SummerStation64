@@ -2933,7 +2933,7 @@ static void draw (menu_t *menu, surface_t *d) {
 #endif
 
 #if BROWSER_CAROUSEL
-    if (!cards_showing() && !letter_wheel_keyboard_showing() && !games_ui_minimal()) carousel_hints_draw(menu);   // Minimal: none
+    if (!cards_showing() && !letter_wheel_keyboard_showing() && (folders_tab || !games_ui_minimal())) carousel_hints_draw(menu);   // Minimal: none on the covers (Folders keeps them)
 #else
     const char *action = NULL;
 
