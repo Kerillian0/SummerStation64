@@ -71,6 +71,7 @@ typedef enum {
     THEME_OVERLAY_STARS,        /**< still stars twinkling, and now and then a shooting star */
     THEME_OVERLAY_BUBBLES,      /**< bubbles rising and wobbling */
     THEME_OVERLAY_CONFETTI,     /**< colored scraps of paper tumbling down */
+    THEME_OVERLAY_DUST,         /**< a few soft specks wandering, lit where an unseen sunbeam crosses */
     THEME_OVERLAY_COUNT
 } theme_overlay_t;
 
