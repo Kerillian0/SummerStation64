@@ -76,7 +76,7 @@ void theme_browse_open (const int *choices, int count) {
 }
 
 static void show (int choice) {
-    if (choice == options_get(OPTION_THEME)) {
+    if (choice == card_themes_in_use_choice()) {
         if (shown != -1) {
             theme_reload();     /* the one in use, exactly as chosen */
             fonts_restyle();
@@ -160,7 +160,7 @@ void theme_browse_step (int choice) {
         hovered_at = now;
         sample_font_free();     /* the last row's font: not kept while moving */
     }
-    int target = (choice == options_get(OPTION_THEME)) ? -1 : choice;
+    int target = (choice == card_themes_in_use_choice()) ? -1 : choice;
     if (target != shown && (now - hovered_at) >= REST_MS) {
         show(choice);
         return;     /* one card read a frame at most */

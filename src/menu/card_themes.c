@@ -5,6 +5,7 @@
 #include <strings.h>
 
 #include "card_themes.h"
+#include "day_night.h"
 #include "menu_options.h"
 #include "utils/fs.h"
 
@@ -71,23 +72,41 @@ static void ensure_scanned (void) {
     }
 }
 
+/* The theme in use: the Theme row's, or the Night Theme's at night (day_night.h). */
+int card_themes_in_use_choice (void) {
+    if (day_night_is_night()) {
+        return options_get(OPTION_NIGHT_THEME) - 1;
+    }
+    return options_get(OPTION_THEME);
+}
+
 /* The list's place of the theme in use, found again by its folder name. */
 static int slot_in_use (void) {
-    int choice = options_get(OPTION_THEME);
+    bool night = day_night_is_night();
+    option_t which = night ? OPTION_NIGHT_THEME : OPTION_THEME;
+    int choice = card_themes_in_use_choice();
     if (choice < THEME_CHOICE_CARD) {
         return -1;
     }
     ensure_scanned();
-    int key = options_get(OPTION_THEME_KEY);
+    int key = options_get(night ? OPTION_NIGHT_THEME_KEY : OPTION_THEME_KEY);
     for (int i = 0; i < count; i++) {
         if (key_of(names[i]) == key) {
             if (THEME_CHOICE_CARD + i != choice) {
-                options_change(OPTION_THEME, THEME_CHOICE_CARD + i);    /* the list moved: follow the folder */
+                options_change(which, THEME_CHOICE_CARD + i + (night ? 1 : 0));    /* the list moved: follow the folder */
             }
             return i;
         }
     }
     return -1;
+}
+
+void card_themes_note_night (void) {
+    int i = options_get(OPTION_NIGHT_THEME) - 1 - THEME_CHOICE_CARD;
+    ensure_scanned();
+    if (i >= 0 && i < count) {
+        options_change(OPTION_NIGHT_THEME_KEY, key_of(names[i]));
+    }
 }
 
 const char *card_themes_choice_name (int choice) {

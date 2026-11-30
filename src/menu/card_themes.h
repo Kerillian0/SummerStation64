@@ -31,6 +31,12 @@ void card_themes_rescan (void);
 /** The name of a choice for Settings: a built-in theme, a card theme's folder, or "" if none. */
 const char *card_themes_choice_name (int choice);
 
+/** The theme in use as a Settings choice: the Theme row's, or the Night Theme's at night (day_night.h). */
+int card_themes_in_use_choice (void);
+
+/** Note which card theme the Night Theme is (call after option `night_theme` changes). */
+void card_themes_note_night (void);
+
 /** Note which card theme was chosen (call after option `theme` changes). */
 void card_themes_note_choice (void);
 

@@ -70,6 +70,10 @@ typedef enum {
     OPTION_CLOCK_24H,   /**< 1: times as 14:35, 0: as 2:35 PM (games_ui_time()) */
     OPTION_MUSIC_BOOST, /**< 0-4: the music made louder by 0, 3, 6, 9 or 12 dB (see volume.h) */
     OPTION_WALLPAPER,   /**< a wallpaper_mode_t value: the theme's background, the selected cover or a chosen one (wallpaper.h) */
+    OPTION_NIGHT_THEME, /**< 0 off, else a theme choice + 1: the theme from Night From until Day From (day_night.h) */
+    OPTION_NIGHT_THEME_KEY, /**< which card theme the Night Theme is, by its folder name (like OPTION_THEME_KEY) */
+    OPTION_NIGHT_FROM,  /**< the hour night starts, 0-23 (19) */
+    OPTION_DAY_FROM,    /**< the hour day starts, 0-23 (7) */
     OPTION_COUNT
 } option_t;
 

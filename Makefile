@@ -93,6 +93,7 @@ SRCS = \
 	menu/sound.c \
 	menu/theme_browse.c \
 	menu/wallpaper.c \
+	menu/day_night.c \
 	menu/memory_log.c \
 	menu/log_file.c \
 	menu/tab_names.c \

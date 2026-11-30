@@ -15,6 +15,7 @@
 #include "../builtin_themes.h"
 #include "../card_themes.h"
 #include "../wallpaper.h"
+#include "../day_night.h"
 #include "../theme_browse.h"
 #include "../intro_logo.h"
 #include "../art_tint.h"
@@ -448,9 +449,7 @@ static void change_preferred_region (menu_t *menu) {
 
 static const item_t theme_items[] = {
     CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
-        "The menu's colors and background: a built-in theme, or one of yours from the SD card, each in its own folder in menu/themes (up to 32). From SD Card is the older menu/theme/theme.ini, or Midnight if there is none."),
-    CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
-        "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
+        "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (Background page) can take over in the evening."),
     ACTION("Edit Theme", open_theme_editor,
         "Change the theme in use: its colors, background and pattern, seen on the whole menu as you go. Save it as a theme of your own in menu/themes, under a name you choose."),
     ACTION("New Theme", new_theme,
@@ -459,6 +458,23 @@ static const item_t theme_items[] = {
         "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
     FEATURE("Rounded Corners", FEATURE_ROUNDED_CORNERS, "Round off the corners of the tabs, the clock, the title panel, the badges and the band behind the button hints. Off draws them square."),
     FEATURE("Button Icons", FEATURE_BUTTON_ICONS, "Show the buttons in the hints along the bottom in their own shapes and colors. Off shows them as plain boxes."),
+};
+
+/* Night Theme changed: note which card theme it is, then show it if it's night. */
+static void night_theme_changed (menu_t *menu) {
+    card_themes_note_night();
+    day_night_changed(menu);
+}
+
+static const item_t background_items[] = {
+    CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
+        "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
+    CHOICES("Night Theme", OPTION_NIGHT_THEME, THEME_CHOICE_COUNT + 1, day_night_theme_name, night_theme_changed,
+        "A second theme for the evening: from Night From until Day From it takes over from the Theme row, with its own colors, background, sounds and music. Off keeps one theme all day. Needs the clock set."),
+    CHOICES("Night From", OPTION_NIGHT_FROM, 24, day_night_hour_name, day_night_changed,
+        "The hour the Night Theme takes over. It changes on the cover rows or Folders, never in the middle of Settings."),
+    CHOICES("Day From", OPTION_DAY_FROM, 24, day_night_hour_name, day_night_changed,
+        "The hour the Theme row's theme comes back."),
     ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
 };
 
@@ -823,6 +839,7 @@ static const item_t information_items[] = {
 
 static const category_t look_pages[] = {
     { "Theme", theme_items, COUNT(theme_items) },
+    { "Background", background_items, COUNT(background_items) },
     { "Covers", cover_items, COUNT(cover_items) },
     { "3D Boxes", box_items, COUNT(box_items) },
     { "Badges", badge_items, COUNT(badge_items) },
@@ -1872,6 +1889,9 @@ static void draw_help (menu_t *menu, const item_t *it) {
         }
     } else if (it->type == ITEM_INFO && it->info == memory_note_info) {
         note = memory_note_details();
+    }
+    if (it->type == ITEM_CHOICE && it->option == OPTION_THEME && day_night_is_night()) {
+        note = "\nNight now: the Night Theme is showing.";
     }
 
     draw_help_box(it->label, it->help, note, badge);

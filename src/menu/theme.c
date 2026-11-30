@@ -897,7 +897,7 @@ void theme_init (void) {
 
     /* One of the built-in themes, or the player's own file from the card.
        With no file, and in safe mode, it is the stock look (Midnight). */
-    int choice = safe_mode_active() ? BUILTIN_THEME_MIDNIGHT : options_get(OPTION_THEME);
+    int choice = safe_mode_active() ? BUILTIN_THEME_MIDNIGHT : card_themes_in_use_choice();   /* the Night Theme at night (day_night.h) */
     builtin_theme_apply(&theme, choice);
     from_sd = false;
     if (choice == BUILTIN_THEME_FROM_CARD) {
