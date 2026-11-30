@@ -1372,7 +1372,7 @@ static void card_delete (menu_t *menu, void *arg) {
     collection_edit_delete(collections_mine(collections_ui_selected()));
 }
 static void card_theme (menu_t *menu, void *arg) {
-    collection_theme_pick(collections_id(collections_ui_selected()));
+    collection_theme_pick(collections_ui_selected());   // already the collection's number
 }
 static component_context_menu_t card_menu = {
     .row_selected = -1,     // hidden until shown
