@@ -181,6 +181,9 @@ typedef enum {
     CLOCK_STYLE_COUNT
 } clock_style_t;
 
+/** Name of a title panel badge's value (Look > Badges > Title Panel Badges...): "Shown", "Hidden". */
+const char *games_ui_badge_shown_name (int value);
+
 /** Names of the Tab Bar and Clock values, for Settings. */
 const char *games_ui_tab_style_name (int value);
 const char *games_ui_clock_style_name (int value);

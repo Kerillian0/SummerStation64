@@ -81,6 +81,12 @@ typedef enum {
     OPTION_MINIMAL,     /**< 1: the cover rows leave out the button hints and the position bar (games_ui.h) */
     OPTION_TAB_STYLE,   /**< a tab_style_t value: boxes, underline or names only (games_ui.h) */
     OPTION_CLOCK_STYLE, /**< a clock_style_t value: in a box, plain or hidden (games_ui.h) */
+    OPTION_BADGE_NEW,   /**< the cover rows' title panel badges, 0 shown, 1 hidden (games_ui.h): New */
+    OPTION_BADGE_PLAYERS,   /**< ...players */
+    OPTION_BADGE_EXPANSION, /**< ...Expansion Pak (and its warning) */
+    OPTION_BADGE_SAVE,  /**< ...Save found */
+    OPTION_BADGE_HACK,  /**< ...Hack */
+    OPTION_BADGE_STATUS,    /**< ...the player's status mark */
     OPTION_COUNT
 } option_t;
 

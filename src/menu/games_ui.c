@@ -408,6 +408,10 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     }
 }
 
+const char *games_ui_badge_shown_name (int value) {
+    return (value == 0) ? "Shown" : (value == 1) ? "Hidden" : "";
+}
+
 const char *games_ui_tab_style_name (int value) {
     return (value == TAB_STYLE_FILLED) ? "Filled" : (value == TAB_STYLE_UNDERLINE) ? "Underline" : (value == TAB_STYLE_TEXT) ? "Text Only" : "";
 }
@@ -758,25 +762,29 @@ void games_ui_title_panel_draw (const char *title, const char *detail, const cha
     if (lead) {
         x = games_ui_badge(x, y, lead, STL_DEFAULT, false);
     }
-    if (status > 0) {
-        x = games_ui_badge(x, y, game_status_name(status), game_status_style(status), true);  /* the player's own mark: always shows */
+    /* Look > Badges > Title Panel Badges...: each can be hidden (0 shown, 1 hidden). */
+    #define BADGE_SHOWN(option) (options_get(option) == 0)
+    if (status > 0 && BADGE_SHOWN(OPTION_BADGE_STATUS)) {
+        x = games_ui_badge(x, y, game_status_name(status), game_status_style(status), true);  /* the player's own mark */
     }
     if (extra_label) {
         x = games_ui_badge(x, y, extra_label, extra_style, true);
         extra_label = NULL;
     }
-    if (hack) {
+    if (hack && BADGE_SHOWN(OPTION_BADGE_HACK)) {
         PANEL_BADGE("Hack", STL_ORANGE, true);
     }
-    if (is_new) {
+    if (is_new && BADGE_SHOWN(OPTION_BADGE_NEW)) {
         PANEL_BADGE("New", STL_YELLOW, true);
     }
-    if (facts->players > 0) {
+    if (facts->players > 0 && BADGE_SHOWN(OPTION_BADGE_PLAYERS)) {
         char players[24];
         snprintf(players, sizeof(players), (facts->players == 1) ? "1 player" : "1-%d players", facts->players);
         PANEL_BADGE(players, STL_GRAY, false);
     }
-    if (facts->needs_expansion) {
+    if (!BADGE_SHOWN(OPTION_BADGE_EXPANSION)) {
+        /* hidden: nor the warning */
+    } else if (facts->needs_expansion) {
         if (is_memory_expanded()) {     /* a warning only when the console has none */
             PANEL_BADGE("Uses Expansion Pak", STL_GREEN, true);
         } else {
@@ -785,7 +793,7 @@ void games_ui_title_panel_draw (const char *title, const char *detail, const cha
     } else if (facts->likes_expansion) {
         PANEL_BADGE("Expansion Pak", STL_GREEN, true);
     }
-    if (facts->save_found) {
+    if (facts->save_found && BADGE_SHOWN(OPTION_BADGE_SAVE)) {
         PANEL_BADGE("Save found", STL_GREEN, true);
     }
     int paks = options_get(OPTION_PAK_BADGES);
@@ -805,6 +813,7 @@ void games_ui_title_panel_draw (const char *title, const char *detail, const cha
         PANEL_BADGE("Favorite", STL_YELLOW, true);
     }
     #undef PANEL_BADGE
+    #undef BADGE_SHOWN
 
     /* A game with nothing to flag still says what it is. */
     if (x == x0 + 12 - BADGE_PADDING) {

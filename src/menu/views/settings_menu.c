@@ -518,7 +518,25 @@ static const item_t box_items[] = {
     FEATURE("Fill Box Edges", FEATURE_FILL_BOX_EDGES, "On a 3D box missing its top label or a side picture, show the edge picture it does have there too, turned to fit. Off leaves those faces plain."),
 };
 
+/* Look > Badges > Title Panel Badges...: each of the title panel's badges shown or hidden. */
+static const item_t panel_badge_items[] = {
+    CHOICES("New", OPTION_BADGE_NEW, 2, games_ui_badge_shown_name, NULL, "The yellow New on games added in the last 30 days."),
+    CHOICES("Players", OPTION_BADGE_PLAYERS, 2, games_ui_badge_shown_name, NULL, "How many can play: 1 player, 1-4 players."),
+    CHOICES("Expansion Pak", OPTION_BADGE_EXPANSION, 2, games_ui_badge_shown_name, NULL, "Expansion Pak, Uses Expansion Pak and Needs Expansion Pak. Hidden leaves out the warning too; starting such a game still asks first."),
+    CHOICES("Save Found", OPTION_BADGE_SAVE, 2, games_ui_badge_shown_name, NULL, "Save found, for games with a save on the card."),
+    CHOICES("Hack", OPTION_BADGE_HACK, 2, games_ui_badge_shown_name, NULL, "The orange Hack on ROM hacks. The Hacks filter step and tab still find them."),
+    CHOICES("Status", OPTION_BADGE_STATUS, 2, games_ui_badge_shown_name, NULL, "Your own mark: Playing, Backlog, Beaten or 100%. The status filter steps and Sort By Status still use it."),
+};
+static const category_t panel_badge_page = { "Title Panel Badges", panel_badge_items, COUNT(panel_badge_items) };
+
+static void open_panel_badges_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&panel_badge_page);
+}
+
 static const item_t badge_items[] = {
+    ACTION("Title Panel Badges...", open_panel_badges_row,
+        "Pick which badges show under a game's name on the rows of covers: New, Players, Expansion Pak, Save Found, Hack and Status. Accessory badges are their own row below."),
     FEATURE("Favorite Heart", FEATURE_FAVORITE_HEART, "Mark a favorite game with a heart beside its name. Off shows the word Favorite under the name."),
     FEATURE("Memory Badge", FEATURE_MEMORY_BADGE, "Show a small Expansion Pak or Jumper Pak under the clock, with the console's memory (8MB or 4MB)."),
     FEATURE("Controller Marks", FEATURE_CONTROLLER_MARKS, "With two or more controllers plugged in, show the four controller ports under the clock in place of the Memory Badge, lit for each one in use. C-up / C-down on the Games tab then also offer Party: the games for that many players."),
@@ -953,6 +971,20 @@ static struct {
     const category_t *sub_page;
 } before;
 
+/* The page a row opens in its own place (Fairy Look..., Title Panel Badges...), or NULL: search looks there too. */
+static const category_t *row_sub_page (const item_t *it) {
+    if (it->type != ITEM_ACTION && it->type != ITEM_INFO) {
+        return NULL;
+    }
+    if (it->action == open_fairy_look_row) {
+        return &fairy_page;
+    }
+    if (it->action == open_panel_badges_row) {
+        return &panel_badge_page;
+    }
+    return NULL;
+}
+
 static void search_add (settings_search_match_t pass, const item_t *it, int g, int p, int r, const category_t *sub, int sub_row) {
     if (hit_count < SEARCH_MAX && settings_search_match(search_query, it->label, it->help) == pass) {
         hits[hit_count++] = (search_hit_t) { .it = it, .group = g, .page = p, .row = r, .sub = sub, .sub_row = sub_row };
@@ -970,10 +1002,9 @@ static void search_build (void) {
                 for (int r = 0; r < page->count; r++) {
                     const item_t *it = &page->items[r];
                     search_add(passes[pass], it, g, p, r, NULL, -1);
-                    if (it->type == ITEM_ACTION && it->action == open_fairy_look_row) {
-                        for (int k = 0; k < fairy_page.count; k++) {
-                            search_add(passes[pass], &fairy_page.items[k], g, p, r, &fairy_page, k);
-                        }
+                    const category_t *own = row_sub_page(it);
+                    for (int k = 0; own && k < own->count; k++) {
+                        search_add(passes[pass], &own->items[k], g, p, r, own, k);
                     }
                 }
             }
@@ -1072,12 +1103,11 @@ static bool show_path (const char *path) {
                     continue;
                 }
                 search_hit_t h = { .it = &page->items[r], .group = g, .page = pg, .row = r, .sub = NULL, .sub_row = -1 };
-                if (n == 4 && page->items[r].action == open_fairy_look_row) {
-                    for (int k = 0; k < fairy_page.count; k++) {
-                        if (strcmp(fairy_page.items[k].label, parts[3]) == 0) {
-                            h.sub = &fairy_page;
-                            h.sub_row = k;
-                        }
+                const category_t *own = (n == 4) ? row_sub_page(&page->items[r]) : NULL;
+                for (int k = 0; own && k < own->count; k++) {
+                    if (strcmp(own->items[k].label, parts[3]) == 0) {
+                        h.sub = own;
+                        h.sub_row = k;
                     }
                 }
                 wn_before.group = group;
