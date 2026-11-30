@@ -44,6 +44,7 @@ typedef enum {
     R_MOTION,
     R_MOTION_SPEED,
     R_OVERLAY,
+    R_BREATHE,
     R_SAVE,
     R_UNDO,
     R_COUNT
@@ -96,6 +97,7 @@ static bool row_shown (row_t row) {
         case R_COLOR3: return (gradient() && edit.use_color3) || sky();
         case R_DRIFT:
         case R_CLOCK: return sky();
+        case R_BREATHE: return gradient() || edit.bg_type == THEME_BG_SOLID;
         case R_PATTERN: return !sky();     /* the sky draws no pattern */
         case R_PATTERN_COLOR:
         case R_PATTERN_SIZE:
@@ -124,7 +126,7 @@ static color_t *row_color (row_t row) {
 }
 
 static bool row_is_background (row_t row) {
-    return row >= R_BACKGROUND && row <= R_MOTION_SPEED;
+    return (row >= R_BACKGROUND && row <= R_MOTION_SPEED) || row == R_BREATHE;     /* breathing off again: the stored gradient back to its own colors */
 }
 
 static const char *row_label (row_t row) {
@@ -150,6 +152,7 @@ static const char *row_label (row_t row) {
         case R_PATTERN_STRENGTH: return "Pattern strength";
         case R_MOTION: return "Pattern motion";
         case R_OVERLAY: return "Overlay";
+        case R_BREATHE: return "Color breathing";
         case R_MOTION_SPEED: return "Motion speed";
         case R_SAVE: return "Save as Theme...";
         case R_UNDO: return "Undo All Changes";
@@ -211,6 +214,7 @@ static void row_value (row_t row, char *out, size_t size) {
         case R_MOTION: snprintf(out, size, "%s", MOTIONS[edit.pattern_motion]); break;
         case R_MOTION_SPEED: snprintf(out, size, "%d", edit.pattern_speed); break;
         case R_OVERLAY: snprintf(out, size, "%s", OVERLAYS[edit.overlay]); break;
+        case R_BREATHE: if (edit.breathe == 0) snprintf(out, size, "Off"); else snprintf(out, size, "%d", edit.breathe); break;
         default: out[0] = '\0'; break;
     }
 }
@@ -292,6 +296,14 @@ static bool row_step (row_t row, int way) {
         case R_OVERLAY:
             edit.overlay = (theme_overlay_t) wrap(edit.overlay + way, THEME_OVERLAY_COUNT);
             return true;
+        case R_BREATHE: {
+            int v = edit.breathe + way;
+            if (v < 0 || v > THEME_BREATHE_MAX) {
+                return false;
+            }
+            edit.breathe = v;
+            return true;
+        }
         case R_MOTION_SPEED: {
             int v = edit.pattern_speed + way;
             if (v < 1 || v > THEME_SPEED_MAX) {

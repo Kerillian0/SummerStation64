@@ -84,6 +84,9 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             }
         } else if (!strcasecmp(key, "time_of_day")) {
             t->time_of_day = (atoi(v) != 0);
+        } else if (!strcasecmp(key, "breathe")) {
+            int b = atoi(v);
+            t->breathe = (b < 0) ? 0 : ((b > THEME_BREATHE_MAX) ? THEME_BREATHE_MAX : b);
         } else if (!strcasecmp(key, "drift")) {
             int d = atoi(v);
             t->drift = (d < 0) ? 0 : ((d > THEME_DRIFT_MAX) ? THEME_DRIFT_MAX : d);
@@ -265,6 +268,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     }
     if (t->overlay != THEME_OVERLAY_NONE) {
         fprintf(f, "overlay = %s\n", theme_overlay_name(t->overlay));
+    }
+    if (t->breathe > 0 && (t->bg_type == THEME_BG_SOLID || t->bg_type == THEME_BG_GRADIENT)) {
+        fprintf(f, "breathe = %d\n", t->breathe);
     }
 
     fprintf(f, "\n[pattern]\nstyle = %s\n", pattern_name(t->pattern));

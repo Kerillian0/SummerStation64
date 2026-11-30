@@ -143,6 +143,22 @@ check(/wrong length/.test(tm.decodeTheme(body.slice(0, -1)).error || ''), 'a mis
 check(/wrong length/.test(tm.decodeTheme('').error || ''), 'an empty code');
 check(/allowed/.test(tm.decodeTheme(body.slice(0, -1) + 'U').error || ''), 'a letter Crockford base32 leaves out (U)');
 
+console.log('Color breathing makes a v4 code (byte 53), beside an overlay and a moving pattern');
+for (const k of [1, 4, 10]) {
+  for (const bg of ['gradient', 'solid']) {
+    reset({bgType: bg, breathe: k, overlay: 'stars', pattern: 'dots', pSize: 16, pOpacity: 12, pMotion: 'up', pSpeed: 5, dir: 'radial', useC3: true, c3: '#123456'});
+    const code = tm.encodeTheme(), r = tm.decodeTheme(code);
+    check(!r.error && r.version === 4, bg + ' breathing ' + k + ': a v4 code (got ' + (r.error || 'v' + r.version) + ')');
+    check(code.replace(/^SS64-/, '').replace(/-/g, '').length === 103, 'a v4 code is 103 characters');
+    check(r.theme && r.theme.breathe === k, 'breathing ' + k + ' comes back (' + (r.theme && r.theme.breathe) + ')');
+    check(r.theme.overlay === 'stars' && r.theme.pMotion === 'up' && r.theme.pSpeed === 5 && r.theme.bgType === bg, 'the overlay, motion and background stay');
+  }
+}
+reset({bgType: 'sky', breathe: 6, c3: '#6C86C8', useC3: true});
+check(tm.decodeTheme(tm.encodeTheme()).version === 3, 'a sky doesn\'t breathe: still a v3 code');
+reset({breathe: 0});
+check(tm.decodeTheme(tm.encodeTheme()).theme.breathe === 0, 'no breathing comes back as 0');
+
 console.log('Every single-character typo in a code is caught');
 // The last character also carries a few unused filler bits; a slip there
 // that leaves the theme the same is harmless, so only a code that loads as a

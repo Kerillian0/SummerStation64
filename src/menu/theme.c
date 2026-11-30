@@ -54,6 +54,7 @@ static void theme_set_defaults (theme_t *t) {
     t->use_color3 = false;
     t->dither = true;
     t->drift = THEME_DRIFT_USUAL;
+    t->breathe = 0;
     t->time_of_day = false;
     t->overlay = THEME_OVERLAY_NONE;
     t->pattern = THEME_PATTERN_NONE;
@@ -559,6 +560,14 @@ static int tile_pick (const theme_t *t, int p) {
    every 16-32 px) and scaled from the tile's coordinates by a power of two. */
 static surface_t gradient_coarse;
 static int coarse_log = 0;          /* the gradient's texels are the tile's divided by 2^coarse_log */
+static float coarse_per_px = 1.0f;  /* its texels per screen pixel */
+
+/* Color breathing (theme.ini `breathe`): the colors drawn come from this copy
+   of the theme, its background colors turned round the color wheel a little,
+   back and forth over a minute. The theme itself keeps its own colors (Edit
+   Theme and the rest read those). */
+static theme_t breathed;
+static const theme_t *paint = &theme;   /* the theme the background is drawn from: `theme`, or `breathed` */
 
 static bool has_pattern (const theme_t *t) {
     return t->pattern != THEME_PATTERN_NONE && t->pattern_opacity > 0;
@@ -662,6 +671,18 @@ static bool tile_prepare (const theme_t *t) {
     return true;
 }
 
+static void coarse_fill (const theme_t *t) {
+    int w = display_get_width();
+    int h = display_get_height();
+    for (int y = 0; y < gradient_coarse.height; y++) {
+        uint16_t *out = (uint16_t *) ((uint8_t *) gradient_coarse.buffer + y * gradient_coarse.stride);
+        for (int x = 0; x < gradient_coarse.width; x++) {
+            rgbf_t c = gradient_color(t, (int) ((x + 0.5f) / coarse_per_px), (int) ((y + 0.5f) / coarse_per_px), w, h);
+            out[x] = (uint16_t) (((to_byte(c.r) >> 3) << 11) | ((to_byte(c.g) >> 3) << 6) | ((to_byte(c.b) >> 3) << 1) | 1);
+        }
+    }
+}
+
 static void coarse_prepare (const theme_t *t) {
     int w = display_get_width();
     int h = display_get_height();
@@ -681,13 +702,8 @@ static void coarse_prepare (const theme_t *t) {
         if (!gradient_coarse.buffer) {
             return;
         }
-        for (int y = 0; y < gh; y++) {
-            uint16_t *out = (uint16_t *) ((uint8_t *) gradient_coarse.buffer + y * gradient_coarse.stride);
-            for (int x = 0; x < gw; x++) {
-                rgbf_t c = gradient_color(t, (int) ((x + 0.5f) / per_px), (int) ((y + 0.5f) / per_px), w, h);
-                out[x] = (uint16_t) (((to_byte(c.r) >> 3) << 11) | ((to_byte(c.g) >> 3) << 6) | ((to_byte(c.b) >> 3) << 1) | 1);
-            }
-        }
+        coarse_per_px = per_px;
+        coarse_fill(t);
         return;
     }
 }
@@ -745,7 +761,7 @@ static void live_forget (void) {
 static int over_alpha = 255;
 
 static void live_vertex (float *v, int x, int y, int w, int h, float bright) {
-    rgbf_t c = (theme.bg_type == THEME_BG_GRADIENT) ? gradient_color(&theme, x, y, w, h) : to_f(theme.color1);
+    rgbf_t c = (paint->bg_type == THEME_BG_GRADIENT) ? gradient_color(paint, x, y, w, h) : to_f(paint->color1);
     float k = bright / (255.0f * 255.0f);   /* the chip wants colors 0-1; the theme's are 0-255 */
     v[0] = x;
     v[1] = y;
@@ -851,10 +867,56 @@ static void pattern_shift (float *sx, float *sy) {
     *sy = y;
 }
 
+/* A color turned round the color wheel by the angle with this cosine and
+   sine, its brightness kept (in YIQ: the I and Q parts turned). */
+static color_t hue_turn (color_t c, float cs, float sn) {
+    float r = c.r, g = c.g, b = c.b;
+    float y = 0.299f * r + 0.587f * g + 0.114f * b;
+    float i = 0.596f * r - 0.274f * g - 0.322f * b;
+    float q = 0.211f * r - 0.523f * g + 0.312f * b;
+    float i2 = i * cs - q * sn, q2 = i * sn + q * cs;
+    float out[3] = { y + 0.956f * i2 + 0.621f * q2, y - 0.272f * i2 - 0.647f * q2, y - 1.106f * i2 + 1.703f * q2 };
+    for (int k = 0; k < 3; k++) {
+        out[k] = (out[k] < 0.0f) ? 0.0f : ((out[k] > 255.0f) ? 255.0f : out[k]);
+    }
+    return RGBA32((uint8_t) out[0], (uint8_t) out[1], (uint8_t) out[2], c.a);
+}
+
+#define BREATHE_CYCLE_MS    (60000)     /* there and back */
+#define BREATHE_REFILL_MS   (250)       /* a stored gradient (round, 3-color diagonal, or under a pattern) is made again this often */
+
+/* Before drawing: the colors for now, if the theme breathes. The sky and the
+   ocean don't (their pictures take too long to make again). */
+static void breathe_update (void) {
+    paint = &theme;
+    if (theme.breathe <= 0 || (theme.bg_type != THEME_BG_SOLID && theme.bg_type != THEME_BG_GRADIENT)) {
+        return;
+    }
+    uint32_t now = get_ticks_ms();
+    float angle = sinf((now % BREATHE_CYCLE_MS) * (6.2831853f / BREATHE_CYCLE_MS)) * theme.breathe * (6.0f * 3.1415927f / 180.0f);
+    float cs = cosf(angle), sn = sinf(angle);
+    breathed = theme;
+    breathed.color1 = hue_turn(theme.color1, cs, sn);
+    breathed.color2 = hue_turn(theme.color2, cs, sn);
+    breathed.color3 = hue_turn(theme.color3, cs, sn);
+    paint = &breathed;
+    static uint32_t filled_at = 0;
+    if ((gradient_coarse.buffer || gradient_small.buffer) && now - filled_at >= BREATHE_REFILL_MS) {
+        filled_at = now;
+        rspq_wait();    /* nothing may still be drawing from it */
+        if (gradient_coarse.buffer) {
+            coarse_fill(&breathed);
+        } else {
+            small_fill(&breathed);
+        }
+    }
+}
+
 /* Draws the part x0..x1, y0..y1 of the background, `bright` 0-255. */
 static void live_draw (int x0, int y0, int x1, int y1, int bright) {
     int w = display_get_width();
     int h = display_get_height();
+    breathe_update();
     bool tiled = (pattern_tile.buffer != NULL);
     bool gradient = (theme.bg_type == THEME_BG_GRADIENT);
 
@@ -930,7 +992,7 @@ static void live_draw (int x0, int y0, int x1, int y1, int bright) {
     }
 
     if (!gradient && !tiled) {
-        color_t plain = RGBA32(theme.color1.r * bright / 255, theme.color1.g * bright / 255, theme.color1.b * bright / 255, over_alpha);
+        color_t plain = RGBA32(paint->color1.r * bright / 255, paint->color1.g * bright / 255, paint->color1.b * bright / 255, over_alpha);
         if (over_alpha < 255) {
             rdpq_set_mode_standard();
             rdpq_set_prim_color(plain);

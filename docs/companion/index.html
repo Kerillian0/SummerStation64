@@ -261,6 +261,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <div class="row" id="c3toggle"><span class="l">Middle color</span><label class="check"><input type="checkbox" id="useC3"> Add a third stop</label></div>
         <div class="row" id="c3row"><label class="l" for="c3-hex" id="c3-label">Middle</label><div class="color" data-key="c3"></div></div>
       </div>
+      <div class="row" id="breatheRow"><label class="l" for="breathe">Color breathing</label><div class="range"><input type="range" id="breathe" min="0" max="10" step="1"><output id="breatheOut"></output></div></div>
+      <p class="hint" id="breatheHint">The background's colors swing slowly round the color wheel and back, over a minute: 1 is a hint, 10 a wide sweep. Solid colors and gradients only.</p>
       <div id="skyOnly">
         <div class="row"><label class="l" for="skyDrift">Cloud drift</label><div class="range"><input type="range" id="skyDrift" min="0" max="10" step="1"><output id="skyDriftOut"></output></div></div>
         <div class="row"><span class="l">Follow the clock</span><label class="check"><input type="checkbox" id="skyClock"> Dawn, a blue day sky and dusk; these colors at night</label></div>
@@ -1208,6 +1210,9 @@ rounded_corners = 1</code></pre>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
+          <tr><td><code>breathe</code></td><td><code>0</code> to <code>10</code></td><td>Solid and gradient only: the background's colors swing
+            slowly round the color wheel and back over a minute, keeping their brightness. <code>1</code> is a hint, <code>10</code> turns them
+            60 degrees either way; <code>0</code> (or leaving it out) keeps them still. Edit Theme has it as Color breathing.</td></tr>
           <tr><td><code>drift</code></td><td><code>0</code> to <code>10</code></td><td>Sky only: how fast the clouds drift. <code>3</code> (the usual) crosses one screen width in two minutes, <code>10</code> in 36 seconds; <code>0</code> keeps them still. Edit Theme on the console has it as Cloud drift.</td></tr>
           <tr><td><code>direction</code></td><td><code>vertical</code>, <code>horizontal</code>, <code>diagonal</code>, <code>radial</code></td>
             <td>Which way the gradient runs. <b>radial</b> starts with <code>color1</code> in the middle of the screen.</td></tr>
@@ -1542,7 +1547,7 @@ rounded_corners = 1</code></pre>
   ];
 
   var DEFAULTS = {name:'Midnight Gradient',author:'',bgType:'gradient',dir:'vertical',c1:'#1B2A4A',c2:'#0B0E14',useC3:false,c3:'#3A2F6B',
-    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
+    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
     screen:'games'};
   FRAME_KEYS.forEach(function(k){ DEFAULTS[k] = FRAME_STOCK[k]; });
   FEATURES.forEach(function(f){ DEFAULTS['f_' + f.key] = -1; });   // -1 not set, 0 off, 1 on
@@ -1655,6 +1660,7 @@ rounded_corners = 1</code></pre>
   $('dither').addEventListener('change', function(e){ S.dither = e.target.checked; changed(); });
   $('skyDrift').addEventListener('input', function(e){ S.drift = +e.target.value; syncInputs(); changed(); });
   $('skyClock').addEventListener('change', function(e){ S.timeOfDay = e.target.checked; changed(); });
+  $('breathe').addEventListener('input', function(e){ S.breathe = +e.target.value; syncInputs(); changed(); });
   $('overlay').addEventListener('change', function(e){ S.overlay = e.target.value; changed(); });
   $('crt').addEventListener('change', function(e){ S.crt = e.target.checked; changed(true); render(); });
   $('name').addEventListener('input', function(e){ S.name = e.target.value; changed(true); });
@@ -1684,6 +1690,8 @@ rounded_corners = 1</code></pre>
     }
     $('gradOnly').hidden = !grad;
     $('skyOnly').hidden = !sky; $('skyDrift').value = S.drift; $('skyDriftOut').textContent = driftName(S.drift); $('skyClock').checked = !!S.timeOfDay; $('overlay').value = S.overlay || 'none';
+    var breathes = S.bgType === 'gradient' || S.bgType === 'solid';
+    $('breatheRow').hidden = $('breatheHint').hidden = !breathes; $('breathe').value = S.breathe | 0; $('breatheOut').textContent = (S.breathe | 0) ? S.breathe : 'Off';
     $('patternSection').hidden = sky;
     $('colorStops').hidden = img;
     $('imageOnly').hidden = !img;
@@ -1703,6 +1711,17 @@ rounded_corners = 1</code></pre>
   }
 
   // Rendering
+  // Color breathing, as the menu does it (theme.c, hue_turn()): the hue turned in YIQ, back and forth over a minute.
+  function breathing(){ return (S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid'); }
+  function breathed(hex){
+    if (!breathing()) return hex;
+    var angle = Math.sin((Date.now() % 60000) * 6.2831853 / 60000) * S.breathe * 6 * Math.PI / 180, cs = Math.cos(angle), sn = Math.sin(angle);
+    var n = parseInt(hex.slice(1), 16), r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+    var y = 0.299 * r + 0.587 * g + 0.114 * b, i = 0.596 * r - 0.274 * g - 0.322 * b, q = 0.211 * r - 0.523 * g + 0.312 * b;
+    var i2 = i * cs - q * sn, q2 = i * sn + q * cs;
+    var out = [y + 0.956 * i2 + 0.621 * q2, y - 0.272 * i2 - 0.647 * q2, y - 1.106 * i2 + 1.703 * q2].map(function(v){ return Math.max(0, Math.min(255, Math.round(v))); });
+    return '#' + ((out[0] << 16) | (out[1] << 8) | out[2]).toString(16).padStart(6, '0');
+  }
   function drawBackground(c, w, h){
     if (S.bgType === 'image' && bgImg) {
       var sc = Math.max(w / bgImg.width, h / bgImg.height);
@@ -1720,10 +1739,10 @@ rounded_corners = 1</code></pre>
       else if (S.dir === 'diagonal') g = c.createLinearGradient(0, 0, w, h);
       else if (S.dir === 'radial') g = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, Math.hypot(w, h) / 2);
       else g = c.createLinearGradient(0, 0, 0, h);
-      g.addColorStop(0, S.c1); if (S.useC3) g.addColorStop(0.5, S.c3); g.addColorStop(1, S.c2);
+      g.addColorStop(0, breathed(S.c1)); if (S.useC3) g.addColorStop(0.5, breathed(S.c3)); g.addColorStop(1, breathed(S.c2));
       c.fillStyle = g; c.fillRect(0, 0, w, h);
     } else {
-      c.fillStyle = S.bgType === 'image' ? '#202329' : S.c1; c.fillRect(0, 0, w, h);
+      c.fillStyle = S.bgType === 'image' ? '#202329' : breathed(S.c1); c.fillRect(0, 0, w, h);
     }
     drawPattern(c, w, h);
     drawOverlay(c, w, h);
@@ -2266,7 +2285,7 @@ rounded_corners = 1</code></pre>
     drawUi(ctx);
     if (S.crt) applyCrt();
     // A moving pattern keeps the preview going, about 20 times a second.
-    var animated = function(){ return moving() || overlayKind() !== 'none'; };
+    var animated = function(){ return moving() || overlayKind() !== 'none' || breathing(); };
     if (animated() && !motionTimer) {
       motionTimer = setTimeout(function(){
         motionTimer = 0;
@@ -2316,6 +2335,7 @@ rounded_corners = 1</code></pre>
       if (S.timeOfDay) L.push('time_of_day = 1');
     }
     if (S.overlay && S.overlay !== 'none') L.push('overlay = ' + S.overlay);
+    if (breathing()) L.push('breathe = ' + S.breathe);
     L.push('dither = ' + (S.dither ? 1 : 0), '', '[pattern]', 'style = ' + (S.bgType === 'sky' ? 'none' : S.pattern));
     if (S.pattern !== 'none' && S.bgType !== 'sky') L.push('color = ' + hx(S.pColor), 'size = ' + S.pSize, 'opacity = ' + S.pOpacity);
     if (S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion !== 'none') L.push('motion = ' + S.pMotion, 'speed = ' + S.pSpeed);
@@ -2442,9 +2462,15 @@ rounded_corners = 1</code></pre>
    *      its speed (1 to 10, 3 the usual)
    * [53..54] CRC-16/CCITT-FALSE of bytes 0..52, big-endian
    *
+   * v4: 64 bytes (103 characters). Bytes 1..52 are the same as v3.
+   * [0] version = 4
+   * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
+   * [54..61] reserved, 0 (room for the background effects to come)
+   * [62..63] CRC-16/CCITT-FALSE of bytes 0..61, big-endian
+   *
    * The shortest version that can hold the theme is written: v1 with stock
    * frame colors and no features set, v2 unless a feature from bit 8 up is set.
-   * All three versions load.
+   * All four versions load.
    */
   var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   var BG_TYPES = ['solid', 'gradient', 'image', 'ocean'];
@@ -2478,10 +2504,11 @@ rounded_corners = 1</code></pre>
   function needsV3(){
     return S.bgType === 'sky' || moving() || (S.overlay && S.overlay !== 'none') || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
-  var CODE_BYTES = {1: 32, 2: 52, 3: 55};
+  var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
+  function needsV4(){ return (S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid'); }    // color breathing (the same as breathing())
   function encodeTheme(){
-    var version = needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];
-    var v2 = version >= 2, valuesAt = version === 3 ? 49 : 48;
+    var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];
+    var v2 = version >= 2, valuesAt = version >= 3 ? 49 : 48;
     var b = new Array(len).fill(0);
     b[0] = version;
     COLOR_KEYS.forEach(function(k, i){ putColor(b, 1 + i * 3, S[k]); });
@@ -2489,8 +2516,9 @@ rounded_corners = 1</code></pre>
     b[25] = (sky ? 1 : Math.max(0, BG_TYPES.indexOf(S.bgType))) | (Math.max(0, DIRS.indexOf(S.dir)) << 2) | ((S.useC3 || sky) ? 16 : 0) | (S.dither ? 32 : 0);
     if (sky) b[51] = 1 | (Math.max(0, Math.min(10, S.drift | 0)) << 1) | (S.timeOfDay ? 32 : 0);
     var ov = Math.max(0, OVERLAYS.indexOf(S.overlay || 'none'));
-    if (version === 3 && ov) { b[51] |= (ov & 3) << 6; b[25] |= ((ov >> 2) & 3) << 6; }
-    if (version === 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
+    if (version >= 3 && ov) { b[51] |= (ov & 3) << 6; b[25] |= ((ov >> 2) & 3) << 6; }
+    if (version >= 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
+    if (version >= 4) b[53] = Math.max(0, Math.min(10, S.breathe | 0));
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
     b[28] = Math.min(100, Math.max(0, S.pOpacity));
@@ -2515,7 +2543,7 @@ rounded_corners = 1</code></pre>
     var clean = String(input).toUpperCase().replace(/[^0-9A-Z]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
     // A code proper starts with the version byte, so it can never begin with "S".
     if (clean.slice(0, 4) === 'SS64') clean = clean.slice(4);
-    var len = clean.length === 52 ? 32 : clean.length === 84 ? 52 : clean.length === 88 ? 55 : 0;
+    var len = clean.length === 52 ? 32 : clean.length === 84 ? 52 : clean.length === 88 ? 55 : clean.length === 103 ? 64 : 0;
     if (!len) return {error: 'That code is the wrong length. Check that the whole code was copied.'};
     var bytes = [], buf = 0, bits = 0;
     for (var i = 0; i < clean.length; i++) {
@@ -2526,21 +2554,22 @@ rounded_corners = 1</code></pre>
     }
     if (bytes.length < len) return {error: 'That code is incomplete.'};
     if (crc16(bytes, len - 2) !== ((bytes[len - 2] << 8) | bytes[len - 1])) return {error: 'That code has a typo somewhere. Compare it with the original.'};
-    if (bytes[0] > 3) return {error: 'That code was made with a newer Theme Maker. Update and try again.'};
+    if (bytes[0] > 4) return {error: 'That code was made with a newer Theme Maker. Update and try again.'};
     if (CODE_BYTES[bytes[0]] !== len) return {error: 'That code isn’t a theme code this Theme Maker understands.'};
-    var version = bytes[0], valuesAt = version === 3 ? 49 : 48, featureBits = version === 3 ? 16 : version === 2 ? 8 : 0;
+    var version = bytes[0], valuesAt = version >= 3 ? 49 : 48, featureBits = version >= 3 ? 16 : version === 2 ? 8 : 0;
     var t = {};
     COLOR_KEYS.forEach(function(k, i){ t[k] = getColor(bytes, 1 + i * 3); });
     t.bgType = BG_TYPES[bytes[25] & 3] || 'gradient';
     t.drift = 3;
     t.timeOfDay = false;
-    if (version === 3 && (bytes[51] & 1)) { t.bgType = 'sky'; t.drift = Math.min(10, (bytes[51] >> 1) & 15); t.timeOfDay = !!(bytes[51] & 32); }
+    if (version >= 3 && (bytes[51] & 1)) { t.bgType = 'sky'; t.drift = Math.min(10, (bytes[51] >> 1) & 15); t.timeOfDay = !!(bytes[51] & 32); }
     t.overlay = 'none';
-    if (version === 3) t.overlay = OVERLAYS[((bytes[51] >> 6) & 3) | (((bytes[25] >> 6) & 3) << 2)] || 'none';
+    if (version >= 3) t.overlay = OVERLAYS[((bytes[51] >> 6) & 3) | (((bytes[25] >> 6) & 3) << 2)] || 'none';
     t.pMotion = 'none'; t.pSpeed = 3;
-    if (version === 3 && (bytes[52] & 15) && (bytes[52] & 15) < MOTIONS.length) {
+    if (version >= 3 && (bytes[52] & 15) && (bytes[52] & 15) < MOTIONS.length) {
       t.pMotion = MOTIONS[bytes[52] & 15]; t.pSpeed = Math.max(1, Math.min(10, bytes[52] >> 4)) || 3;
     }
+    t.breathe = version >= 4 ? Math.min(10, bytes[53] & 15) : 0;
     t.dir = DIRS[(bytes[25] >> 2) & 3];
     t.useC3 = !!(bytes[25] & 16);
     t.dither = !!(bytes[25] & 32);
@@ -2558,7 +2587,9 @@ rounded_corners = 1</code></pre>
   }
   function updateShareCode(){
     $('shareCode').textContent = encodeTheme();
-    $('codeKind').textContent = needsV3()
+    $('codeKind').textContent = needsV4()
+      ? 'Longest code: it also carries the color breathing.'
+      : needsV3()
       ? 'Longest code: it also carries the game name and look choices.'
       : needsV2()
         ? 'Long code: it also carries the frame, tab and feature choices.'

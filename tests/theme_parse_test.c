@@ -354,6 +354,28 @@ static void test_write_read_back (void) {
     theme_parse_file(&b, "/tmp/theme_write_test.ini");
     CHECK(!b.time_of_day);      /* only a sky has it */
     a.time_of_day = false;
+    /* Color breathing: every amount on a gradient and a solid color, none on a sky; out of range held in. */
+    for (int k = 0; k <= THEME_BREATHE_MAX; k++) {
+        for (int solid = 0; solid <= 1; solid++) {
+            a.bg_type = solid ? THEME_BG_SOLID : THEME_BG_GRADIENT;
+            a.breathe = k;
+            theme_write_file(&a, "/tmp/theme_write_test.ini");
+            start(&b);
+            b.breathe = (k == 3) ? 0 : 3;
+            theme_parse_file(&b, "/tmp/theme_write_test.ini");
+            CHECK(b.breathe == k || (k == 0 && b.breathe == 3));    /* 0 writes nothing: the value before stays */
+        }
+    }
+    a.bg_type = THEME_BG_SKY;
+    a.breathe = 5;
+    theme_write_file(&a, "/tmp/theme_write_test.ini");
+    start(&b);
+    theme_parse_file(&b, "/tmp/theme_write_test.ini");
+    CHECK(b.breathe == 0);      /* the sky doesn't breathe: not written */
+    a.breathe = 0;
+    start(&b);
+    CHECK(theme_parse_file(&b, write_file("[background]\nbreathe = 99\n")) && b.breathe == THEME_BREATHE_MAX);
+    CHECK(theme_parse_file(&b, write_file("[background]\nbreathe = -2\n")) && b.breathe == 0);
     /* A moving pattern: every direction and speed, and none written when still. */
     a.bg_type = THEME_BG_GRADIENT;
     a.pattern = THEME_PATTERN_DOTS;
