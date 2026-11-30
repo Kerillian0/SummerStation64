@@ -56,6 +56,7 @@
 #include "../wallpaper.h"
 #include "../overlay.h"
 #include "../collection_theme.h"
+#include "../avatar_crop.h"
 #include "../accent_follow.h"
 #include "../cover_list.h"
 #include "../carousel.h"
@@ -1419,6 +1420,13 @@ static void use_as_wallpaper (menu_t *menu, void *arg) {
     }
 }
 
+// Z > "Make profile picture": a square from this cover, framed by the player (avatar_crop.h).
+static void make_avatar (menu_t *menu, void *arg) {
+    if (!avatar_crop_open(menu, cover_list_current(menu)->selected)) {
+        note_show("This game has no cover to use yet.");
+    }
+}
+
 // Every row the Options menu can have. entry_menu_fill() copies the ones
 // that suit the tab into entry_context_menu each time it is opened: on the
 // cover tabs the first five (a game's own), on the Folders tab the rest.
@@ -1430,6 +1438,7 @@ static void use_as_wallpaper (menu_t *menu, void *arg) {
         { .text = "Status", .action = status_row }, \
         { .text = "Cover", .action = region_cover_row }, \
         { .text = "Use as wallpaper", .action = use_as_wallpaper }, \
+        { .text = "Make profile picture", .action = make_avatar }, \
         { .text = "Hide this game", .action = hide_game }, \
         { .text = "Mark as homebrew", .action = toggle_homebrew }, \
         { .text = "Mark as ROM hack", .action = toggle_hack }, \
@@ -1461,7 +1470,7 @@ static void entry_menu_fill (menu_t *menu) {
         __typeof__(entry_menu_rows.list[0]) row = entry_menu_rows.list[i];
         bool cover_row = (row.action == random_game || row.action == toggle_favorite || row.action == show_game_info
                           || row.action == add_to_collection || row.action == status_row || row.action == region_cover_row || row.action == hide_game || row.action == toggle_homebrew || row.action == toggle_hack
-                          || row.action == ask_assistant || row.action == use_as_wallpaper);
+                          || row.action == ask_assistant || row.action == use_as_wallpaper || row.action == make_avatar);
         if (row.action == status_row && !features_enabled(FEATURE_GAME_STATUS)) {
             continue;   // Game Status switched off
         }
@@ -1764,6 +1773,13 @@ static void browser_step_tab (menu_t *menu, int direction) {
 }
 
 static void process (menu_t *menu) {
+    if (avatar_crop_process(menu)) {
+        return;     // framing a profile picture on a cover (avatar_crop.h)
+    }
+    const char *crop_note = avatar_crop_take_note();
+    if (crop_note) {
+        note_show(crop_note);   // "Saved as ...", once the frame has closed
+    }
     if (versions_screen_process(menu)) {
         return;     // the column of a game's versions
     }
@@ -2937,6 +2953,7 @@ static void draw (menu_t *menu, surface_t *d) {
     ui_components_context_menu_draw(&settings_context_menu);
 
     note_draw(); // "Added..." after a folder is added to Games
+    avatar_crop_draw();     // framing a profile picture on a cover
     letter_wheel_draw();    // Z held: the letter dial over the covers, or a name being spelled (a collection, a file's new name)
     ui_components_context_menu_draw(&card_menu);
     collection_edit_draw(); // the list of the player's collections, or "Delete this collection?"

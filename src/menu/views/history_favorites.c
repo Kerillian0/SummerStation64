@@ -1,4 +1,5 @@
 #include "../wallpaper.h"
+#include "../avatar_crop.h"
 #include "../overlay.h"
 #include "../accent_follow.h"
 #include "../cover_list.h"
@@ -54,6 +55,11 @@ static void row_random (menu_t *menu, void *arg) {
 static void row_wallpaper (menu_t *menu, void *arg) {
     sound_play_effect(wallpaper_use_cover(menu, cover_list_current(menu)->selected) ? SFX_SETTING : SFX_ERROR);   /* the wallpaper changes behind */
 }
+static void row_make_avatar (menu_t *menu, void *arg) {
+    if (!avatar_crop_open(menu, cover_list_current(menu)->selected)) {
+        sound_play_effect(SFX_ERROR);   /* no cover loaded */
+    }
+}
 static void row_ask_hide (menu_t *menu, void *arg) {
     confirm_hide = true;
 }
@@ -73,6 +79,7 @@ static char row_ask_text[40];
     { .text = "Add to collection...", .action = row_add_to_collection }, \
     { .text = "Status" },   /* opens game_status_menu() */ \
     { .text = "Use as wallpaper", .action = row_wallpaper }, \
+    { .text = "Make profile picture", .action = row_make_avatar }, \
     { .text = "Hide this game", .action = row_ask_hide }, \
     { .text = "Ask...", .action = row_ask }, \
     COMPONENT_CONTEXT_MENU_LIST_END,
@@ -202,6 +209,10 @@ static void open_selected (menu_t *menu) {
 }
 
 static void process(menu_t *menu) {
+    if (avatar_crop_process(menu)) {
+        return; // framing a profile picture on a cover (avatar_crop.h)
+    }
+    avatar_crop_take_note();    /* the picture changing on the tab bar says it */
     if (start_menu_process(menu)) {
         return; // the START menu is open
     }
@@ -400,6 +411,7 @@ static void draw(menu_t *menu, surface_t *display) {
                 display_name_file(path_last_get(item_list[selected_item].primary_path)), STL_RED, STL_GREEN
             );
         }
+        avatar_crop_draw();     // framing a profile picture on a cover
         animations_draw_late(menu->mode);  // Showy: a pop-up just closed shrinks away
         attract_draw_dim();     // attract mode: the tab bar, panel and hints dimmed
         assistant_draw(menu);   // the assistant's fairy and bubble, when it is talking
