@@ -131,6 +131,15 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             else if (!strcasecmp(v, "dots")) t->pattern = THEME_PATTERN_DOTS;
             else if (!strcasecmp(v, "grid")) t->pattern = THEME_PATTERN_GRID;
             else if (!strcasecmp(v, "scanlines")) t->pattern = THEME_PATTERN_SCANLINES;
+            else if (!strcasecmp(v, "hexagons")) t->pattern = THEME_PATTERN_HEXAGONS;
+            else if (!strcasecmp(v, "triangles")) t->pattern = THEME_PATTERN_TRIANGLES;
+            else if (!strcasecmp(v, "waves")) t->pattern = THEME_PATTERN_WAVES;
+            else if (!strcasecmp(v, "chevrons")) t->pattern = THEME_PATTERN_CHEVRONS;
+            else if (!strcasecmp(v, "bricks")) t->pattern = THEME_PATTERN_BRICKS;
+            else if (!strcasecmp(v, "zigzag")) t->pattern = THEME_PATTERN_ZIGZAG;
+            else if (!strcasecmp(v, "plus")) t->pattern = THEME_PATTERN_PLUS;
+            else if (!strcasecmp(v, "stars")) t->pattern = THEME_PATTERN_STARS;
+            else if (!strcasecmp(v, "circuit")) t->pattern = THEME_PATTERN_CIRCUIT;
         } else if (!strcasecmp(key, "color")) {
             parse_hex_color(v, &t->pattern_color);
         } else if (!strcasecmp(key, "size")) {
@@ -235,6 +244,15 @@ static const char *pattern_name (theme_pattern_t pattern) {
         case THEME_PATTERN_DOTS: return "dots";
         case THEME_PATTERN_GRID: return "grid";
         case THEME_PATTERN_SCANLINES: return "scanlines";
+        case THEME_PATTERN_HEXAGONS: return "hexagons";
+        case THEME_PATTERN_TRIANGLES: return "triangles";
+        case THEME_PATTERN_WAVES: return "waves";
+        case THEME_PATTERN_CHEVRONS: return "chevrons";
+        case THEME_PATTERN_BRICKS: return "bricks";
+        case THEME_PATTERN_ZIGZAG: return "zigzag";
+        case THEME_PATTERN_PLUS: return "plus";
+        case THEME_PATTERN_STARS: return "stars";
+        case THEME_PATTERN_CIRCUIT: return "circuit";
         case THEME_PATTERN_NONE:
         default: return "none";
     }

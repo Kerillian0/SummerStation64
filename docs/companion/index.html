@@ -282,6 +282,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <select id="pattern">
           <option value="none">None</option><option value="stripes">Stripes</option><option value="diagonal">Diagonal stripes</option>
           <option value="checker">Checkerboard</option><option value="dots">Dots</option><option value="grid">Grid</option><option value="scanlines">Scanlines</option>
+          <option value="hexagons">Hexagons</option><option value="triangles">Triangles</option><option value="waves">Waves</option><option value="chevrons">Chevrons</option>
+          <option value="bricks">Bricks</option><option value="zigzag">Zigzag</option><option value="plus">Plus signs</option><option value="stars">Stars</option><option value="circuit">Circuit</option>
         </select>
       </div>
       <div id="patternOpts">
@@ -1243,7 +1245,8 @@ rounded_corners = 1</code></pre>
       <div class="tablewrap"><table>
         <thead><tr><th>Key</th><th>Values</th><th>What it does</th></tr></thead>
         <tbody>
-          <tr><td><code>style</code></td><td><code>none</code>, <code>stripes</code>, <code>diagonal</code>, <code>checker</code>, <code>dots</code>, <code>grid</code>, <code>scanlines</code></td>
+          <tr><td><code>style</code></td><td><code>none</code>, <code>stripes</code>, <code>diagonal</code>, <code>checker</code>, <code>dots</code>, <code>grid</code>, <code>scanlines</code>, <code>hexagons</code>,
+            <code>triangles</code>, <code>waves</code>, <code>chevrons</code>, <code>bricks</code>, <code>zigzag</code>, <code>plus</code>, <code>stars</code>, <code>circuit</code></td>
             <td>A repeating pattern over the background.</td></tr>
           <tr><td><code>color</code></td><td>a color</td><td>The pattern's color.</td></tr>
           <tr><td><code>size</code></td><td>2 to 128</td><td>The pattern's size in pixels. See the sizes below: they decide what it costs.</td></tr>
@@ -1260,6 +1263,9 @@ rounded_corners = 1</code></pre>
         <li><b>stripes, diagonal, checker:</b> 2, 4, 8, 16 or 32</li>
         <li><b>dots, grid:</b> 2, 4, 8, 16, 32 or 64</li>
         <li><b>scanlines:</b> 8, 16, 32, 64 or 128</li>
+        <li><b>chevrons, bricks, zigzag, plus, stars:</b> 8, 16, 32 or 64</li>
+        <li><b>hexagons, triangles, waves:</b> 8, 16 or 32</li>
+        <li><b>circuit:</b> 8 or 16</li>
       </ul>
 
       <h3>[features]</h3>
@@ -2082,8 +2088,65 @@ rounded_corners = 1</code></pre>
   // A moving pattern (Motion): shifted by the time passed, 4 px a second per speed step, as on the console.
   var MOTION_DX = {left: -1, right: 1, 'up-left': -1, 'up-right': 1, 'down-left': -1, 'down-right': 1};
   var MOTION_DY = {up: -1, down: 1, 'up-left': -1, 'up-right': -1, 'down-left': 1, 'down-right': 1};
+  var SHAPE_ONCE = ['dots', 'grid', 'chevrons', 'bricks', 'zigzag', 'plus', 'stars'];
   function patternPeriod(s){
-    return S.pattern === 'dots' || S.pattern === 'grid' ? s : S.pattern === 'scanlines' ? Math.max(4, Math.round(s / 2)) : s * 2;
+    return SHAPE_ONCE.indexOf(S.pattern) >= 0 ? s : S.pattern === 'scanlines' ? Math.max(4, Math.round(s / 2)) : S.pattern === 'circuit' ? s * 4 : s * 2;
+  }
+  // The newer patterns, pixel by pixel with the menu's own sums (theme.c, pattern_hit()), made into one repeat and tiled.
+  function patternHit(kind, x, y, s){
+    var t, d, dx, dy;
+    switch (kind) {
+      case 'hexagons':
+        var px = (x % (2 * s)) + 0.5, py = (y % (2 * s)) + 0.5, row = Math.floor(py / s), col = Math.floor(px / s), best = 1e9, next = 1e9;
+        for (var j = row - 1; j <= row + 1; j++) for (var i = col - 1; i <= col + 1; i++) {
+          var cx = i * s + ((j & 1) ? s / 2 : 0), cy = j * s; d = Math.hypot(px - cx, py - cy);
+          if (d < best) { next = best; best = d; } else if (d < next) next = d;
+        }
+        return next - best < 2;
+      case 'triangles':
+        return (y % s) < 2 || (2 * x + y) % (2 * s) < 4 || (((y - 2 * x) % (2 * s)) + 2 * s) % (2 * s) < 4;
+      case 'waves':
+        var u = 6.2831853 * (x + 0.5) / (2 * s), wy = s / 4 * Math.sin(u), slope = s / 4 * 6.2831853 / (2 * s) * Math.cos(u);
+        d = (((y + 0.5 - wy + 4 * s) % s) + s) % s; d = Math.min(d, s - d);
+        return d < 1.2 * Math.sqrt(1 + slope * slope);
+      case 'chevrons':
+        t = Math.abs(((x % s) + 0.5) / s - 0.5) * 2 * (s / 2);
+        return ((y + t) % s) < s / 2;
+      case 'bricks':
+        var half = Math.max(1, Math.floor(s / 2)), shift = (Math.floor(y / half) & 1) ? half : 0;
+        return (y % half) < 2 || ((x + shift) % s) < 2;
+      case 'zigzag':
+        t = Math.abs(((x % s) + 0.5) / s - 0.5) * 2 * (s / 4);
+        var gap = Math.max(2, s / 2);
+        return ((y + 0.5 - t + 4 * s) % gap) < 2;
+      case 'plus':
+        dx = Math.abs((x % s) + 0.5 - s / 2); dy = Math.abs((y % s) + 0.5 - s / 2);
+        var arm = Math.max(2.5, s * 0.22);
+        return (dx <= 1 && dy <= arm) || (dy <= 1 && dx <= arm);
+      case 'stars':
+        dx = Math.abs((x % s) + 0.5 - s / 2); dy = Math.abs((y % s) + 0.5 - s / 2);
+        return Math.sqrt(dx) + Math.sqrt(dy) <= Math.sqrt(Math.max(3, s * 0.45));
+      case 'circuit':
+        var ccx = Math.floor(x / s) % 4, ccy = Math.floor(y / s) % 4, uu = x % s, vv = y % s, mid = Math.floor(s / 2);
+        var kindC = (ccx * 7 + ccy * 13 + ccx * ccy * 5) % 6, across = Math.abs(vv - mid + 0.5) < 1.1, down = Math.abs(uu - mid + 0.5) < 1.1;
+        var pr = Math.max(2.2, s * 0.16), pad = Math.pow(uu + 0.5 - mid, 2) + Math.pow(vv + 0.5 - mid, 2) < pr * pr;
+        return [across, down, (across && uu >= mid) || (down && vv >= mid), (down && vv <= mid) || pad, (across && uu <= mid) || pad, (across && uu <= mid) || (down && vv <= mid)][kindC];
+    }
+    return false;
+  }
+  var tileCache = {key: '', canvas: null};
+  function patternTile(kind, s, color){
+    var key = kind + ',' + s + ',' + color;
+    if (tileCache.key === key) return tileCache.canvas;
+    var p = kind === 'circuit' ? s * 4 : (SHAPE_ONCE.indexOf(kind) >= 0 ? s : s * 2), cv = document.createElement('canvas');
+    cv.width = cv.height = p;
+    var g = cv.getContext('2d'), img = g.createImageData(p, p), rgb = rgbOf(color);
+    for (var y = 0; y < p; y++) for (var x = 0; x < p; x++) if (patternHit(kind, x, y, s)) {
+      var i = (y * p + x) * 4; img.data[i] = rgb[0]; img.data[i + 1] = rgb[1]; img.data[i + 2] = rgb[2]; img.data[i + 3] = 255;
+    }
+    g.putImageData(img, 0, 0);
+    tileCache = {key: key, canvas: cv};
+    return cv;
   }
   function drawPattern(c, w, h){
     if (S.pattern === 'none') return;
@@ -2117,6 +2180,9 @@ rounded_corners = 1</code></pre>
         break;
       case 'diagonal':
         for (x = -h; x < w; x += s * 2) { c.beginPath(); c.moveTo(x, h); c.lineTo(x + h, 0); c.lineTo(x + h + s, 0); c.lineTo(x + s, h); c.closePath(); c.fill(); }
+        break;
+      default:
+        c.fillStyle = c.createPattern(patternTile(S.pattern, s, S.pColor), 'repeat'); c.fillRect(0, 0, w, h);
         break;
     }
     c.restore();
@@ -2559,7 +2625,9 @@ rounded_corners = 1</code></pre>
    * [25] bits 0-1 bg type (0 solid, 1 gradient, 2 image, 3 ocean: color1 water,
    *      color2 foam; added later, older Theme Makers read it as a gradient), bits 2-3 direction
    *      (0 vertical, 1 horizontal, 2 diagonal, 3 radial), bit 4 color3 on, bit 5 dither
-   * [26] pattern (0 none, 1 stripes, 2 diagonal, 3 checker, 4 dots, 5 grid, 6 scanlines)
+   * [26] pattern (0 none, 1 stripes, 2 diagonal, 3 checker, 4 dots, 5 grid, 6 scanlines, then added
+   *      later 7 hexagons, 8 triangles, 9 waves, 10 chevrons, 11 bricks, 12 zigzag, 13 plus,
+   *      14 stars, 15 circuit: the last that fits its 4 bits; older Theme Makers read them as none)
    * [27] pattern size (2-128)   [28] pattern opacity (0-100)
    * [29] reserved, 0
    * [30..31] CRC-16/CCITT-FALSE of bytes 0..29, big-endian
@@ -2609,7 +2677,7 @@ rounded_corners = 1</code></pre>
   var B32 = '0123456789ABCDEFGHJKMNPQRSTVWXYZ';
   var BG_TYPES = ['solid', 'gradient', 'image', 'ocean'];
   var DIRS = ['vertical', 'horizontal', 'diagonal', 'radial'];
-  var PATTERNS = ['none', 'stripes', 'diagonal', 'checker', 'dots', 'grid', 'scanlines'];
+  var PATTERNS = ['none', 'stripes', 'diagonal', 'checker', 'dots', 'grid', 'scanlines', 'hexagons', 'triangles', 'waves', 'chevrons', 'bricks', 'zigzag', 'plus', 'stars', 'circuit'];
   var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season', 'embers', 'rain', 'storm', 'stars', 'bubbles', 'confetti', 'dust'];
   var MOTIONS = ['none', 'left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'];
   function moving(){ return S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion && S.pMotion !== 'none'; }

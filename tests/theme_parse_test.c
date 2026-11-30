@@ -302,7 +302,7 @@ static void test_write_read_back (void) {
         theme_parse_file(&b, "/tmp/theme_write_test.ini");
         CHECK(b.direction == (theme_dir_t) d);
     }
-    for (int p = THEME_PATTERN_NONE; p <= THEME_PATTERN_SCANLINES; p++) {
+    for (int p = THEME_PATTERN_NONE; p <= THEME_PATTERN_CIRCUIT; p++) {
         a.pattern = (theme_pattern_t) p;
         theme_write_file(&a, "/tmp/theme_write_test.ini");
         start(&b);

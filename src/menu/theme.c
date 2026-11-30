@@ -151,6 +151,76 @@ static bool pattern_hit (const theme_t *t, int x, int y) {
             if (gap < 4) gap = 4;
             return (y % gap) < 2;
         }
+        case THEME_PATTERN_HEXAGONS: {
+            /* Centers every s across and s down, every other row moved half
+               across; a pixel is on the line where its two nearest centers
+               are nearly as near (tried out on a PC first). */
+            float px = (x % (2 * s)) + 0.5f, py = (y % (2 * s)) + 0.5f;
+            int row = (int) (py / s), col = (int) (px / s);
+            float best = 1e9f, next = 1e9f;
+            for (int j = row - 1; j <= row + 1; j++) {
+                for (int i = col - 1; i <= col + 1; i++) {
+                    float cx = i * s + ((j & 1) ? s / 2.0f : 0.0f), cy = j * (float) s;
+                    float d = sqrtf((px - cx) * (px - cx) + (py - cy) * (py - cy));
+                    if (d < best) { next = best; best = d; } else if (d < next) { next = d; }
+                }
+            }
+            return next - best < 2.0f;
+        }
+        case THEME_PATTERN_TRIANGLES: {
+            /* Rows s tall, and steep lines (2 across for 1 down) both ways. */
+            int a = (2 * x + y) % (2 * s), b = ((y - 2 * x) % (2 * s) + 2 * s) % (2 * s);
+            return (y % s) < 2 || a < 4 || b < 4;
+        }
+        case THEME_PATTERN_WAVES: {
+            /* A wave every s down, one rise and fall every 2s across, its line about 2 px thick. */
+            float u = 6.2831853f * (x + 0.5f) / (2 * s);
+            float wy = s / 4.0f * sinf(u), slope = s / 4.0f * 6.2831853f / (2 * s) * cosf(u);
+            float d = fmodf(y + 0.5f - wy + 4 * s, (float) s);
+            d = (d < s - d) ? d : s - d;
+            return d < 1.2f * sqrtf(1.0f + slope * slope);
+        }
+        case THEME_PATTERN_CHEVRONS: {
+            float t = fabsf(((x % s) + 0.5f) / s - 0.5f) * 2.0f * (s / 2.0f);
+            return fmodf(y + t, (float) s) < s / 2.0f;
+        }
+        case THEME_PATTERN_BRICKS: {
+            int half = (s / 2 > 0) ? s / 2 : 1;
+            int shift = ((y / half) & 1) ? half : 0;
+            return (y % half) < 2 || ((x + shift) % s) < 2;
+        }
+        case THEME_PATTERN_ZIGZAG: {
+            float t = fabsf(((x % s) + 0.5f) / s - 0.5f) * 2.0f * (s / 4.0f);
+            float gap = (s / 2.0f > 2.0f) ? s / 2.0f : 2.0f;
+            return fmodf(y + 0.5f - t + 4 * s, gap) < 2.0f;
+        }
+        case THEME_PATTERN_PLUS: {
+            float dx = fabsf((x % s) + 0.5f - s / 2.0f), dy = fabsf((y % s) + 0.5f - s / 2.0f);
+            float arm = (s * 0.22f > 2.5f) ? s * 0.22f : 2.5f;
+            return (dx <= 1.0f && dy <= arm) || (dy <= 1.0f && dx <= arm);
+        }
+        case THEME_PATTERN_STARS: {
+            float dx = fabsf((x % s) + 0.5f - s / 2.0f), dy = fabsf((y % s) + 0.5f - s / 2.0f);
+            float r = (s * 0.45f > 3.0f) ? s * 0.45f : 3.0f;
+            return sqrtf(dx) + sqrtf(dy) <= sqrtf(r);
+        }
+        case THEME_PATTERN_CIRCUIT: {
+            /* Cells of s in a 4 x 4 repeat, each with its own trace: straight,
+               a bend, or ending at a pad. */
+            int cx = (x / s) % 4, cy = (y / s) % 4, u = x % s, v = y % s, mid = s / 2;
+            int kind = (cx * 7 + cy * 13 + cx * cy * 5) % 6;
+            bool across = fabsf(v - mid + 0.5f) < 1.1f, down = fabsf(u - mid + 0.5f) < 1.1f;
+            float pr = (s * 0.16f > 2.2f) ? s * 0.16f : 2.2f;
+            bool pad = (u + 0.5f - mid) * (u + 0.5f - mid) + (v + 0.5f - mid) * (v + 0.5f - mid) < pr * pr;
+            switch (kind) {
+                case 0: return across;
+                case 1: return down;
+                case 2: return (across && u >= mid) || (down && v >= mid);
+                case 3: return (down && v <= mid) || pad;
+                case 4: return (across && u <= mid) || pad;
+                default: return (across && u <= mid) || (down && v <= mid);
+            }
+        }
         case THEME_PATTERN_NONE:
         default:
             return false;
@@ -514,6 +584,21 @@ static int pattern_period (const theme_t *t) {
         case THEME_PATTERN_SCANLINES:
             p = (s + 1) / 2;
             if (p < 4) p = 4;
+            break;
+        case THEME_PATTERN_HEXAGONS:
+        case THEME_PATTERN_TRIANGLES:
+        case THEME_PATTERN_WAVES:
+            p = 2 * s;
+            break;
+        case THEME_PATTERN_CHEVRONS:
+        case THEME_PATTERN_BRICKS:
+        case THEME_PATTERN_ZIGZAG:
+        case THEME_PATTERN_PLUS:
+        case THEME_PATTERN_STARS:
+            p = s;
+            break;
+        case THEME_PATTERN_CIRCUIT:
+            p = 4 * s;
             break;
         default:
             return 0;

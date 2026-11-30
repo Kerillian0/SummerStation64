@@ -41,6 +41,15 @@ typedef enum {
     THEME_PATTERN_DOTS,
     THEME_PATTERN_GRID,
     THEME_PATTERN_SCANLINES,
+    THEME_PATTERN_HEXAGONS,     /**< a honeycomb (a little taller than true, so it repeats every 2 x size) */
+    THEME_PATTERN_TRIANGLES,
+    THEME_PATTERN_WAVES,
+    THEME_PATTERN_CHEVRONS,
+    THEME_PATTERN_BRICKS,
+    THEME_PATTERN_ZIGZAG,
+    THEME_PATTERN_PLUS,
+    THEME_PATTERN_STARS,        /**< small four-pointed sparkles */
+    THEME_PATTERN_CIRCUIT,      /**< traces and pads, repeating every 4 x size (the share code holds up to 15 patterns) */
 } theme_pattern_t;
 
 /** Which way a pattern moves (theme.ini [pattern] `motion`). */

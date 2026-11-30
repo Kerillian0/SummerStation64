@@ -171,7 +171,8 @@ static const char *row_label (row_t row) {
 
 static const char *const BACKGROUNDS[] = { "Solid", "Gradient", "Picture", "Ocean", "Sky" };
 static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", "Radial" };
-static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines" };
+static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines",
+    "Hexagons", "Triangles", "Waves", "Chevrons", "Bricks", "Zigzag", "Plus signs", "Stars", "Circuit" };
 static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season", "Rising embers", "Rain", "Storm", "Twinkling stars", "Bubbles", "Confetti", "Dust motes" };
 static const char *const EFFECTS[] = { "None", "Aurora", "Synthwave horizon", "Starfield" };
 static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
@@ -181,12 +182,24 @@ static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "
 static const int SIZES_DOUBLE[] = { 2, 4, 8, 16, 32 };         /* stripes, diagonal, checker repeat every 2 x size */
 static const int SIZES_SINGLE[] = { 2, 4, 8, 16, 32, 64 };     /* dots, grid */
 static const int SIZES_SCAN[] = { 8, 16, 32, 64, 128 };        /* scanlines repeat every size / 2 */
+static const int SIZES_SHAPES[] = { 8, 16, 32, 64 };           /* chevrons, bricks, zigzag, plus signs, stars: every size (smaller is too small to see) */
+static const int SIZES_TWICE[] = { 8, 16, 32 };                /* hexagons, triangles, waves: every 2 x size */
+static const int SIZES_CIRCUIT[] = { 8, 16 };                  /* circuit: every 4 x size */
 
 static int pattern_sizes (const int **sizes) {
     switch (edit.pattern) {
         case THEME_PATTERN_DOTS:
         case THEME_PATTERN_GRID: *sizes = SIZES_SINGLE; return 6;
         case THEME_PATTERN_SCANLINES: *sizes = SIZES_SCAN; return 5;
+        case THEME_PATTERN_CHEVRONS:
+        case THEME_PATTERN_BRICKS:
+        case THEME_PATTERN_ZIGZAG:
+        case THEME_PATTERN_PLUS:
+        case THEME_PATTERN_STARS: *sizes = SIZES_SHAPES; return 4;
+        case THEME_PATTERN_HEXAGONS:
+        case THEME_PATTERN_TRIANGLES:
+        case THEME_PATTERN_WAVES: *sizes = SIZES_TWICE; return 3;
+        case THEME_PATTERN_CIRCUIT: *sizes = SIZES_CIRCUIT; return 2;
         default: *sizes = SIZES_DOUBLE; return 5;
     }
 }
@@ -272,7 +285,7 @@ static bool row_step (row_t row, int way) {
             return true;
         case R_PATTERN: {
             bool was_none = !patterned();
-            edit.pattern = (theme_pattern_t) wrap(edit.pattern + way, 7);
+            edit.pattern = (theme_pattern_t) wrap(edit.pattern + way, (int) (sizeof(PATTERNS) / sizeof(PATTERNS[0])));
             if (was_none && edit.pattern_opacity == 0) {
                 edit.pattern_opacity = 10;      /* so the new pattern shows */
             }

@@ -183,6 +183,13 @@ check(tm.decodeTheme(tm.encodeTheme()).version === 3, 'a sky doesn\'t breathe: s
 reset({breathe: 0});
 check(tm.decodeTheme(tm.encodeTheme()).theme.breathe === 0, 'no breathing comes back as 0');
 
+console.log('The newer patterns fit byte 26, in any code version');
+for (const pat of ['hexagons', 'triangles', 'waves', 'chevrons', 'bricks', 'zigzag', 'plus', 'stars', 'circuit']) {
+  reset({pattern: pat, pSize: 16, pOpacity: 14});
+  const r = tm.decodeTheme(tm.encodeTheme());
+  check(!r.error && r.theme.pattern === pat && r.theme.pSize === 16 && r.theme.pOpacity === 14, pat + ' comes back (' + (r.error || r.theme.pattern) + ')');
+}
+
 console.log('Every single-character typo in a code is caught');
 // The last character also carries a few unused filler bits; a slip there
 // that leaves the theme the same is harmless, so only a code that loads as a
