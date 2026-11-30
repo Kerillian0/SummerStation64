@@ -53,6 +53,7 @@
 #include "../display_name.h"
 #include "../games_ui.h"
 #include "../box_motion.h"
+#include "../wallpaper.h"
 #include "../cover_list.h"
 #include "../carousel.h"
 #include "../tabs.h"
@@ -1402,6 +1403,15 @@ static void cover_picked (menu_t *menu) {
     note_show(cover_pick_note());
 }
 
+// Z > "Use as wallpaper": this cover behind every screen (wallpaper.h).
+static void use_as_wallpaper (menu_t *menu, void *arg) {
+    if (wallpaper_use_cover(menu, cover_list_current(menu)->selected)) {
+        note_show("Wallpaper set. Look > Theme > Wallpaper changes it.");
+    } else {
+        note_show("This game has no cover to use yet.");
+    }
+}
+
 // Every row the Options menu can have. entry_menu_fill() copies the ones
 // that suit the tab into entry_context_menu each time it is opened: on the
 // cover tabs the first five (a game's own), on the Folders tab the rest.
@@ -1412,6 +1422,7 @@ static void cover_picked (menu_t *menu) {
         { .text = "Add to collection...", .action = add_to_collection }, \
         { .text = "Status", .action = status_row }, \
         { .text = "Cover", .action = region_cover_row }, \
+        { .text = "Use as wallpaper", .action = use_as_wallpaper }, \
         { .text = "Hide this game", .action = hide_game }, \
         { .text = "Mark as homebrew", .action = toggle_homebrew }, \
         { .text = "Mark as ROM hack", .action = toggle_hack }, \
@@ -1443,7 +1454,7 @@ static void entry_menu_fill (menu_t *menu) {
         __typeof__(entry_menu_rows.list[0]) row = entry_menu_rows.list[i];
         bool cover_row = (row.action == random_game || row.action == toggle_favorite || row.action == show_game_info
                           || row.action == add_to_collection || row.action == status_row || row.action == region_cover_row || row.action == hide_game || row.action == toggle_homebrew || row.action == toggle_hack
-                          || row.action == ask_assistant);
+                          || row.action == ask_assistant || row.action == use_as_wallpaper);
         if (row.action == status_row && !features_enabled(FEATURE_GAME_STATUS)) {
             continue;   // Game Status switched off
         }
@@ -2752,6 +2763,9 @@ static void draw (menu_t *menu, surface_t *d) {
         theme_background_dim(fade_dark);
     }
 
+    if (!folders_tab && !cards_showing()) {
+        wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
+    }
     ui_components_background_draw();
     if (fade_parts && !theme_background_dimmed()) {
         theme_background_dim(0); // the player's own picture was drawn instead: don't leave the request waiting

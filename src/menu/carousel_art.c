@@ -1266,6 +1266,22 @@ art_tint_state_t carousel_art_tint_state (menu_t *menu, int index, color_t *out)
     return ART_TINT_KNOWN;
 }
 
+art_tint_state_t carousel_art_picture (menu_t *menu, int index, surface_t **image, uint32_t *key) {
+    slot_t *slot = slot_find(menu, index);
+    if (!slot || slot->card_pending || (slot->art && slot->art->loading)) {
+        return ART_TINT_PENDING;
+    }
+    if (!slot->art || !slot->art->image) {
+        return ART_TINT_NONE;
+    }
+    if (index == center_index && side != IMAGE_BOXART_FRONT) {
+        return ART_TINT_PENDING;    /* turned over: the front's picture stays */
+    }
+    *image = slot->art->image;
+    *key = slot->hash ? slot->hash : 1;
+    return ART_TINT_KNOWN;
+}
+
 void carousel_art_brightness (int bright) {
     art_bright = (bright < 0) ? 0 : ((bright > 255) ? 255 : bright);
 }

@@ -12,6 +12,7 @@
 #include "builtin_themes.h"
 #include "card_themes.h"
 #include "menu_options.h"
+#include "wallpaper.h"
 
 static theme_t theme;
 static surface_t background;
@@ -971,6 +972,9 @@ bool theme_background_dimmed (void) {
 }
 
 void theme_background_draw_part (int x0, int y0, int x1, int y1) {
+    if (wallpaper_draw(x0, y0, x1, y1, 255, over_alpha)) {
+        return;     /* a cover as the wallpaper (wallpaper.h) */
+    }
     if (live) {
         int w = display_get_width();
         int h = display_get_height();
@@ -1037,6 +1041,11 @@ void theme_background_fade_part (int x0, int y0, int x1, int y1, int alpha) {
 }
 
 void theme_background_draw (void) {
+    if (wallpaper_draw(0, 0, display_get_width(), display_get_height(), 255 - dim_dark, 255)) {
+        dim_applied = (dim_dark > 0);   /* darkened as it was drawn, like the theme's */
+        dim_dark = 0;
+        return;
+    }
     if (!suspended) {
         theme_ensure_background();
     }

@@ -14,6 +14,7 @@
 #include "../game_start.h"
 #include "../builtin_themes.h"
 #include "../card_themes.h"
+#include "../wallpaper.h"
 #include "../theme_browse.h"
 #include "../intro_logo.h"
 #include "../art_tint.h"
@@ -448,6 +449,8 @@ static void change_preferred_region (menu_t *menu) {
 static const item_t theme_items[] = {
     CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
         "The menu's colors and background: a built-in theme, or one of yours from the SD card, each in its own folder in menu/themes (up to 32). From SD Card is the older menu/theme/theme.ini, or Midnight if there is none."),
+    CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
+        "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
     ACTION("Edit Theme", open_theme_editor,
         "Change the theme in use: its colors, background and pattern, seen on the whole menu as you go. Save it as a theme of your own in menu/themes, under a name you choose."),
     ACTION("New Theme", new_theme,
@@ -456,8 +459,6 @@ static const item_t theme_items[] = {
         "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
     FEATURE("Rounded Corners", FEATURE_ROUNDED_CORNERS, "Round off the corners of the tabs, the clock, the title panel, the badges and the band behind the button hints. Off draws them square."),
     FEATURE("Button Icons", FEATURE_BUTTON_ICONS, "Show the buttons in the hints along the bottom in their own shapes and colors. Off shows them as plain boxes."),
-    CHOICES("Tint Ring From Art", OPTION_RING_TINT, RING_TINT_COUNT, art_tint_name, NULL,
-        "Color the ring round the cover to match the cover. Game Info does it on a game's info screen; Everywhere also on the rows of covers. Off uses the theme's accent color."),
     ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
 };
 
@@ -502,6 +503,8 @@ static const item_t game_info_items[] = {
     CHOICES("Clips on Covers", OPTION_COVER_CLIPS, 2, cover_clip_name, NULL,
         "With Video Previews on, the clip also plays on the rows of covers (Games, Recent, Favorites, collections) once a game's cover has rested for 2 seconds. Any button brings the cover back."),
     FEATURE("Advanced Game Options", FEATURE_ADVANCED_OPTIONS, "Game info's Options (R) also offers Set CIC Type, Set Save Type, Set TV Type, the Datel Code Editor and Clear RDRAM on boot. For games that need them; most never do. Choices already made stay in use when this is off."),
+    CHOICES("Tint Ring From Art", OPTION_RING_TINT, RING_TINT_COUNT, art_tint_name, NULL,
+        "Color the ring round the cover to match the cover. Game Info does it on a game's info screen; Everywhere also on the rows of covers. Off uses the theme's accent color."),
 };
 
 static void open_fairy_look_row (menu_t *menu);     /* with the fairy's rows, further down */
@@ -1797,30 +1800,7 @@ static void draw_hints (const char *a_action, bool slider, bool any_changed) {
    width of both columns. */
 #define HELP_BADGE_WIDTH (178)
 
-/* What the help panel costs the processor each frame, logged every 2 s
-   (the Theme page's long help ran Settings past the frame; 2026-11-27). */
-static uint32_t help_us_sum = 0, help_us_worst = 0, help_frames = 0, help_logged_at = 0;
-
-static void help_time_note (uint32_t us) {
-    help_us_sum += us;
-    help_frames++;
-    if (us > help_us_worst) {
-        help_us_worst = us;
-    }
-    uint32_t now = get_ticks_ms();
-    if (now - help_logged_at >= 2000) {
-        if (help_frames > 0) {
-            debugf("settings: help text avg %d.%d ms, worst %d.%d ms\n",
-                (int) (help_us_sum / help_frames / 1000), (int) ((help_us_sum / help_frames / 100) % 10),
-                (int) (help_us_worst / 1000), (int) ((help_us_worst / 100) % 10));
-        }
-        help_us_sum = help_us_worst = help_frames = 0;
-        help_logged_at = now;
-    }
-}
-
 static void draw_help_box (const char *heading, const char *help, const char *note, const char *badge) {
-    uint32_t help_start = get_ticks_us();
     int x0 = LEFT_X - PANEL_PAD, x1 = ITEMS_X + ITEMS_WIDTH + PANEL_PAD;
     int y1 = hints_top() - HELP_GAP;
     games_ui_round_fill(x0, HELP_Y, x1, y1, theme_get()->panel);
@@ -1858,7 +1838,6 @@ static void draw_help_box (const char *heading, const char *help, const char *no
         laid_height = height;
     }
     rdpq_paragraph_render(laid, x0 + HELP_PAD, HELP_Y + 2 + HELP_HEADING);
-    help_time_note(get_ticks_us() - help_start);
 }
 
 /* On the page list: the page's name and what is on it. */

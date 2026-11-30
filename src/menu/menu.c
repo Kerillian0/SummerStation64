@@ -29,6 +29,7 @@
 #include "settings.h"
 #include "safe_mode.h"
 #include "crash_screen.h"
+#include "wallpaper.h"
 #include "debug_stats.h"
 #include "intro.h"
 #include "profiles.h"
@@ -276,6 +277,7 @@ void menu_run (boot_params_t *boot_params) {
 
         if (display != NULL) {
             debug_stats_begin();
+        wallpaper_frame_begin();    // no cover row has asked for its cover behind it yet (wallpaper.h)
             actions_update(menu);
 
             view_t *view = menu_get_view(menu->mode);

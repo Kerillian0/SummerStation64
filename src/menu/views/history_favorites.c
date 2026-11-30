@@ -1,3 +1,5 @@
+#include "../wallpaper.h"
+#include "../cover_list.h"
 #include <stdarg.h>
 #include "../assistant.h"
 #include "../attract.h"
@@ -47,6 +49,9 @@ static bool confirm_missing = false; // "This game's file is gone: remove it?" i
 static void row_random (menu_t *menu, void *arg) {
     cover_row_random();
 }
+static void row_wallpaper (menu_t *menu, void *arg) {
+    sound_play_effect(wallpaper_use_cover(menu, cover_list_current(menu)->selected) ? SFX_SETTING : SFX_ERROR);   /* the wallpaper changes behind */
+}
 static void row_ask_hide (menu_t *menu, void *arg) {
     confirm_hide = true;
 }
@@ -65,6 +70,7 @@ static char row_ask_text[40];
     { .text = "Game info", .action = row_game_info }, \
     { .text = "Add to collection...", .action = row_add_to_collection }, \
     { .text = "Status" },   /* opens game_status_menu() */ \
+    { .text = "Use as wallpaper", .action = row_wallpaper }, \
     { .text = "Hide this game", .action = row_ask_hide }, \
     { .text = "Ask...", .action = row_ask }, \
     COMPONENT_CONTEXT_MENU_LIST_END,
@@ -337,6 +343,7 @@ static void draw_list(menu_t *menu, surface_t *display) {
 static void draw(menu_t *menu, surface_t *display) {
     rdpq_attach(display, NULL);
 
+    if (COVER_ROWS) wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
     ui_components_background_draw();
 
     if(tab_context == BOOKKEEPING_TAB_CONTEXT_FAVORITE) {
