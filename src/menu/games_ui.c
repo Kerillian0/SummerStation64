@@ -301,7 +301,7 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     games_tab_t shown[GAMES_TAB_COUNT];
     int count = tabs_list(shown);
 
-    int tab_style = options_get(OPTION_TAB_STYLE);  /* Look > Layout > Tab Bar */
+    int tab_style = options_get(OPTION_TAB_STYLE);  /* Look > Style > Tab Bar */
     int clock_style = options_get(OPTION_CLOCK_STYLE);
     bool clock_shown = (menu->current_time >= 0 && clock_style != CLOCK_STYLE_HIDDEN);
     int places = clock_shown ? BAR_PLACES : BAR_PLACES_NO_CLOCK;
@@ -381,7 +381,7 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
     }
 
-    /* The clock only shows when the cart's clock is working (and Look > Layout > Clock Style isn't Hidden). */
+    /* The clock only shows when the cart's clock is working (and Look > Style > Clock Style isn't Hidden). */
     if (clock_shown) {
         struct tm *now = localtime(&menu->current_time);
         if (now) {
@@ -1031,7 +1031,7 @@ void games_ui_fade_rects (void (*rect) (int, int, int, int), bool bare_only) {
     if (player_shown()) {
         rect(TABS_X - 2, PLAYER_Y - 4, TABS_X + PLAYER_WIDTH, PLAYER_Y + PLAYER_DOT + 4);
     }
-    bool minimal = games_ui_minimal();     /* Look > Layout > Minimal: no position bar or hints there to darken */
+    bool minimal = games_ui_minimal();     /* Look > Style > Minimal: no position bar or hints there to darken */
     if (!minimal) {
         rect(POSITION_X0, POSITION_Y, POSITION_X1, POSITION_Y + POSITION_HEIGHT);
     }

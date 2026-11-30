@@ -36,7 +36,7 @@ bool whats_new_active (void);
 void whats_new_process (menu_t *menu);
 void whats_new_draw (void);
 
-/** A "Show me" asked for: the Settings path to go to ("Look > Theme > Animations"), once; NULL if none. */
+/** A "Show me" asked for: the Settings path to go to ("Look > Style > Animations"), once; NULL if none. */
 const char *whats_new_take_jump (void);
 
 /** Back from the row "Show me" went to: the list shows again. */

@@ -165,7 +165,7 @@ void games_ui_time (char *out, size_t size, int hour, int minute);
 const char *games_ui_clock_name (int value);
 menu_mode_t games_ui_origin (void);
 
-/** Option `tab_style` (Look > Layout > Tab Bar): how the tabs are drawn. */
+/** Option `tab_style` (Look > Style > Tab Bar): how the tabs are drawn. */
 typedef enum {
     TAB_STYLE_FILLED,       /**< boxes, the selected one filled with the accent color (the usual) */
     TAB_STYLE_UNDERLINE,    /**< names only, an accent bar under the selected one */
@@ -173,7 +173,7 @@ typedef enum {
     TAB_STYLE_COUNT
 } tab_style_t;
 
-/** Option `clock_style` (Look > Layout > Clock). */
+/** Option `clock_style` (Look > Style > Clock Style). */
 typedef enum {
     CLOCK_STYLE_PILL,       /**< in a box like the tabs (the usual) */
     CLOCK_STYLE_PLAIN,      /**< the time alone */
@@ -188,7 +188,7 @@ const char *games_ui_badge_shown_name (int value);
 const char *games_ui_tab_style_name (int value);
 const char *games_ui_clock_style_name (int value);
 
-/** Look > Layout > Minimal: the cover rows leave out the button hints and the position bar. */
+/** Look > Style > Minimal: the cover rows leave out the button hints and the position bar. */
 bool games_ui_minimal (void);
 
 /** Name of a Minimal value, for Settings ("Off", "On"). */

@@ -2,7 +2,7 @@
  * @file attract.h
  * @brief Attract mode: left alone on a row of covers (Games and its shelves,
  * a collection, Recent, Favorites) for the time chosen in Settings > Console
- * > TV & Video > Attract Mode, the row drifts on its own at a steady pace,
+ * > Clock & Idle > Attract Mode, the row drifts on its own at a steady pace,
  * never stopping, in the direction chosen (Attract Direction). The game
  * passing through the middle is the selected one: its clip plays on its
  * cover as it goes (Expansion Pak) and Vee has her word about it. The tab

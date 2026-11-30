@@ -17,7 +17,7 @@ void carousel_draw (menu_t *menu);
 /** The collection whose games are on the Games list now (Collections tab or a collection's tab), or -1 (browser.c). */
 int browser_collection_shown (void);
 
-/** Option `cover_size` (Look > Layout > Cover Size). */
+/** Option `cover_size` (Look > Covers > Cover Size). */
 typedef enum {
     COVER_SIZE_SMALL,
     COVER_SIZE_NORMAL,
@@ -25,7 +25,7 @@ typedef enum {
     COVER_SIZE_COUNT
 } cover_size_t;
 
-/** Option `side_count` (Look > Layout > Side Covers): how many covers each side of the middle one. */
+/** Option `side_count` (Look > Sides & 3D > Side Covers): how many covers each side of the middle one. */
 typedef enum {
     SIDE_COUNT_ONE,
     SIDE_COUNT_TWO,

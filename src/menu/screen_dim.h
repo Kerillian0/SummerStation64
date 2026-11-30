@@ -1,7 +1,7 @@
 /**
  * @file screen_dim.h
  * @brief Dim Screen: left alone for the time chosen in Settings > Console >
- * TV & Video > Dim Screen, the whole picture fades down to a fifth of its
+ * Clock & Idle > Dim Screen, the whole picture fades down to a fifth of its
  * brightness and the menu's music goes quieter, on every screen, so nothing
  * bright sits still on a CRT. With Attract Mode on as well, the covers start
  * drifting first and the dim comes later (both count from the last press).

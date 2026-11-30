@@ -1996,7 +1996,7 @@ static void process (menu_t *menu) {
 #define BROWSER_CAROUSEL 1
 
 #if BROWSER_CAROUSEL
-// Look > Layout > Cover Size: the row drawn smaller or larger, its bottom
+// Look > Covers > Cover Size: the row drawn smaller or larger, its bottom
 // edge kept where it is (the same gap above the title panel), so a larger row
 // grows up into the room under the tab bar.
 static float cover_size_k (void) {
@@ -2373,7 +2373,7 @@ void carousel_draw (menu_t *menu) {
     const int bright = drawn_moving ? 255 : (255 - carousel_dark); // while covers slide, the fade darkens the whole row at once
     carousel_dark = 0;
     bool center_dimmed = false;
-    // Look > Layout > Side Covers: Two each side shrinks them until two fit
+    // Look > Sides & 3D > Side Covers: Two each side shrinks them until two fit
     // beside the middle cover inside the safe area (one each side is all that
     // fits at their usual size; the next would cross the screen's edge).
     float side_k = 1.0f;
@@ -2759,7 +2759,7 @@ void carousel_draw (menu_t *menu) {
     }
     games_ui_title_panel_draw(title, kind, lead, hack, is_new, with, facts, review, status);
     const char *letter_from = (sort_order_current() == SORT_REVIEW_SCORE) ? " " : !detail ? entry_file_name(selected_entry->name) : (sort_order_current() == SORT_DEVELOPER) ? detail : " "; // the letter of what the list is sorted by; none for dates or scores
-    if (!games_ui_minimal()) {     // Look > Layout > Minimal leaves it out
+    if (!games_ui_minimal()) {     // Look > Style > Minimal leaves it out
         games_ui_position_draw(letter_from, covers->selected, covers->entries, (covers->list == menu->browser.list) ? games_filter_label() : NULL); // the file name: that is what the list is sorted by
     }
 }

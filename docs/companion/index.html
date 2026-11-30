@@ -679,7 +679,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
 <div class="wrap">
   <header>
     <h1 class="page-title">Clips</h1>
-    <p>Turn a clip recorded on the console into an animated GIF. On the console: <b>Settings &gt; Console &gt; Clips &gt; Record Clip</b>.
+    <p>Turn a clip recorded on the console into an animated GIF. On the console: <b>Settings &gt; Console &gt; Captures &gt; Record Clip</b>.
       Everything happens in this browser: nothing is uploaded anywhere.</p>
   </header>
 
@@ -1442,7 +1442,7 @@ rounded_corners = 1</code></pre>
       <h3>Controllers</h3>
       <p>The menu answers to any controller. <b>Hold START for a second</b> to save a screenshot to <code>menu/screenshots/</code>
         on any controller. If START switches your controller off (the 8BitDo mod kit, for
-        one), set <b>Settings &gt; Console &gt; Screenshots &gt; Screenshot Button</b> to <b>Hold L + R</b>. With two or more controllers plugged in, the Games tab gets a
+        one), set <b>Settings &gt; Console &gt; Captures &gt; Screenshot Button</b> to <b>Hold L + R</b>. With two or more controllers plugged in, the Games tab gets a
         <b>Party</b> filter step for games that many can play.</p>
     </section>
 
@@ -6328,7 +6328,7 @@ async function readCardClips(root, files) {
 function showClips() {
   var body = $('clipRows');
   body.textContent = '';
-  if (!clips.length) { body.innerHTML = '<tr><td colspan="4" class="U">No clips found. Record one on the console: Settings &gt; Console &gt; Clips &gt; Record Clip.</td></tr>'; return; }
+  if (!clips.length) { body.innerHTML = '<tr><td colspan="4" class="U">No clips found. Record one on the console: Settings &gt; Console &gt; Captures &gt; Record Clip.</td></tr>'; return; }
   clips.forEach(function (c) {
     var tr = document.createElement('tr'), fps = c.info ? c.info.fps : 15;
     [c.name, c.frames.length + ' frames', (c.frames.length / fps).toFixed(1) + ' s at ' + fps + ' a second'].forEach(function (t) {

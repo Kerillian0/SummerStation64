@@ -95,8 +95,8 @@ q How do I add a theme from my computer?
 a Put it in a folder of its own on the card: menu/themes/My Theme/theme.ini. The folder's name is what the list shows.
 a The Companion's Theme Maker makes the file, and its Sounds tab makes music and button sounds for a theme.
 q How do I make the menu livelier?
-a Settings > Look > Theme > Animations: Showy adds movement everywhere. Snappy keeps the menu quick and plain.
-a Look > Covers and Look > 3D Boxes change how the games are shown, including cartridges instead of boxes.
+a Settings > Look > Style > Animations: Showy adds movement everywhere. Snappy keeps the menu quick and plain.
+a Look > Covers and Look > Sides & 3D change how the games are shown, including cartridges instead of boxes.
 q Something looks broken after a change!
 a Hold Z while switching the console on. Safe Mode starts the menu without the theme, your settings and the background picture, and changes nothing on the card. Then fix the setting.
 q What is the bar beside a setting?
@@ -119,8 +119,8 @@ q Where can I see my stats?
 a Settings > Games > Saves & Play > Library Stats: how many games, their size, your time played, your five most played, your top developers and genres, and your status marks.
 a C-left / C-right there step to Year in Review: each year's time played, games, most played and the games you beat, against the year before.
 q How do I take screenshots and clips?
-a Hold START for a second: the screen is saved in menu/screenshots/. If START switches your controller off, Settings > Console > Screenshots > Screenshot Button can use L + R.
-a For a clip, Settings > Console > Clips > Record Clip. The Companion's Clips tab turns it into a GIF.
+a Hold START for a second: the screen is saved in menu/screenshots/. If START switches your controller off, Settings > Console > Captures > Screenshot Button can use L + R.
+a For a clip, Settings > Console > Captures > Record Clip. The Companion's Clips tab turns it into a GIF.
 q How do I manage a Controller Pak?
 a Settings > Console > Tools > Controller Pak Manager backs its notes up to the card, restores them, deletes one or formats the Pak.
 

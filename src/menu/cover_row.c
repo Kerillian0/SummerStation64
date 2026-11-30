@@ -160,7 +160,7 @@ void cover_row_draw (menu_t *menu, const char *empty_message, const char *z_acti
     carousel_draw(menu);
     attract_time(ATTRACT_TIME_COVERS, (uint32_t) (get_ticks_us() - covers_began));
     if (games_ui_minimal()) {
-        return;     /* Look > Layout > Minimal: no button hints */
+        return;     /* Look > Style > Minimal: no button hints */
     }
     games_ui_hints_backdrop_draw();
 

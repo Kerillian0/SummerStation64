@@ -5,7 +5,7 @@ whatsnew 1
 ;   version <x.y>   starts a version's list (newest first in the file)
 ;   item <name>     a row (about 30 characters at most)
 ;   go <path>       optional: where A "Show me" goes, as Settings shows it:
-;                   "Look > Theme > Animations" (heading > page > row; a row's
+;                   "Look > Style > Animations" (heading > page > row; a row's
 ;                   own page adds one more: "Console > Assistant > Fairy Look... > Fairy Color")
 ;   about <text>    what Vee says about it (about 200 characters at most)
 ;
@@ -38,7 +38,7 @@ item Make me your own
 go Console > Assistant > Fairy Look...
 about Give me a new name, another colour, a new way to fly in and move about, and a glow that breathes.
 item Showy animations
-go Look > Theme > Animations
+go Look > Style > Animations
 about Covers glide and pop, pop-ups grow open, Settings slides between pages, and the cover flies into Game info. Snappy keeps it all quick and plain.
 item The box opens
 go Look > Start-up > Game Start

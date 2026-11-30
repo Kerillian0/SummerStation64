@@ -514,13 +514,31 @@ static void open_mix_row (menu_t *menu) {
     open_sub_page(&mix_page);
 }
 
+/* Look > Theme > Night Theme...: the evening's theme and its hours. */
+static const item_t night_items[] = {
+    CHOICES("Night Theme", OPTION_NIGHT_THEME, THEME_CHOICE_COUNT + 1, day_night_theme_name, night_theme_changed,
+        "A second theme for the evening: from Night From until Day From it takes over from the Theme row, with its own colors, background, sounds and music. Off keeps one theme all day. Needs the clock set."),
+    CHOICES("Night From", OPTION_NIGHT_FROM, 24, day_night_hour_name, day_night_changed,
+        "The hour the Night Theme takes over. It changes on the cover rows or Folders, never in the middle of Settings."),
+    CHOICES("Day From", OPTION_DAY_FROM, 24, day_night_hour_name, day_night_changed,
+        "The hour the Theme row's theme comes back."),
+};
+static const category_t night_page = { "Night Theme", night_items, COUNT(night_items) };
+
+static void open_night_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&night_page);
+}
+
 static const item_t theme_items[] = {
     CHOICES("Theme", OPTION_THEME, THEME_CHOICE_COUNT, card_themes_choice_name, apply_theme,
         "The menu's colors and background: a built-in theme, or one of yours in menu/themes on the SD card (up to 32). From SD Card is the older menu/theme/theme.ini. A Night Theme (further down) can take over in the evening."),
     CHOICES("Theme Shuffle", OPTION_THEME_SHUFFLE, THEME_SHUFFLE_COUNT, theme_shuffle_name, NULL,
         "A different theme each time the menu starts (and for each player picked). All Themes picks from every theme; Marked Only from the ones you mark with Z in the Theme list. The Theme row shows the one picked."),
-    CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
-        "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
+    ACTION("Night Theme...", open_night_row,
+        "A second theme for the evening, with its own colors, background, sounds and music: Night Theme, and the hours it takes over (Night From) and hands back (Day From)."),
+    ACTION("Mix and Match...", open_mix_row,
+        "Keep the music, the button sounds or the font of one theme whatever theme is in use: one theme's music with another's colors, or the menu's own sounds with any theme."),
     ACTION("Edit Theme", open_theme_editor,
         "Change the theme in use: its colors, background and pattern, seen on the whole menu as you go. Save it as a theme of your own in menu/themes, under a name you choose."),
     ACTION("New Theme", new_theme,
@@ -529,50 +547,45 @@ static const item_t theme_items[] = {
         "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
     CHOICES("Overlay", OPTION_OVERLAY, OVERLAY_CHOICE_COUNT, overlay_choice_name, NULL,
         "Something drifting over the background, behind the covers: Snow, Falling Leaves, Fireflies or Cherry Petals. By Season picks one by the month. Theme's shows what the theme asks for, usually nothing."),
-    CHOICES("Night Theme", OPTION_NIGHT_THEME, THEME_CHOICE_COUNT + 1, day_night_theme_name, night_theme_changed,
-        "A second theme for the evening: from Night From until Day From it takes over from the Theme row, with its own colors, background, sounds and music. Off keeps one theme all day. Needs the clock set."),
-    CHOICES("Night From", OPTION_NIGHT_FROM, 24, day_night_hour_name, day_night_changed,
-        "The hour the Night Theme takes over. It changes on the cover rows or Folders, never in the middle of Settings."),
-    CHOICES("Day From", OPTION_DAY_FROM, 24, day_night_hour_name, day_night_changed,
-        "The hour the Theme row's theme comes back."),
-    ACTION("Mix and Match...", open_mix_row,
-        "Keep the music, the button sounds or the font of one theme whatever theme is in use: one theme's music with another's colors, or the menu's own sounds with any theme."),
+};
+
+static const item_t style_items[] = {
     CHOICES("Animations", OPTION_ANIMATIONS, ANIMATIONS_COUNT, animations_name, NULL,
         "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
     FEATURE("Rounded Corners", FEATURE_ROUNDED_CORNERS, "Round off the corners of the tabs, the clock, the title panel, the badges and the band behind the button hints. Off draws them square."),
     FEATURE("Button Icons", FEATURE_BUTTON_ICONS, "Show the buttons in the hints along the bottom in their own shapes and colors. Off shows them as plain boxes."),
-    ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
-};
-
-static const item_t layout_items[] = {
-    CHOICES("Cover Size", OPTION_COVER_SIZE, COVER_SIZE_COUNT, carousel_cover_size_name, NULL,
-        "How big the covers are on the rows of covers. Large fills more of the screen; Small leaves more room around them. The covers' bottom edge stays where it is."),
-    CHOICES("Side Covers", OPTION_SIDE_COUNT, SIDE_COUNT_COUNT, carousel_side_count_name, NULL,
-        "With Previous/Next Covers on (Look > Covers): one cover each side of the middle one, or two each side, drawn smaller so both fit on the screen."),
+    CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
+        "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
     CHOICES("Tab Bar", OPTION_TAB_STYLE, TAB_STYLE_COUNT, games_ui_tab_style_name, NULL,
         "How the tabs along the top look. Filled puts each in a box, the selected one in the accent color. Underline shows the names with a bar under the selected one; Text Only just the names."),
     CHOICES("Clock Style", OPTION_CLOCK_STYLE, CLOCK_STYLE_COUNT, games_ui_clock_style_name, NULL,
-        "The clock at the top right: in a box like the tabs, the time alone, or hidden, which makes room for a fifth tab. It shows only when the cart's clock is set; 12- or 24-hour is Console > TV & Video > Clock."),
+        "The clock at the top right: in a box like the tabs, the time alone, or hidden, which makes room for a fifth tab. It shows only when the cart's clock is set; 12- or 24-hour is Console > Clock & Idle > Clock Format."),
     CHOICES("Minimal", OPTION_MINIMAL, 2, games_ui_minimal_name, NULL,
         "On leaves the button hints and the position bar off the rows of covers, for players who know the buttons. Settings and the other screens keep their hints."),
+    ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
 };
 
 static const item_t cover_items[] = {
     FEATURE("Cover Art", FEATURE_COVER_ART, "Show box art on the selected cover."),
     CHOICES("Show Games As", OPTION_COVER_STYLE, COVER_STYLE_COUNT, carousel_art_style_name, NULL,
         "Boxes shows each game's box art. Cartridges shows its cartridge instead, for games the box art pack has one for; the others keep their box."),
-    FEATURE("Previous/Next Covers", FEATURE_SIDE_COVERS, "Show smaller covers either side of the selected one."),
-    FEATURE("See-through Side Covers", FEATURE_SEE_THROUGH_COVERS, "Let the background show through the previous and next covers. Off draws them solid."),
-    FEATURE("Angled Side Covers", FEATURE_ANGLED_COVERS, "Turn the previous and next covers away toward the sides, like boxes on a shelf. Needs Previous/Next Covers on."),
+    CHOICES("Cover Size", OPTION_COVER_SIZE, COVER_SIZE_COUNT, carousel_cover_size_name, NULL,
+        "How big the covers are on the rows of covers. Large fills more of the screen; Small leaves more room around them. The covers' bottom edge stays where it is."),
     CHOICES("Selection Marker", OPTION_SELECTION, SELECTION_COUNT, games_ui_selection_name, NULL,
         "How the selected cover is marked on the rows of covers: Corners puts a bracket at each corner, Ring a frame all round it, Off leaves it unmarked."),
     FEATURE("Trim Black Edges", FEATURE_TRIM_EDGES, "Box art from the SD card loses the thin black frame many scans have, so the picture reaches the box's edges. Only near-black lines across the whole edge, a few pixels at most."),
     FEATURE("Cover Slide", FEATURE_CAROUSEL_ANIMATION, "Covers slide into place when you move left or right."),
     CHOICES("Versions Column", OPTION_VERSIONS_LAYOUT, VERSIONS_LAYOUT_COUNT, versions_screen_layout_name, NULL,
         "A on a cover that stands for several versions of a game opens them as a column of covers. Left puts the column on the left with the names beside it; Centre puts it in the middle."),
+    FEATURE("Scroll Long Names", FEATURE_NAME_SCROLL, "On the rows of covers, a name too long for the panel under them slides to its end and back after 2 seconds. Off cuts it short with ..."),
 };
 
 static const item_t box_items[] = {
+    FEATURE("Previous/Next Covers", FEATURE_SIDE_COVERS, "Show smaller covers either side of the selected one."),
+    CHOICES("Side Covers", OPTION_SIDE_COUNT, SIDE_COUNT_COUNT, carousel_side_count_name, NULL,
+        "With Previous/Next Covers on (Look > Covers): one cover each side of the middle one, or two each side, drawn smaller so both fit on the screen."),
+    FEATURE("See-through Side Covers", FEATURE_SEE_THROUGH_COVERS, "Let the background show through the previous and next covers. Off draws them solid."),
+    FEATURE("Angled Side Covers", FEATURE_ANGLED_COVERS, "Turn the previous and next covers away toward the sides, like boxes on a shelf. Needs Previous/Next Covers on."),
     FEATURE("3D Box", FEATURE_BOX_3D, "Show the selected cover as a box with depth, turned slightly, with the top of the box from its box art where there is one."),
     FEATURE("3D Side Covers", FEATURE_SIDE_BOXES, "Draw the previous and next covers as boxes too, turned toward the middle when Angled Side Covers is on. Needs 3D Box and Previous/Next Covers on."),
     CHOICES("Box Hover", OPTION_BOX_HOVER, BOX_HOVER_COUNT, box_motion_hover_name, NULL,
@@ -607,7 +620,6 @@ static const item_t badge_items[] = {
     FEATURE("Dump Check Marks", FEATURE_DUMP_MARKS, "A green check for a known good dump, an amber ? for a copy that differs from it, a red X for a bad dump. Needs menu/verified.txt from the Card Prep page."),
     FEATURE("Review Scores", FEATURE_REVIEW_SCORES, "A game's review score out of 10 beside its name and on Game info: green from 7.5, yellow from 5.0, red below. Adds Review Score to Sort By; hacks show none. The scores come only from menu/reviewscores.txt on the SD card."),
     FEATURE("Collection Progress", FEATURE_COLLECTION_PROGRESS, "On the Collections tab, a card says how many of its games are beaten (Beaten or 100%, from Game Status), with a green bar under its covers, and Complete once all of them are. Needs Game Status on (Games > Library)."),
-    FEATURE("Scroll Long Names", FEATURE_NAME_SCROLL, "On the rows of covers, a name too long for the panel under them slides to its end and back after 2 seconds. Off cuts it short with ..."),
 };
 
 static const item_t game_info_items[] = {
@@ -736,28 +748,11 @@ static const item_t video_items[] = {
         "PAL consoles only. The picture may go dark if your TV can't show it; to undo that, edit menu/config.ini on the SD card."),
     CHOICES("Character Set", OPTION_FONT, FONT_COUNT, font_choice_name, NULL,
         "Latin Only frees about 700 KB of memory but can't show Japanese names. Full needs the Expansion Pak: without one, Latin Only is used. Auto picks for you. Restart the console to apply."),
-    CHOICES("Attract Mode", OPTION_ATTRACT, ATTRACT_COUNT, attract_wait_name, NULL,
-        "Left alone on a row of covers this long, the covers drift past on their own, each game's clip playing as it goes by. The first button press stops it."),
-    CHOICES("Attract Direction", OPTION_ATTRACT_DIRECTION, ATTRACT_DIRECTION_COUNT, attract_direction_name, NULL,
-        "Which way the covers drift in Attract Mode."),
-    CHOICES("Clock", OPTION_CLOCK_24H, 2, games_ui_clock_name, NULL,
-        "How times show: the clock on the tab bar and the dates of kept saves. 12-Hour reads 2:35 PM, 24-Hour reads 14:35. The time itself is set in Console > Tools > Clock."),
-    CHOICES("Dim Screen", OPTION_SCREEN_DIM, SCREEN_DIM_COUNT, screen_dim_name, NULL,
-        "Left alone this long, on any screen, the picture dims and the music goes quieter, so nothing bright sits still on a CRT. With Attract Mode on too, the covers drift first. The first press wakes it."),
-};
-
-static const item_t screenshot_items[] = {
-    FEATURE("Screenshots", FEATURE_SCREENSHOTS, "Hold the Screenshot Button for a second to save the screen as a picture in menu/screenshots on the SD card. The menu pauses a moment while it saves."),
-    CHOICES("Screenshot Button", OPTION_SHOT_BUTTON, SCREENSHOT_BUTTON_COUNT, screenshot_button_name, NULL,
-        "Hold START: a tap of START then works when it is let go. Hold L + R: for controllers whose START switches them off, such as the 8BitDo mod kit; L and R then work when let go."),
-    CHOICES("Screenshot Size", OPTION_SHOT_SIZE, 2, screenshot_size_name, NULL,
-        "Full keeps the menu's whole 640 x 480 picture. Half is 320 x 240, about what a 240p TV shows, with much smaller files."),
-    CHOICES("Screenshot Dither", OPTION_SHOT_DITHER, 2, screenshot_dither_name, NULL,
-        "The console draws in 16-bit color with a fine dot pattern that the TV hides. Smooth evens it out in the picture; Exact keeps every pixel as drawn (larger files)."),
+    CHOICES("Performance Overlay", OPTION_PERF_OVERLAY, 2, debug_stats_overlay_name, NULL,
+        "For testing: a strip at the bottom of the screen shows the frame time (33.4 ms is on time), how long the graphics chip took, and free memory."),
 };
 
 static const item_t clip_items[] = {
-    ACTION_INFO("Record Clip", clip_arm, clip_status_info, "Press A, then leave Settings: after three ticks the menu records a clip of what you do, frame by frame, into menu/clips on the SD card. The console runs slowly while it saves; the clip plays at full speed. The Companion turns it into a GIF. A again before leaving: never mind."),
     CHOICES("Clip Length", OPTION_CLIP_LENGTH, CLIP_LENGTH_COUNT, clip_length_name, NULL,
         "How long a clip lasts. Recording takes much longer than this: each frame is saved to the card as it is drawn."),
     CHOICES("Clip Size", OPTION_CLIP_SIZE, 2, screenshot_size_name, NULL,
@@ -767,17 +762,46 @@ static const item_t clip_items[] = {
     CHOICES("Clip Dither", OPTION_CLIP_DITHER, 2, screenshot_dither_name, NULL,
         "Smooth evens out the console's fine dot pattern, which also makes the GIF smaller; Exact keeps every pixel as drawn."),
 };
+static const category_t clip_page = { "Clip Settings", clip_items, COUNT(clip_items) };
+
+static void open_clip_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&clip_page);
+}
+
+static const item_t capture_items[] = {
+    FEATURE("Screenshots", FEATURE_SCREENSHOTS, "Hold the Screenshot Button for a second to save the screen as a picture in menu/screenshots on the SD card. The menu pauses a moment while it saves."),
+    CHOICES("Screenshot Button", OPTION_SHOT_BUTTON, SCREENSHOT_BUTTON_COUNT, screenshot_button_name, NULL,
+        "Hold START: a tap of START then works when it is let go. Hold L + R: for controllers whose START switches them off, such as the 8BitDo mod kit; L and R then work when let go."),
+    CHOICES("Screenshot Size", OPTION_SHOT_SIZE, 2, screenshot_size_name, NULL,
+        "Full keeps the menu's whole 640 x 480 picture. Half is 320 x 240, about what a 240p TV shows, with much smaller files."),
+    CHOICES("Screenshot Dither", OPTION_SHOT_DITHER, 2, screenshot_dither_name, NULL,
+        "The console draws in 16-bit color with a fine dot pattern that the TV hides. Smooth evens it out in the picture; Exact keeps every pixel as drawn (larger files)."),
+    ACTION_INFO("Record Clip", clip_arm, clip_status_info, "Press A, then leave Settings: after three ticks the menu records a clip of what you do, frame by frame, into menu/clips on the SD card. The console runs slowly while it saves; the clip plays at full speed. The Companion turns it into a GIF. A again before leaving: never mind."),
+    ACTION("Clip Settings...", open_clip_row,
+        "How clips are recorded: their length, size, frame rate and dither."),
+};
+
 
 static const item_t tool_items[] = {
     ACTION("Controller Pak Manager", open_controller_paks, "The notes (game saves) on a Controller Pak: back them up to the SD card, restore one or a whole dump, delete one, or format the Pak."),
     ACTION("Test Patterns", open_test_patterns, "Pictures for setting up your TV: a grid with borders showing how much of the picture's edge it cuts off, and color bars with grey steps for brightness and color. A or right shows the next one, B comes back here."),
     ACTION("Controller Test", open_pad_test, "Each button lights up as you press it, and the stick's range shows how worn it is. C-left or C-right: all four ports, what is plugged into each, and a rumble test (short, long, pulse) for a Rumble Pak. Hold B for two seconds to come back here."),
-    ACTION("Clock", open_clock, "Set the date and time of the cart's clock, used for the clock on the tab bar, dated save backups and time played."),
     INFO("Memory", memory_note_info, "Free memory now. When memory runs short the menu leaves extras out instead of stopping; any left out since power-on are listed here."),
-    CHOICES("Performance Overlay", OPTION_PERF_OVERLAY, 2, debug_stats_overlay_name, NULL,
-        "For testing: a strip at the bottom of the screen shows the frame time (33.4 ms is on time), how long the graphics chip took, and free memory."),
     FEATURE("Remember Settings Page", FEATURE_REMEMBER_SETTINGS, "Reopen Settings on the page and row you last used, until the console is switched off."),
     ACTION("Reset Settings", ask_reset, "Put the stock settings back to how they were on a fresh install."),
+};
+
+static const item_t clock_items[] = {
+    ACTION("Set Clock", open_clock, "Set the date and time of the cart's clock, used for the clock on the tab bar, dated save backups and time played."),
+    CHOICES("Clock Format", OPTION_CLOCK_24H, 2, games_ui_clock_name, NULL,
+        "How times show: the clock on the tab bar and the dates of kept saves. 12-Hour reads 2:35 PM, 24-Hour reads 14:35. The time itself is set with Set Clock, just above."),
+    CHOICES("Attract Mode", OPTION_ATTRACT, ATTRACT_COUNT, attract_wait_name, NULL,
+        "Left alone on a row of covers this long, the covers drift past on their own, each game's clip playing as it goes by. The first button press stops it."),
+    CHOICES("Attract Direction", OPTION_ATTRACT_DIRECTION, ATTRACT_DIRECTION_COUNT, attract_direction_name, NULL,
+        "Which way the covers drift in Attract Mode."),
+    CHOICES("Dim Screen", OPTION_SCREEN_DIM, SCREEN_DIM_COUNT, screen_dim_name, NULL,
+        "Left alone this long, on any screen, the picture dims and the music goes quieter, so nothing bright sits still on a CRT. With Attract Mode on too, the covers drift first. The first press wakes it."),
 };
 
 static const item_t control_items[] = {
@@ -938,9 +962,9 @@ static const item_t information_items[] = {
 
 static const category_t look_pages[] = {
     { "Theme", theme_items, COUNT(theme_items) },
+    { "Style", style_items, COUNT(style_items) },
     { "Covers", cover_items, COUNT(cover_items) },
-    { "Layout", layout_items, COUNT(layout_items) },
-    { "3D Boxes", box_items, COUNT(box_items) },
+    { "Sides & 3D", box_items, COUNT(box_items) },
     { "Badges", badge_items, COUNT(badge_items) },
     { "Game Info", game_info_items, COUNT(game_info_items) },
     { "Start-up", startup_items, COUNT(startup_items) },
@@ -960,8 +984,8 @@ static const category_t console_pages[] = {
     { "Controls", control_items, COUNT(control_items) },
     { "Sound", sound_items, COUNT(sound_items) },
     { "TV & Video", video_items, COUNT(video_items) },
-    { "Screenshots", screenshot_items, COUNT(screenshot_items) },
-    { "Clips", clip_items, COUNT(clip_items) },
+    { "Clock & Idle", clock_items, COUNT(clock_items) },
+    { "Captures", capture_items, COUNT(capture_items) },
     { "Tools", tool_items, COUNT(tool_items) },
     { "Assistant", assistant_items, COUNT(assistant_items) },
     { "About", information_items, COUNT(information_items) },
@@ -1048,6 +1072,12 @@ static const category_t *row_sub_page (const item_t *it) {
     }
     if (it->action == open_mix_row) {
         return &mix_page;
+    }
+    if (it->action == open_night_row) {
+        return &night_page;
+    }
+    if (it->action == open_clip_row) {
+        return &clip_page;
     }
     return NULL;
 }
@@ -1136,7 +1166,7 @@ static void search_leave (void) {
     from_search = false;
 }
 
-/* What's new's "Show me": the row at "Look > Theme > Animations" (a row's own page adds a part). */
+/* What's new's "Show me": the row at "Look > Style > Animations" (a row's own page adds a part). */
 static bool from_whats_new = false;
 static struct {
     int group, category, item, first_row, sub_from_item;

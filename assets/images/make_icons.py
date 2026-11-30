@@ -347,7 +347,7 @@ def icon_covers(d, k):      # a row of covers: the middle one larger
     d.rectangle(p(k, 14, 5, 17.5, 13), fill=W)
     d.rectangle(p(k, 5.5, 2, 12.5, 16), fill=W)
     d.rectangle(p(k, 7, 3.5, 11, 6), fill=0)
-def icon_layout(d, k):      # a screen's layout: a bar on top, a big middle, a strip below (Look > Layout)
+def icon_layout(d, k):      # a screen's layout: a bar on top, a big middle, a strip below (Look > Style)
     d.rectangle(p(k, 1, 1.5, 17, 4.5), fill=W)
     d.rectangle(p(k, 4, 6, 14, 12.5), fill=W)
     d.rectangle(p(k, 1, 14, 17, 16.5), fill=160)
@@ -422,12 +422,17 @@ def icon_camera(d, k):      # a camera: body, bump and lens
     d.rounded_rectangle(p(k, 0.5, 4.5, 17.5, 16), radius=2 * k, fill=W)
     d.ellipse(p(k, 5, 6.5, 13, 14.5), fill=0)
     d.ellipse(p(k, 7, 8.5, 11, 12.5), fill=W)
-def icon_film(d, k):        # a strip of film with its holes
+def icon_film(d, k):        # a strip of film with its holes (not in use since Clips joined Captures)
     d.rectangle(p(k, 0.5, 2, 17.5, 16), fill=W)
     for x in (2, 6.2, 10.4, 14.6):
         d.rectangle(p(k, x, 3.2, x + 1.8, 4.8), fill=0)
         d.rectangle(p(k, x, 13.2, x + 1.8, 14.8), fill=0)
     d.rectangle(p(k, 2, 6.4, 16, 11.6), fill=0)
+def icon_clock(d, k):       # a clock face with its two hands (Console > Clock & Idle)
+    d.ellipse(p(k, 1, 1, 17, 17), fill=W)
+    d.ellipse(p(k, 3, 3, 15, 15), fill=0)
+    d.rectangle(p(k, 8, 4.5, 10, 10), fill=W)
+    d.rectangle(p(k, 8, 8, 13, 10), fill=W)
 def icon_gear(d, k):        # a cog
     import math
     pts = []
@@ -448,9 +453,9 @@ def icon_ask(d, k):         # a speech bubble with three dots (Help > Questions)
     for x in (5, 9, 13):
         d.ellipse(p(k, x - 1.4, 5.6, x + 1.4, 8.4), fill=0)
 
-PAGE_ICONS = [icon_theme, icon_covers, icon_layout, icon_box, icon_badges, icon_info, icon_power,
+PAGE_ICONS = [icon_theme, icon_layout, icon_covers, icon_box, icon_badges, icon_info, icon_power,
               icon_library, icon_names, icon_folder, icon_save, icon_tabs, icon_profile, icon_file,
-              icon_controller, icon_sound, icon_tv, icon_camera, icon_film, icon_gear, icon_fairy, icon_about,
+              icon_controller, icon_sound, icon_tv, icon_clock, icon_camera, icon_gear, icon_fairy, icon_about,
               icon_ask]
 strip = Image.new("L", (ICON * len(PAGE_ICONS), ICON), 0)
 for i, draw in enumerate(PAGE_ICONS):
