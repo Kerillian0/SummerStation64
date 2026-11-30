@@ -308,10 +308,10 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         </select>
       </div>
       <div class="row"><label class="l" for="effect">Effect</label>
-        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option></select>
+        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option><option value="starfield">Starfield</option></select>
       </div>
       <div class="row" id="palmsRow"><span class="l">Palm trees</span><label class="check"><input type="checkbox" id="palms"> Palm silhouettes either side of the horizon</label></div>
-      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you.</p>
+      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
         Look &gt; Theme &gt; Overlay; their usual setting, Theme's, shows what the theme asks for here.</p>
     </section>
@@ -1215,10 +1215,11 @@ rounded_corners = 1</code></pre>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
-          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code></td><td>Drawn over the background and under the drifting
+          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code>, <code>starfield</code></td><td>Drawn over the background and under the drifting
             overlay, on the rows of covers and Folders: <code>aurora</code> is a slow wavy curtain of green, teal and violet light across the top,
             brightest at its lower edge. <code>horizon</code> is a synthwave horizon: a banded sun (yellow to magenta) rising from behind the covers, a dark
-            ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. Any background. The aurora costs
+            ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. <code>starfield</code> streams stars toward you out of the middle of the
+            screen, each a streak that brightens as it nears. Any background. The aurora costs
             the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
           <tr><td><code>palms</code></td><td><code>1</code> or <code>0</code></td><td>With <code>effect = horizon</code>: palm tree silhouettes either
             side of the horizon. Edit Theme has it as Palm trees.</td></tr>
@@ -1817,8 +1818,26 @@ rounded_corners = 1</code></pre>
       });
     }
   }
+  // The starfield, as bg_effect.c: each star's depth from the time passed (a loop of 1 to 0.06), placed by its number.
+  function drawStarfield(c, w, h){
+    var t = performance.now() / 1000, sx = w / 640, sy = h / 480;
+    c.save(); c.lineCap = 'round';
+    for (var i = 0; i < 64; i++) {
+      var r1 = ((i * 2654435761) >>> 0) / 4294967296, r2 = ((i * 2246822519 + 7) >>> 0) / 4294967296, r3 = ((i * 3266489917 + 3) >>> 0) / 4294967296;
+      var span = 1 - 0.06, z = 1 - ((r3 * span + t * 0.16) % span);
+      var x = (r1 * 2 - 1) * 1.6, y = (r2 * 2 - 1) * 1.2;
+      var hx = 320 + x / z * 230, hy = 240 + y / z * 230, tx = 320 + x / (z + 0.05) * 230, ty = 240 + y / (z + 0.05) * 230;
+      if (hx < -8 || hx > 648 || hy < -8 || hy > 488) continue;
+      var near = 1 - z, g = c.createLinearGradient(tx * sx, ty * sy, hx * sx, hy * sy);
+      g.addColorStop(0, 'rgba(217,217,255,0)'); g.addColorStop(1, 'rgba(217,217,255,' + (near * near) + ')');
+      c.strokeStyle = g; c.lineWidth = Math.max(1, (1.2 + 3.2 * near) * sx);
+      c.beginPath(); c.moveTo(tx * sx, ty * sy); c.lineTo(hx * sx, hy * sy); c.stroke();
+    }
+    c.restore();
+  }
   function drawEffect(c, w, h){
     if (S.effect === 'horizon') { drawHorizon(c, w, h); return; }
+    if (S.effect === 'starfield') { drawStarfield(c, w, h); return; }
     if (S.effect !== 'aurora') return;
     var t = performance.now() / 1000, n = 20, sx = w / 640, sy = h / 480;
     c.save(); c.globalAlpha = 1;
@@ -2555,7 +2574,7 @@ rounded_corners = 1</code></pre>
    * v4: 64 bytes (103 characters). Bytes 1..52 are the same as v3.
    * [0] version = 4
    * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
-   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon), bit 4 palms
+   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon, 3 starfield), bit 4 palms
    *      (the horizon's palm trees), bits 5-7 reserved, 0
    * [55..61] reserved, 0 (room for the background effects to come)
    * [62..63] CRC-16/CCITT-FALSE of bytes 0..61, big-endian
@@ -2597,7 +2616,7 @@ rounded_corners = 1</code></pre>
     return S.bgType === 'sky' || moving() || (S.overlay && S.overlay !== 'none') || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
-  var EFFECTS = ['none', 'aurora', 'horizon'];
+  var EFFECTS = ['none', 'aurora', 'horizon', 'starfield'];
   function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none'); }   // color breathing (as breathing()), an effect
   function encodeTheme(){
     var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];

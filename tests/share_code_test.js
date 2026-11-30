@@ -164,6 +164,8 @@ for (const palms of [false, true]) {
   const r = tm.decodeTheme(tm.encodeTheme());
   check(!r.error && r.theme.effect === 'horizon' && r.theme.palms === palms && r.theme.breathe === 3 && r.theme.overlay === 'dust', 'the horizon, palms ' + palms + ', comes back with its breathing and overlay');
 }
+reset({effect: 'starfield', overlay: 'none', bgType: 'solid', c1: '#05060C'});
+check(tm.decodeTheme(tm.encodeTheme()).theme.effect === 'starfield', 'the starfield comes back');
 reset({effect: 'aurora', palms: true});
 check(tm.decodeTheme(tm.encodeTheme()).theme.palms === false, 'palms only go with the horizon');
 reset({});

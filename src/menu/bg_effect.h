@@ -13,6 +13,9 @@
  *            behind the covers, a dark ground below with a grid in the
  *            theme's accent color scrolling toward you; with `palms = 1`,
  *            palm silhouettes either side (palm.png)
+ *   starfield  stars streaming toward you out of the middle of the screen,
+ *            each a short streak that brightens and lengthens as it nears
+ *            (64 stars, 128 small shaded triangles)
  * Drawn where the overlay is (the cover rows and Folders, overlay_here()),
  * not over a cover wallpaper. Animated by the clock.
  */

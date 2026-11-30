@@ -186,6 +186,86 @@ static void horizon_draw (int bright) {
     }
 }
 
+/* ---------- the starfield ---------- */
+
+#define STARS           (64)
+#define STAR_SPEED      (0.16f)     /* depth crossed a second (from 1, far, to 0.06, at your nose) */
+#define STAR_NEAREST    (0.06f)
+#define STAR_FOV        (230.0f)    /* pixels for one unit across at depth 1 */
+#define STAR_TAIL       (0.05f)     /* the streak: from this much further away to where it is */
+
+static struct { float x, y, z; } stars[STARS];
+static bool stars_made = false;
+static uint32_t stars_moved_at = 0;
+static uint32_t star_seed = 0x9E3779B9;
+
+static float star_rnd (void) {
+    star_seed ^= star_seed << 13;
+    star_seed ^= star_seed >> 17;
+    star_seed ^= star_seed << 5;
+    return (star_seed & 0xFFFFFF) / (float) 0x1000000;
+}
+
+static void star_new (int i, bool anywhere) {
+    stars[i].x = (star_rnd() * 2.0f - 1.0f) * 1.6f;
+    stars[i].y = (star_rnd() * 2.0f - 1.0f) * 1.2f;
+    stars[i].z = anywhere ? STAR_NEAREST + star_rnd() * (1.0f - STAR_NEAREST) : 1.0f;
+}
+
+static void starfield_draw (int bright) {
+    float w = display_get_width(), h = display_get_height();
+    float cx = w / 2.0f, cy = h / 2.0f;
+    uint32_t now = get_ticks_ms();
+    if (!stars_made) {
+        for (int i = 0; i < STARS; i++) {
+            star_new(i, true);
+        }
+        stars_made = true;
+        stars_moved_at = now;
+    }
+    float dt = (float) (uint32_t) (now - stars_moved_at) / 1000.0f;
+    stars_moved_at = now;
+    if (dt > 0.25f) {
+        dt = 0.0f;  /* back from another screen: carry on, don't jump */
+    }
+    float k = bright / 255.0f;
+    rdpq_set_mode_standard();
+    rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    for (int i = 0; i < STARS; i++) {
+        stars[i].z -= STAR_SPEED * dt;
+        if (stars[i].z < STAR_NEAREST) {
+            star_new(i, false);
+        }
+        float z = stars[i].z, tail_z = z + STAR_TAIL;
+        float hx = cx + stars[i].x / z * STAR_FOV, hy = cy + stars[i].y / z * STAR_FOV;
+        if (hx < -8 || hx > w + 8 || hy < -8 || hy > h + 8) {
+            star_new(i, false);     /* flown past the edge */
+            continue;
+        }
+        float tx = cx + stars[i].x / tail_z * STAR_FOV, ty = cy + stars[i].y / tail_z * STAR_FOV;
+        float near = 1.0f - z;                      /* 0 far away, about 1 close */
+        float alpha = near * near;
+        float half = 0.6f + 1.6f * near;            /* thicker as it nears */
+        /* Across the streak: a little sideways step at the head. */
+        float dx = hx - tx, dy = hy - ty, len = sqrtf(dx * dx + dy * dy);
+        if (len < 0.5f) {
+            dx = 1.0f; dy = 0.0f; len = 1.0f;       /* far away: a dot */
+            tx = hx - 1.0f;
+        }
+        float px = -dy / len * half, py = dx / len * half;
+        float c = 0.85f * k, b = 1.0f * k;
+        float a[6], bb[6], cc[6], d[6];
+        corner(a, tx, ty, c, c, b, 0.0f);
+        corner(bb, hx + px, hy + py, c, c, b, alpha);
+        corner(cc, hx - px, hy - py, c, c, b, alpha);
+        rdpq_triangle(&TRIFMT_SHADE, a, bb, cc);
+        /* The head's round end: a short tip beyond it. */
+        corner(d, hx + dx / len * half, hy + dy / len * half, c, c, b, alpha);
+        rdpq_triangle(&TRIFMT_SHADE, bb, d, cc);
+    }
+}
+
 void bg_effect_draw (int bright) {
     if (!overlay_shown_here() || safe_mode_active()) {
         return;
@@ -199,6 +279,11 @@ void bg_effect_draw (int bright) {
         case THEME_EFFECT_HORIZON:
             rdpq_mode_push();
                 horizon_draw(bright);
+            rdpq_mode_pop();
+            break;
+        case THEME_EFFECT_STARFIELD:
+            rdpq_mode_push();
+                starfield_draw(bright);
             rdpq_mode_pop();
             break;
         default:

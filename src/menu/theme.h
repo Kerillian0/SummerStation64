@@ -62,6 +62,7 @@ typedef enum {
     THEME_EFFECT_NONE,
     THEME_EFFECT_AURORA,
     THEME_EFFECT_HORIZON,
+    THEME_EFFECT_STARFIELD,
     THEME_EFFECT_COUNT
 } theme_effect_t;
 
