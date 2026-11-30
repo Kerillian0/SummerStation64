@@ -33,7 +33,7 @@ The icons are kept as small as the console allows:
 - avatar_disc.png: a 64 x 64 white disc in 16 shades (2 KB), the round
   ring behind a profile picture, tinted to the player's color. Larger than
   button.png so its edge stays sharp at the picture's size.
-- settings_icons.png: Settings' 23 page icons, 18 x 18 each side by side
+- settings_icons.png: Settings' 24 page icons, 18 x 18 each side by side
   (378 x 18), white in 16 shades (about 3.4 KB), tinted by the menu.
 """
 from PIL import Image, ImageDraw
@@ -352,6 +352,10 @@ def icon_covers(d, k):      # a row of covers: the middle one larger
     d.rectangle(p(k, 14, 5, 17.5, 13), fill=W)
     d.rectangle(p(k, 5.5, 2, 12.5, 16), fill=W)
     d.rectangle(p(k, 7, 3.5, 11, 6), fill=0)
+def icon_layout(d, k):      # a screen's layout: a bar on top, a big middle, a strip below (Look > Layout)
+    d.rectangle(p(k, 1, 1.5, 17, 4.5), fill=W)
+    d.rectangle(p(k, 4, 6, 14, 12.5), fill=W)
+    d.rectangle(p(k, 1, 14, 17, 16.5), fill=160)
 def icon_box(d, k):         # a cube seen from above
     top = [(9, 1), (16.5, 5), (9, 9), (1.5, 5)]
     d.polygon([(x * k, y * k) for x, y in top], fill=W)
@@ -449,7 +453,7 @@ def icon_ask(d, k):         # a speech bubble with three dots (Help > Questions)
     for x in (5, 9, 13):
         d.ellipse(p(k, x - 1.4, 5.6, x + 1.4, 8.4), fill=0)
 
-PAGE_ICONS = [icon_theme, icon_background, icon_covers, icon_box, icon_badges, icon_info, icon_fairy, icon_power,
+PAGE_ICONS = [icon_theme, icon_background, icon_covers, icon_layout, icon_box, icon_badges, icon_info, icon_fairy, icon_power,
               icon_library, icon_names, icon_folder, icon_save, icon_tabs, icon_profile, icon_file,
               icon_controller, icon_sound, icon_tv, icon_camera, icon_film, icon_gear, icon_about,
               icon_ask]

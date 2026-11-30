@@ -17,4 +17,18 @@ void carousel_draw (menu_t *menu);
 /** The collection whose games are on the Games list now (Collections tab or a collection's tab), or -1 (browser.c). */
 int browser_collection_shown (void);
 
+/** Option `cover_size` (Look > Layout > Cover Size). */
+typedef enum {
+    COVER_SIZE_SMALL,
+    COVER_SIZE_NORMAL,
+    COVER_SIZE_LARGE,
+    COVER_SIZE_COUNT
+} cover_size_t;
+
+/** Name of a Cover Size value, for Settings. */
+const char *carousel_cover_size_name (int value);
+
+/** The middle cover's middle height and size at the Cover Size in use (browser.c). */
+void carousel_middle (int *center_y, int *w, int *h);
+
 #endif /* CAROUSEL_H__ */

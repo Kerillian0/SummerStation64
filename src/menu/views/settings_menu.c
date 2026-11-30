@@ -14,6 +14,7 @@
 #include "../game_start.h"
 #include "../builtin_themes.h"
 #include "../card_themes.h"
+#include "../carousel.h"
 #include "../wallpaper.h"
 #include "../day_night.h"
 #include "../overlay.h"
@@ -484,6 +485,11 @@ static const item_t background_items[] = {
     ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
 };
 
+static const item_t layout_items[] = {
+    CHOICES("Cover Size", OPTION_COVER_SIZE, COVER_SIZE_COUNT, carousel_cover_size_name, NULL,
+        "How big the covers are on the rows of covers. Large fills more of the screen; Small leaves more room around them. The covers' bottom edge stays where it is."),
+};
+
 static const item_t cover_items[] = {
     FEATURE("Cover Art", FEATURE_COVER_ART, "Show box art on the selected cover."),
     CHOICES("Show Games As", OPTION_COVER_STYLE, COVER_STYLE_COUNT, carousel_art_style_name, NULL,
@@ -847,6 +853,7 @@ static const category_t look_pages[] = {
     { "Theme", theme_items, COUNT(theme_items) },
     { "Background", background_items, COUNT(background_items) },
     { "Covers", cover_items, COUNT(cover_items) },
+    { "Layout", layout_items, COUNT(layout_items) },
     { "3D Boxes", box_items, COUNT(box_items) },
     { "Badges", badge_items, COUNT(badge_items) },
     { "Game Info", game_info_items, COUNT(game_info_items) },

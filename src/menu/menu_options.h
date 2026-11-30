@@ -76,6 +76,7 @@ typedef enum {
     OPTION_DAY_FROM,    /**< the hour day starts, 0-23 (7) */
     OPTION_OVERLAY,     /**< an overlay_choice_t value: snow, leaves... over the background (overlay.h) */
     OPTION_ACCENT_FOLLOW,   /**< 1: on the cover rows the accent takes the selected cover's color (accent_follow.h) */
+    OPTION_COVER_SIZE,  /**< a cover_size_t value: the cover rows' covers smaller or larger (carousel.h) */
     OPTION_COUNT
 } option_t;
 

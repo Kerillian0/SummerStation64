@@ -16,6 +16,7 @@
 #include "play_stats.h"
 #include "sound.h"
 #include "theme.h"
+#include "carousel.h"
 #include "versions_screen.h"
 #include "path.h"
 #include "ui_components.h"
@@ -30,9 +31,7 @@
 
 /* Where the cover row's selected cover is: the column grows out of it. */
 #define FROM_X          (320)
-#define FROM_Y          (180)
-#define FROM_W          (224)
-#define FROM_H          (160)
+/* The middle cover's place and size come from carousel_middle() (they follow Cover Size). */
 
 /* The column. */
 #define MIDDLE_Y        (226)
@@ -518,9 +517,11 @@ void versions_screen_draw (menu_t *menu) {
     }
 
     float pos = shown();
+    int from_y, from_w, from_h;
+    carousel_middle(&from_y, &from_w, &from_h);
     float cx = FROM_X + (column_x() - FROM_X) * e;
-    float cy = FROM_Y + (MIDDLE_Y - FROM_Y) * e;
-    float big_w = FROM_W + (BIG_W - FROM_W) * e, big_h = FROM_H + (BIG_H - FROM_H) * e;
+    float cy = from_y + (MIDDLE_Y - from_y) * e;
+    float big_w = from_w + (BIG_W - from_w) * e, big_h = from_h + (BIG_H - from_h) * e;
     int nearest = (int) (pos + 0.5f);
 
     rdpq_set_scissor(0, CLIP_Y0, DISPLAY_WIDTH, CLIP_Y1);

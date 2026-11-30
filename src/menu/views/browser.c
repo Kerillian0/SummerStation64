@@ -1666,6 +1666,10 @@ static void browser_show_shelf (menu_t *menu, bool homebrew, bool retro, bool ha
     }
 }
 
+const char *carousel_cover_size_name (int value) {
+    return (value == COVER_SIZE_SMALL) ? "Small" : (value == COVER_SIZE_NORMAL) ? "Normal" : (value == COVER_SIZE_LARGE) ? "Large" : "";
+}
+
 // The collection whose games are on the row (the Collections tab or a
 // collection's own tab), or -1: for its theme (collection_theme.h).
 int browser_collection_shown (void) {
@@ -1988,12 +1992,31 @@ static void process (menu_t *menu) {
 #define BROWSER_CAROUSEL 1
 
 #if BROWSER_CAROUSEL
-#define CAROUSEL_CENTER_Y   180
-#define CAROUSEL_CENTER_W   224
-#define CAROUSEL_CENTER_H   160
-#define CAROUSEL_SIDE_W     144
-#define CAROUSEL_SIDE_H     104
-#define CAROUSEL_GAP        16
+// Look > Layout > Cover Size: the row drawn smaller or larger, its bottom
+// edge kept where it is (the same gap above the title panel), so a larger row
+// grows up into the room under the tab bar.
+static float cover_size_k (void) {
+    switch (options_get(OPTION_COVER_SIZE)) {
+        case COVER_SIZE_SMALL: return 0.86f;
+        case COVER_SIZE_LARGE: return 1.12f;
+        default: return 1.0f;
+    }
+}
+#define CAROUSEL_BOTTOM     260     // the middle cover's bottom edge, at every size
+#define CAROUSEL_CENTER_W   ((int) (224 * cover_size_k()))
+#define CAROUSEL_CENTER_H   ((int) (160 * cover_size_k()))
+#define CAROUSEL_CENTER_Y   (CAROUSEL_BOTTOM - CAROUSEL_CENTER_H / 2)
+#define CAROUSEL_SIDE_W     ((int) (144 * cover_size_k()))
+#define CAROUSEL_SIDE_H     ((int) (104 * cover_size_k()))
+#define CAROUSEL_GAP        ((int) (16 * cover_size_k()))
+
+// Where the middle cover sits and how big it is, at the Cover Size in use
+// (the versions column grows out of it).
+void carousel_middle (int *center_y, int *w, int *h) {
+    *center_y = CAROUSEL_CENTER_Y;
+    *w = CAROUSEL_CENTER_W;
+    *h = CAROUSEL_CENTER_H;
+}
 #define CAROUSEL_ANGLED_W   (0.80f) // Angled Side Covers: a side cover's width when turned away...
 #define CAROUSEL_ANGLED_FAR (0.90f) // ...and the height of its far edge, against the near one
 #define CAROUSEL_SIDE_BOX_YAW (40.0f) // 3D Side Covers with Angled Side Covers on: degrees each box turns toward the middle
