@@ -308,9 +308,10 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         </select>
       </div>
       <div class="row"><label class="l" for="effect">Effect</label>
-        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option></select>
+        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option></select>
       </div>
-      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top.</p>
+      <div class="row" id="palmsRow"><span class="l">Palm trees</span><label class="check"><input type="checkbox" id="palms"> Palm silhouettes either side of the horizon</label></div>
+      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
         Look &gt; Theme &gt; Overlay; their usual setting, Theme's, shows what the theme asks for here.</p>
     </section>
@@ -1214,9 +1215,13 @@ rounded_corners = 1</code></pre>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
-          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code></td><td>Drawn over the background and under the drifting
+          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code></td><td>Drawn over the background and under the drifting
             overlay, on the rows of covers and Folders: <code>aurora</code> is a slow wavy curtain of green, teal and violet light across the top,
-            brightest at its lower edge. Any background. It costs the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
+            brightest at its lower edge. <code>horizon</code> is a synthwave horizon: a banded sun (yellow to magenta) rising from behind the covers, a dark
+            ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. Any background. The aurora costs
+            the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
+          <tr><td><code>palms</code></td><td><code>1</code> or <code>0</code></td><td>With <code>effect = horizon</code>: palm tree silhouettes either
+            side of the horizon. Edit Theme has it as Palm trees.</td></tr>
           <tr><td><code>breathe</code></td><td><code>0</code> to <code>10</code></td><td>Solid and gradient only: the background's colors swing
             slowly round the color wheel and back over a minute, keeping their brightness. <code>1</code> is a hint, <code>10</code> turns them
             60 degrees either way; <code>0</code> (or leaving it out) keeps them still. Edit Theme has it as Color breathing.</td></tr>
@@ -1554,7 +1559,7 @@ rounded_corners = 1</code></pre>
   ];
 
   var DEFAULTS = {name:'Midnight Gradient',author:'',bgType:'gradient',dir:'vertical',c1:'#1B2A4A',c2:'#0B0E14',useC3:false,c3:'#3A2F6B',
-    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,effect:'none',crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
+    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,effect:'none',palms:false,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
     screen:'games'};
   FRAME_KEYS.forEach(function(k){ DEFAULTS[k] = FRAME_STOCK[k]; });
   FEATURES.forEach(function(f){ DEFAULTS['f_' + f.key] = -1; });   // -1 not set, 0 off, 1 on
@@ -1667,7 +1672,8 @@ rounded_corners = 1</code></pre>
   $('dither').addEventListener('change', function(e){ S.dither = e.target.checked; changed(); });
   $('skyDrift').addEventListener('input', function(e){ S.drift = +e.target.value; syncInputs(); changed(); });
   $('skyClock').addEventListener('change', function(e){ S.timeOfDay = e.target.checked; changed(); });
-  $('effect').addEventListener('change', function(e){ S.effect = e.target.value; changed(); });
+  $('effect').addEventListener('change', function(e){ S.effect = e.target.value; syncInputs(); changed(); });
+  $('palms').addEventListener('change', function(e){ S.palms = e.target.checked; changed(); });
   $('breathe').addEventListener('input', function(e){ S.breathe = +e.target.value; syncInputs(); changed(); });
   $('overlay').addEventListener('change', function(e){ S.overlay = e.target.value; changed(); });
   $('crt').addEventListener('change', function(e){ S.crt = e.target.checked; changed(true); render(); });
@@ -1698,7 +1704,7 @@ rounded_corners = 1</code></pre>
     }
     $('gradOnly').hidden = !grad;
     $('skyOnly').hidden = !sky; $('skyDrift').value = S.drift; $('skyDriftOut').textContent = driftName(S.drift); $('skyClock').checked = !!S.timeOfDay; $('overlay').value = S.overlay || 'none';
-    $('effect').value = S.effect || 'none';
+    $('effect').value = S.effect || 'none'; $('palmsRow').hidden = S.effect !== 'horizon'; $('palms').checked = !!S.palms;
     var breathes = S.bgType === 'gradient' || S.bgType === 'solid';
     $('breatheRow').hidden = $('breatheHint').hidden = !breathes; $('breathe').value = S.breathe | 0; $('breatheOut').textContent = (S.breathe | 0) ? S.breathe : 'Off';
     $('patternSection').hidden = sky;
@@ -1760,7 +1766,51 @@ rounded_corners = 1</code></pre>
   }
 
   // The background effect in the preview (bg_effect.c): the aurora's curtain, the same sums.
+  // The synthwave horizon, with bg_effect.c's sums (640 x 480 scaled to the preview).
+  var palmImg = null;
+  function drawHorizon(c, w, h){
+    var sx = w / 640, sy = h / 480, HY = 280, R = 170, cx = 320, cy = HY + 8, top = cy - R, t = performance.now() / 1000;
+    var stops = [[255, 224, 74], [255, 138, 61], [255, 61, 138]];
+    function sunAt(f){ var a = f < 0.5 ? stops[0] : stops[1], b = f < 0.5 ? stops[1] : stops[2], u = f < 0.5 ? f * 2 : f * 2 - 1; return 'rgb(' + [0, 1, 2].map(function(i){ return Math.round(a[i] + (b[i] - a[i]) * u); }).join(',') + ')'; }
+    for (var i = 0; i < 36; i++) {
+      var y0 = top + (HY - top) * i / 36, y1 = top + (HY - top) * (i + 1) / 36, down = ((y0 + y1) / 2 - top) / (HY - top);
+      if (down > 0.5 && i % 2) y0 = y0 + (y1 - y0) * (0.15 + 0.8 * (down - 0.5) * 2);
+      var half = Math.sqrt(Math.max(0, R * R - (y1 - cy) * (y1 - cy)));
+      c.fillStyle = sunAt((y0 - top) / (HY - top)); c.fillRect((cx - half) * sx, y0 * sy, half * 2 * sx, (y1 - y0) * sy + 0.5);
+    }
+    var c2 = rgbOf(S.c2), gt = [c2[0] * 0.3 + 8, c2[1] * 0.3, c2[2] * 0.3 + 13], gl = gt.map(function(v){ return v * 0.25; });
+    var acc = rgbOf(S.accent), gg = c.createLinearGradient(0, HY * sy, 0, h);
+    gg.addColorStop(0, 'rgb(' + gt.map(Math.round).join(',') + ')'); gg.addColorStop(1, 'rgb(' + gl.map(Math.round).join(',') + ')');
+    c.fillStyle = gg; c.fillRect(0, HY * sy, w, h - HY * sy);
+    var mixC = function(f){ return 'rgb(' + [0, 1, 2].map(function(i){ return Math.round(gt[i] + (acc[i] - gt[i]) * f); }).join(',') + ')'; };
+    for (var k = -9; k <= 9; k++) {
+      var gl2 = c.createLinearGradient(0, HY * sy, 0, h); gl2.addColorStop(0, mixC(0)); gl2.addColorStop(1, mixC(1));
+      c.strokeStyle = gl2; c.lineWidth = 2 * sx; c.beginPath(); c.moveTo((320 + k * 1.2) * sx, HY * sy); c.lineTo((320 + k * 96) * sx, h); c.stroke();
+    }
+    var phase = (t * 0.45) % 1, ground = 480 - HY;
+    for (var j = 0; j < 14; j++) {
+      var y = HY + ground * 1.2 / (j + 1 - phase + 1.2);
+      if (y >= 480 || y <= HY + 1) continue;
+      var near = (y - HY) / ground;
+      c.fillStyle = mixC(near); c.fillRect(0, y * sy, w, (near > 0.5 ? 3 : 2) * sy);
+    }
+    if (S.palms) {
+      c.fillStyle = 'rgb(' + gl.map(Math.round).join(',') + ')';
+      [[64, 2.4, 1], [128, 1.7, 1], [576, 2.4, -1], [504, 1.9, -1]].forEach(function(p){
+        var s2 = p[1], bx = p[0] * sx, by = (HY + 14) * sy, k2 = s2 * sx;
+        c.save(); c.translate(bx, by); c.scale(p[2] * k2, k2);
+        c.beginPath(); c.moveTo(-3, 0); c.quadraticCurveTo(0, -18, 3, -31); c.lineTo(5, -31); c.quadraticCurveTo(2, -18, 1, 0); c.fill();
+        [[-175, 14, 11], [-145, 13, 12], [-105, 8, 6], [-70, 9, 7], [-35, 13, 12], [-5, 14, 11], [155, 9, 5]].forEach(function(f){
+          var a = f[0] * Math.PI / 180; c.beginPath(); c.moveTo(3, -31);
+          c.quadraticCurveTo(3 + Math.cos(a) * f[1] * 0.5, -31 + Math.sin(a) * f[1] * 0.5 - 2, 3 + Math.cos(a) * f[1], -31 + Math.sin(a) * f[1] + f[2]);
+          c.quadraticCurveTo(3 + Math.cos(a) * f[1] * 0.5, -31 + Math.sin(a) * f[1] * 0.5 + 2, 3, -31); c.fill();
+        });
+        c.restore();
+      });
+    }
+  }
   function drawEffect(c, w, h){
+    if (S.effect === 'horizon') { drawHorizon(c, w, h); return; }
     if (S.effect !== 'aurora') return;
     var t = performance.now() / 1000, n = 20, sx = w / 640, sy = h / 480;
     c.save(); c.globalAlpha = 1;
@@ -2367,6 +2417,7 @@ rounded_corners = 1</code></pre>
     if (S.overlay && S.overlay !== 'none') L.push('overlay = ' + S.overlay);
     if (breathing()) L.push('breathe = ' + S.breathe);
     if (S.effect && S.effect !== 'none') L.push('effect = ' + S.effect);
+    if (S.effect === 'horizon' && S.palms) L.push('palms = 1');
     L.push('dither = ' + (S.dither ? 1 : 0), '', '[pattern]', 'style = ' + (S.bgType === 'sky' ? 'none' : S.pattern));
     if (S.pattern !== 'none' && S.bgType !== 'sky') L.push('color = ' + hx(S.pColor), 'size = ' + S.pSize, 'opacity = ' + S.pOpacity);
     if (S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion !== 'none') L.push('motion = ' + S.pMotion, 'speed = ' + S.pSpeed);
@@ -2496,7 +2547,8 @@ rounded_corners = 1</code></pre>
    * v4: 64 bytes (103 characters). Bytes 1..52 are the same as v3.
    * [0] version = 4
    * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
-   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora), bits 4-7 reserved, 0
+   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon), bit 4 palms
+   *      (the horizon's palm trees), bits 5-7 reserved, 0
    * [55..61] reserved, 0 (room for the background effects to come)
    * [62..63] CRC-16/CCITT-FALSE of bytes 0..61, big-endian
    *
@@ -2537,7 +2589,7 @@ rounded_corners = 1</code></pre>
     return S.bgType === 'sky' || moving() || (S.overlay && S.overlay !== 'none') || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
-  var EFFECTS = ['none', 'aurora'];
+  var EFFECTS = ['none', 'aurora', 'horizon'];
   function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none'); }   // color breathing (as breathing()), an effect
   function encodeTheme(){
     var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];
@@ -2553,7 +2605,7 @@ rounded_corners = 1</code></pre>
     if (version >= 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
     if (version >= 4) {
       if (S.bgType === 'gradient' || S.bgType === 'solid') b[53] = Math.max(0, Math.min(10, S.breathe | 0));
-      b[54] = Math.max(0, EFFECTS.indexOf(S.effect || 'none'));
+      b[54] = Math.max(0, EFFECTS.indexOf(S.effect || 'none')) | (S.effect === 'horizon' && S.palms ? 16 : 0);
     }
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
@@ -2607,6 +2659,7 @@ rounded_corners = 1</code></pre>
     }
     t.breathe = version >= 4 ? Math.min(10, bytes[53] & 15) : 0;
     t.effect = version >= 4 ? (EFFECTS[bytes[54] & 15] || 'none') : 'none';
+    t.palms = version >= 4 && t.effect === 'horizon' && !!(bytes[54] & 16);
     t.dir = DIRS[(bytes[25] >> 2) & 3];
     t.useC3 = !!(bytes[25] & 16);
     t.dither = !!(bytes[25] & 32);

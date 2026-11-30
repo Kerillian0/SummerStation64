@@ -262,7 +262,8 @@ IMAGES = \
 	overlay_petal.png \
 	overlay_rain.png \
 	overlay_bubble.png \
-	overlay_confetti.png
+	overlay_confetti.png \
+	palm.png
 
 # The smallest formats that hold them: 16 colors for the paks, 16 shades for the button disc.
 MKSPRITE_FLAGS ?= --format CI4
@@ -290,6 +291,7 @@ $(FILESYSTEM_DIR)/menu/sprites/overlay_petal.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_rain.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_bubble.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_confetti.sprite: MKSPRITE_FLAGS=--format I4
+$(FILESYSTEM_DIR)/menu/sprites/palm.sprite: MKSPRITE_FLAGS=--format I4
 
 OBJS = $(addprefix $(BUILD_DIR)/, $(addsuffix .o,$(basename $(SRCS))))
 MINIZ_OBJS = $(filter $(BUILD_DIR)/libs/miniz/%.o,$(OBJS))

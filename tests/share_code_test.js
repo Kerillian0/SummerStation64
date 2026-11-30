@@ -159,6 +159,13 @@ for (const bg of ['sky', 'gradient', 'ocean']) {
   const r = tm.decodeTheme(tm.encodeTheme());
   check(!r.error && r.version === 4 && r.theme.effect === 'aurora' && r.theme.overlay === 'stars' && r.theme.bgType === bg, 'the aurora over a ' + bg + ' comes back in a v4 code (' + (r.error || r.theme.effect) + ')');
 }
+for (const palms of [false, true]) {
+  reset({effect: 'horizon', palms: palms, breathe: 3, overlay: 'dust'});
+  const r = tm.decodeTheme(tm.encodeTheme());
+  check(!r.error && r.theme.effect === 'horizon' && r.theme.palms === palms && r.theme.breathe === 3 && r.theme.overlay === 'dust', 'the horizon, palms ' + palms + ', comes back with its breathing and overlay');
+}
+reset({effect: 'aurora', palms: true});
+check(tm.decodeTheme(tm.encodeTheme()).theme.palms === false, 'palms only go with the horizon');
 reset({});
 check(tm.decodeTheme(tm.encodeTheme()).theme.effect === 'none', 'no effect comes back as none');
 reset({bgType: 'sky', breathe: 6, c3: '#6C86C8', useC3: true});

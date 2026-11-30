@@ -61,6 +61,131 @@ static void aurora_draw (int bright) {
     }
 }
 
+/* ---------- the synthwave horizon ---------- */
+
+#define HORIZON_Y       (280)       /* just under the covers' bottom edge (260) */
+#define SUN_RADIUS      (170.0f)    /* wide enough to glow out between the covers; Folders shows it whole */
+#define SUN_SLICES      (36)
+#define GRID_SPEED      (0.45f)     /* grid lines passed a second */
+
+static sprite_t *palm = NULL;
+
+static float mixf (float a, float b, float t) {
+    return a + (b - a) * t;
+}
+
+/* The sun: horizontal slices of a circle from its top down to the horizon,
+   yellow to orange to magenta, with gaps cut across its lower half that get
+   taller toward the horizon. Solid, so cheap. */
+static void sun_draw (float k) {
+    float w = display_get_width();
+    float cx = w / 2.0f, cy = HORIZON_Y + 8.0f, top = cy - SUN_RADIUS;
+    static const float stops[3][3] = { { 1.00f, 0.88f, 0.29f }, { 1.00f, 0.54f, 0.24f }, { 1.00f, 0.24f, 0.54f } };
+    for (int i = 0; i < SUN_SLICES; i++) {
+        float y0 = top + (HORIZON_Y - top) * i / SUN_SLICES;
+        float y1 = top + (HORIZON_Y - top) * (i + 1) / SUN_SLICES;
+        float mid = (y0 + y1) / 2.0f;
+        float down = (mid - top) / (HORIZON_Y - top);      /* 0 at its top, 1 at the horizon */
+        if (down > 0.5f) {
+            /* The bands: every other slice in the lower half loses its lower part, more toward the horizon. */
+            float gap = (down - 0.5f) * 2.0f;
+            if (i % 2) {
+                y0 = mixf(y0, y1, 0.15f + 0.8f * gap);
+            }
+        }
+        float half0 = sqrtf(fmaxf(0.0f, SUN_RADIUS * SUN_RADIUS - (y0 - cy) * (y0 - cy)));
+        float half1 = sqrtf(fmaxf(0.0f, SUN_RADIUS * SUN_RADIUS - (y1 - cy) * (y1 - cy)));
+        float c0[3], c1[3];
+        for (int ch = 0; ch < 3; ch++) {
+            float t0 = (y0 - top) / (HORIZON_Y - top), t1 = (y1 - top) / (HORIZON_Y - top);
+            c0[ch] = (t0 < 0.5f ? mixf(stops[0][ch], stops[1][ch], t0 * 2.0f) : mixf(stops[1][ch], stops[2][ch], t0 * 2.0f - 1.0f)) * k;
+            c1[ch] = (t1 < 0.5f ? mixf(stops[0][ch], stops[1][ch], t1 * 2.0f) : mixf(stops[1][ch], stops[2][ch], t1 * 2.0f - 1.0f)) * k;
+        }
+        float a[6], b[6], c[6], d[6];
+        corner(a, cx - half0, y0, c0[0], c0[1], c0[2], 1.0f);
+        corner(b, cx + half0, y0, c0[0], c0[1], c0[2], 1.0f);
+        corner(c, cx + half1, y1, c1[0], c1[1], c1[2], 1.0f);
+        corner(d, cx - half1, y1, c1[0], c1[1], c1[2], 1.0f);
+        rdpq_triangle(&TRIFMT_SHADE, a, b, c);
+        rdpq_triangle(&TRIFMT_SHADE, a, c, d);
+    }
+}
+
+static void horizon_draw (int bright) {
+    float k = bright / 255.0f;
+    float w = display_get_width(), h = display_get_height();
+    const theme_t *t = theme_get();
+    float accent[3] = { t->accent.r / 255.0f * k, t->accent.g / 255.0f * k, t->accent.b / 255.0f * k };
+    /* The ground: the theme's second color made very dark, darker still toward the bottom. */
+    float g_top[3] = { t->color2.r / 255.0f * 0.30f * k + 0.03f * k, t->color2.g / 255.0f * 0.30f * k, t->color2.b / 255.0f * 0.30f * k + 0.05f * k };
+    float g_low[3] = { g_top[0] * 0.25f, g_top[1] * 0.25f, g_top[2] * 0.25f };
+
+    rdpq_set_mode_standard();
+    rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+    rdpq_mode_dithering(DITHER_BAYER_NONE);
+    sun_draw(k);
+
+    float a[6], b[6], c[6], d[6];
+    corner(a, 0, HORIZON_Y, g_top[0], g_top[1], g_top[2], 1.0f);
+    corner(b, w, HORIZON_Y, g_top[0], g_top[1], g_top[2], 1.0f);
+    corner(c, w, h, g_low[0], g_low[1], g_low[2], 1.0f);
+    corner(d, 0, h, g_low[0], g_low[1], g_low[2], 1.0f);
+    rdpq_triangle(&TRIFMT_SHADE, a, b, c);
+    rdpq_triangle(&TRIFMT_SHADE, a, c, d);
+
+    /* The grid's long lines, meeting at the middle of the horizon: dark there, the accent at the bottom. */
+    float ground = h - HORIZON_Y;
+    for (int i = -9; i <= 9; i++) {
+        float xb = w / 2.0f + i * 96.0f;
+        float half = 1.5f;
+        corner(a, w / 2.0f + i * 1.2f - 0.5f, HORIZON_Y, g_top[0], g_top[1], g_top[2], 1.0f);
+        corner(b, w / 2.0f + i * 1.2f + 0.5f, HORIZON_Y, g_top[0], g_top[1], g_top[2], 1.0f);
+        corner(c, xb + half, h, accent[0], accent[1], accent[2], 1.0f);
+        corner(d, xb - half, h, accent[0], accent[1], accent[2], 1.0f);
+        rdpq_triangle(&TRIFMT_SHADE, a, b, c);
+        rdpq_triangle(&TRIFMT_SHADE, a, c, d);
+    }
+    /* The cross lines, coming toward you; closer ones lower, brighter and thicker. */
+    float phase = fmodf(get_ticks_ms() / 1000.0f * GRID_SPEED, 1.0f);
+    rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
+    for (int j = 0; j < 14; j++) {
+        float depth = j + 1.0f - phase;
+        float y = HORIZON_Y + ground * 1.2f / (depth + 1.2f);
+        if (y >= h || y <= HORIZON_Y + 1.0f) {
+            continue;
+        }
+        float near = (y - HORIZON_Y) / ground;    /* 0 at the horizon, 1 at the bottom */
+        float thick = (near > 0.5f) ? 3.0f : 2.0f;
+        float r = mixf(g_top[0], accent[0], near), g = mixf(g_top[1], accent[1], near), bl = mixf(g_top[2], accent[2], near);
+        rdpq_set_prim_color(RGBA32((uint8_t) (r * 255.0f), (uint8_t) (g * 255.0f), (uint8_t) (bl * 255.0f), 0xFF));
+        int y0 = ((int) y) & ~1;    /* even rows: steady on 240p */
+        rdpq_fill_rectangle(0, y0, w, y0 + (int) thick);
+    }
+
+    if (t->palms) {
+        if (!palm) {
+            palm = sprite_load("rom:/menu/sprites/palm.sprite");
+        }
+        if (palm) {
+            /* Dark against the sun's glow: the ground's color, a little purple. */
+            rdpq_set_mode_standard();
+            rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+            rdpq_mode_filter(FILTER_BILINEAR);
+            rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,PRIM), (TEX0,0,PRIM,0)));
+            rdpq_set_prim_color(RGBA32((uint8_t) (g_low[0] * 255.0f), (uint8_t) (g_low[1] * 255.0f), (uint8_t) (g_low[2] * 255.0f + 6.0f * k), 0xFF));
+            static const float spots[4][3] = { { 64, 2.4f, 0 }, { 128, 1.7f, 0 }, { -64, 2.4f, 1 }, { -136, 1.9f, 1 } };
+            for (int i = 0; i < 4; i++) {
+                float px = (spots[i][0] > 0) ? spots[i][0] : w + spots[i][0];
+                rdpq_sprite_blit(palm, px, HORIZON_Y + 14.0f, &(rdpq_blitparms_t) {
+                    .cx = palm->width / 2, .cy = palm->height,
+                    .scale_x = spots[i][1], .scale_y = spots[i][1],
+                    .flip_x = spots[i][2] > 0,
+                });
+            }
+        }
+    }
+}
+
 void bg_effect_draw (int bright) {
     if (!overlay_shown_here() || safe_mode_active()) {
         return;
@@ -69,6 +194,11 @@ void bg_effect_draw (int bright) {
         case THEME_EFFECT_AURORA:
             rdpq_mode_push();
                 aurora_draw(bright);
+            rdpq_mode_pop();
+            break;
+        case THEME_EFFECT_HORIZON:
+            rdpq_mode_push();
+                horizon_draw(bright);
             rdpq_mode_pop();
             break;
         default:

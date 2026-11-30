@@ -9,6 +9,10 @@
  *            top, brightest at its lower edge, its rays fading upward; 80
  *            small shaded triangles, part see-through (about a fifth of the
  *            screen: 2-3 ms of the chip)
+ *   horizon  a synthwave horizon: a banded sun (yellow to magenta) rising from
+ *            behind the covers, a dark ground below with a grid in the
+ *            theme's accent color scrolling toward you; with `palms = 1`,
+ *            palm silhouettes either side (palm.png)
  * Drawn where the overlay is (the cover rows and Folders, overlay_here()),
  * not over a cover wallpaper. Animated by the clock.
  */

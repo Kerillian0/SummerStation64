@@ -382,6 +382,21 @@ static void test_write_read_back (void) {
         theme_parse_file(&b, "/tmp/theme_write_test.ini");
         CHECK(b.effect == (theme_effect_t) e);
     }
+    /* Palm trees: written only with the horizon. */
+    for (int on = 0; on <= 1; on++) {
+        a.effect = THEME_EFFECT_HORIZON;
+        a.palms = on;
+        theme_write_file(&a, "/tmp/theme_write_test.ini");
+        start(&b);
+        theme_parse_file(&b, "/tmp/theme_write_test.ini");
+        CHECK(b.palms == (bool) on && b.effect == THEME_EFFECT_HORIZON);
+    }
+    a.effect = THEME_EFFECT_AURORA;
+    theme_write_file(&a, "/tmp/theme_write_test.ini");
+    start(&b);
+    theme_parse_file(&b, "/tmp/theme_write_test.ini");
+    CHECK(!b.palms);
+    a.palms = false;
     a.effect = THEME_EFFECT_NONE;
     start(&b);
     CHECK(theme_parse_file(&b, write_file("[background]\nbreathe = 99\n")) && b.breathe == THEME_BREATHE_MAX);

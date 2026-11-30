@@ -90,6 +90,8 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
                     t->effect = (theme_effect_t) e;
                 }
             }
+        } else if (!strcasecmp(key, "palms")) {
+            t->palms = (atoi(v) != 0);
         } else if (!strcasecmp(key, "breathe")) {
             int b = atoi(v);
             t->breathe = (b < 0) ? 0 : ((b > THEME_BREATHE_MAX) ? THEME_BREATHE_MAX : b);
@@ -145,7 +147,7 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
 }
 
 const char *theme_effect_name (int effect) {
-    static const char *const names[THEME_EFFECT_COUNT] = { "none", "aurora" };
+    static const char *const names[THEME_EFFECT_COUNT] = { "none", "aurora", "horizon" };
     return (effect >= 0 && effect < THEME_EFFECT_COUNT) ? names[effect] : "none";
 }
 
@@ -282,6 +284,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     }
     if (t->effect != THEME_EFFECT_NONE) {
         fprintf(f, "effect = %s\n", theme_effect_name(t->effect));
+    }
+    if (t->effect == THEME_EFFECT_HORIZON && t->palms) {
+        fprintf(f, "palms = 1\n");
     }
     if (t->breathe > 0 && (t->bg_type == THEME_BG_SOLID || t->bg_type == THEME_BG_GRADIENT)) {
         fprintf(f, "breathe = %d\n", t->breathe);

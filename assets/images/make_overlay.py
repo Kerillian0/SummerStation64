@@ -7,6 +7,7 @@ overlay_petal.png: a 12 x 8 cherry petal with a notch at its tip.
 overlay_rain.png:  a 4 x 32 raindrop streak, faint at the top, brightest at its foot.
 overlay_bubble.png: a 16 x 16 bubble: a thin bright ring, a faint inside, a shine.
 overlay_confetti.png: an 8 x 4 scrap of paper, slightly soft at its ends.
+palm.png:          a 32 x 48 palm tree silhouette (the horizon effect, bg_effect.c), solid.
 All white in 16 shades (built as I4): the menu tints them as it draws, and
 the shade is also how see-through they are. Fireflies use the fairy's glow.
 Run from assets/images (needs Pillow).
@@ -86,4 +87,32 @@ for y in range(4):
     cp[7, y] = 200
 confetti.save("overlay_confetti.png")
 
-print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32, overlay_bubble.png 16x16, overlay_confetti.png 8x4")
+# Palm: a trunk leaning and curving up from the bottom, six fronds drooping from its top.
+big = Image.new("L", (32 * K, 48 * K), 0)
+d = ImageDraw.Draw(big)
+crown = (19.0, 17.0)
+pts_l, pts_r = [], []
+for i in range(21):
+    t = i / 20
+    x = 13.0 + 6.0 * t + 2.5 * math.sin(t * math.pi)    # leaning right, a gentle bow
+    y = 48.0 - t * (48.0 - crown[1])
+    half = 2.2 - 1.0 * t
+    pts_l.append(((x - half) * K, y * K))
+    pts_r.append(((x + half) * K, y * K))
+d.polygon(pts_l + list(reversed(pts_r)), fill=255)
+for ang, length, droop in ((-175, 14, 11), (-145, 13, 12), (-105, 8, 6), (-70, 9, 7), (-35, 13, 12), (-5, 14, 11), (155, 9, 5)):
+    a = math.radians(ang)
+    leaf = []
+    for i in range(13):
+        t = i / 12
+        x = crown[0] + math.cos(a) * length * t
+        y = crown[1] + math.sin(a) * length * t + droop * t * t
+        leaf.append((x, y, 2.4 * math.sin(t * math.pi) + 0.3))
+    upper = [((x) * K, (y - w) * K) for x, y, w in leaf]
+    lower = [((x) * K, (y + w) * K) for x, y, w in reversed(leaf)]
+    d.polygon(upper + lower, fill=255)
+d.ellipse(((crown[0] - 2.4) * K, (crown[1] - 2.4) * K, (crown[0] + 2.4) * K, (crown[1] + 2.4) * K), fill=255)
+palm = shrink(big, 32, 48)
+palm.save("palm.png")
+
+print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32, overlay_bubble.png 16x16, overlay_confetti.png 8x4, palm.png 32x48")

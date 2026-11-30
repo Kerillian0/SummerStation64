@@ -57,6 +57,7 @@ static void theme_set_defaults (theme_t *t) {
     t->drift = THEME_DRIFT_USUAL;
     t->breathe = 0;
     t->effect = THEME_EFFECT_NONE;
+    t->palms = false;
     t->time_of_day = false;
     t->overlay = THEME_OVERLAY_NONE;
     t->pattern = THEME_PATTERN_NONE;

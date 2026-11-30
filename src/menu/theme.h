@@ -61,6 +61,7 @@ typedef enum {
 typedef enum {
     THEME_EFFECT_NONE,
     THEME_EFFECT_AURORA,
+    THEME_EFFECT_HORIZON,
     THEME_EFFECT_COUNT
 } theme_effect_t;
 
@@ -115,6 +116,7 @@ typedef struct {
     bool dither;
     theme_overlay_t overlay;    /* what the theme asks to drift over its background (the player's Overlay setting decides) */
     theme_effect_t effect;      /* drawn over the background, under the overlay (theme.ini `effect`; bg_effect.h) */
+    bool palms;         /* the horizon effect: palm silhouettes either side (theme.ini `palms`) */
     bool time_of_day;   /* sky: its colors follow the clock (theme.ini `time_of_day`); the theme's own are the night look */
     int drift;          /* sky: how fast the clouds drift (theme.ini `drift`), 0 still to THEME_DRIFT_MAX; THEME_DRIFT_USUAL by default */
     int breathe;        /* solid and gradient: the colors' hue swings slowly back and forth, 6 degrees each way per step (theme.ini `breathe`), 0 off to THEME_BREATHE_MAX */

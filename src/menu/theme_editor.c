@@ -46,6 +46,7 @@ typedef enum {
     R_OVERLAY,
     R_BREATHE,
     R_EFFECT,
+    R_PALMS,
     R_SAVE,
     R_UNDO,
     R_COUNT
@@ -99,6 +100,7 @@ static bool row_shown (row_t row) {
         case R_DRIFT:
         case R_CLOCK: return sky();
         case R_BREATHE: return gradient() || edit.bg_type == THEME_BG_SOLID;
+        case R_PALMS: return edit.effect == THEME_EFFECT_HORIZON;
         case R_PATTERN: return !sky();     /* the sky draws no pattern */
         case R_PATTERN_COLOR:
         case R_PATTERN_SIZE:
@@ -155,6 +157,7 @@ static const char *row_label (row_t row) {
         case R_OVERLAY: return "Overlay";
         case R_BREATHE: return "Color breathing";
         case R_EFFECT: return "Effect";
+        case R_PALMS: return "Palm trees";
         case R_MOTION_SPEED: return "Motion speed";
         case R_SAVE: return "Save as Theme...";
         case R_UNDO: return "Undo All Changes";
@@ -168,7 +171,7 @@ static const char *const BACKGROUNDS[] = { "Solid", "Gradient", "Picture", "Ocea
 static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", "Radial" };
 static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines" };
 static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season", "Rising embers", "Rain", "Storm", "Twinkling stars", "Bubbles", "Confetti", "Dust motes" };
-static const char *const EFFECTS[] = { "None", "Aurora" };
+static const char *const EFFECTS[] = { "None", "Aurora", "Synthwave horizon" };
 static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
 
 /* Pattern sizes the background can be drawn live at, with no stored
@@ -218,6 +221,7 @@ static void row_value (row_t row, char *out, size_t size) {
         case R_MOTION_SPEED: snprintf(out, size, "%d", edit.pattern_speed); break;
         case R_OVERLAY: snprintf(out, size, "%s", OVERLAYS[edit.overlay]); break;
         case R_EFFECT: snprintf(out, size, "%s", EFFECTS[edit.effect]); break;
+        case R_PALMS: snprintf(out, size, "%s", edit.palms ? "On" : "Off"); break;
         case R_BREATHE: if (edit.breathe == 0) snprintf(out, size, "Off"); else snprintf(out, size, "%d", edit.breathe); break;
         default: out[0] = '\0'; break;
     }
@@ -302,6 +306,9 @@ static bool row_step (row_t row, int way) {
             return true;
         case R_EFFECT:
             edit.effect = (theme_effect_t) wrap(edit.effect + way, THEME_EFFECT_COUNT);
+            return true;
+        case R_PALMS:
+            edit.palms = !edit.palms;
             return true;
         case R_BREATHE: {
             int v = edit.breathe + way;
