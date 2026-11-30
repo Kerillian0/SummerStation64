@@ -20,24 +20,29 @@
 
 /* FatFs paths: the card without its "sd:" in front. */
 #define MENU_DIR        "/menu"
-#define PROFILES_DIR    "/menu/profiles"
 #define BACKUPS_DIR     "/menu/backups"
 #define KEEP            (5)
 #define NAME_MAX_CHARS  (48)
 #define FILES_MAX       (64)        /* files looked at in one folder */
+#define PLAYERS_MAX     (8)
 #define FILE_MOST       (256 * 1024)    /* a file larger than this is not one of ours */
+#define MAGIC           "SS64 settings backup 1\n"
 
+/* Ours: settings and lists (.ini, .txt) and the wallpaper; not the logs and
+   reports the menu makes again, nor other menus' files (another's menu.bin). */
 static bool wanted (const char *name) {
+    if (!strcasecmp(name, "wallpaper.bin")) {
+        return true;
+    }
     const char *dot = strrchr(name, '.');
-    if (!dot || (strcasecmp(dot, ".ini") && strcasecmp(dot, ".txt") && strcasecmp(dot, ".bin"))) {
+    if (!dot || (strcasecmp(dot, ".ini") && strcasecmp(dot, ".txt"))) {
         return false;
     }
-    /* Logs and reports the menu makes again by itself. */
     return strcasecmp(name, "log.txt") && strcasecmp(name, "crash-log.txt") && strcasecmp(name, "missingart.txt");
 }
 
-/* The names in a folder: files we keep, or (dirs) its folders. */
-static int list_folder (const char *folder, bool dirs, char names[][NAME_MAX_CHARS + 1], int most) {
+/* The names in a folder: files we keep (or, `dirs`, its folders; `ext`: files ending so). */
+static int list_folder (const char *folder, bool dirs, const char *ext, char names[][NAME_MAX_CHARS + 1], int most) {
     DIR dir;
     FILINFO info;
     int n = 0;
@@ -46,7 +51,11 @@ static int list_folder (const char *folder, bool dirs, char names[][NAME_MAX_CHA
     }
     while (n < most && f_readdir(&dir, &info) == FR_OK && info.fname[0]) {
         bool is_dir = (info.fattrib & AM_DIR) != 0;
-        if (info.fname[0] == '.' || is_dir != dirs || strlen(info.fname) > NAME_MAX_CHARS || (!dirs && !wanted(info.fname))) {
+        size_t length = strlen(info.fname);
+        if (info.fname[0] == '.' || is_dir != dirs || length > NAME_MAX_CHARS) {
+            continue;
+        }
+        if (!dirs && (ext ? (length < strlen(ext) || strcasecmp(info.fname + length - strlen(ext), ext)) : !wanted(info.fname))) {
             continue;
         }
         snprintf(names[n++], NAME_MAX_CHARS + 1, "%s", info.fname);
@@ -55,106 +64,169 @@ static int list_folder (const char *folder, bool dirs, char names[][NAME_MAX_CHA
     return n;
 }
 
-/* Copy one file whole. `safely`: through a temp file swapped in (restoring over files in use). */
-static long copy_file (const char *from, const char *to, bool safely) {
-    FIL in, out;
-    if (f_open(&in, from, FA_READ) != FR_OK) {
-        return -1;
+/* A whole file into memory (free it); NULL if missing or too large. */
+static uint8_t *read_whole (const char *path, long *size) {
+    FIL in;
+    if (f_open(&in, path, FA_READ) != FR_OK) {
+        return NULL;
     }
-    long size = (long) f_size(&in);
-    uint8_t *data = (size > 0 && size <= FILE_MOST) ? malloc(size) : NULL;
+    *size = (long) f_size(&in);
+    uint8_t *data = (*size <= FILE_MOST) ? malloc(*size + 1) : NULL;
     UINT got = 0;
-    bool ok = (size == 0) || (data && f_read(&in, data, size, &got) == FR_OK && (long) got == size);
+    if (data && (f_read(&in, data, *size, &got) != FR_OK || (long) got != *size)) {
+        free(data);
+        data = NULL;
+    }
     f_close(&in);
-    char temp[200];
-    snprintf(temp, sizeof(temp), "%s%s", to, safely ? ".rst" : "");
-    if (ok) {
-        UINT put = 0;
-        ok = f_open(&out, temp, FA_WRITE | FA_CREATE_ALWAYS) == FR_OK;
-        if (ok) {
-            ok = (size == 0 || (f_write(&out, data, size, &put) == FR_OK && (long) put == size));
-            ok = (f_close(&out) == FR_OK) && ok;
-        }
+    if (!data) {
+        debugf("backup: %s left out (%ld bytes)\n", path, *size);
     }
+    return data;
+}
+
+/* One file into the backup: its path from menu/, its size, then its bytes. */
+static bool pack_file (FIL *out, const char *folder, const char *relative, long *bytes) {
+    char path[200];
+    snprintf(path, sizeof(path), "%s/%s", folder, relative);
+    long size = 0;
+    uint8_t *data = read_whole(path, &size);
+    if (!data) {
+        return false;
+    }
+    char head[160];
+    int head_length = snprintf(head, sizeof(head), "%s\n%ld\n", relative, size);
+    UINT put = 0, put_data = 0;
+    bool ok = f_write(out, head, head_length, &put) == FR_OK && (int) put == head_length
+        && (size == 0 || (f_write(out, data, size, &put_data) == FR_OK && (long) put_data == size));
     free(data);
-    if (ok && safely) {
-        FRESULT gone = f_unlink(to);
-        ok = (gone == FR_OK || gone == FR_NO_FILE) && f_rename(temp, to) == FR_OK;
-    }
-    if (!ok) {
-        debugf("backup: could not copy %s to %s (%ld bytes)\n", from, to, size);
-    }
-    return ok ? size : -1;
+    *bytes += size;
+    return ok;
 }
 
-/* Copy our files from one folder to another; the number copied (bytes added to *bytes). */
-static int copy_folder (const char *from, const char *to, bool safely, long *bytes) {
+/* Pack menu/ and each player's folder; the number of files, or -1 if writing failed. */
+static int pack_all (FIL *out, long *bytes) {
     static char names[FILES_MAX][NAME_MAX_CHARS + 1];
-    int n = list_folder(from, false, names, FILES_MAX);
-    int copied = 0;
+    static char players[PLAYERS_MAX][NAME_MAX_CHARS + 1];
+    int packed = 0;
+    int n = list_folder(MENU_DIR, false, NULL, names, FILES_MAX);
     for (int i = 0; i < n; i++) {
-        char a[200], b[200];
-        snprintf(a, sizeof(a), "%s/%s", from, names[i]);
-        snprintf(b, sizeof(b), "%s/%s", to, names[i]);
-        long size = copy_file(a, b, safely);
-        if (size >= 0) {
-            copied++;
-            *bytes += size;
+        if (!pack_file(out, MENU_DIR, names[i], bytes)) {
+            return -1;
+        }
+        packed++;
+    }
+    int p = list_folder(MENU_DIR "/profiles", true, NULL, players, PLAYERS_MAX);
+    for (int k = 0; k < p; k++) {
+        char folder[160];
+        snprintf(folder, sizeof(folder), MENU_DIR "/profiles/%s", players[k]);
+        n = list_folder(folder, false, NULL, names, FILES_MAX);
+        for (int i = 0; i < n; i++) {
+            char relative[120];
+            snprintf(relative, sizeof(relative), "profiles/%s/%s", players[k], names[i]);
+            if (!pack_file(out, MENU_DIR, relative, bytes)) {
+                return -1;
+            }
+            packed++;
         }
     }
-    return copied;
+    return packed;
 }
 
-/* Copy menu/ and each player's folder (top: the menu folder or a backup) into another such place. */
-static int copy_all (const char *from_top, const char *to_top, bool safely, long *bytes) {
-    int copied = copy_folder(from_top, to_top, safely, bytes);
-    char from_profiles[160], to_profiles[160];
-    snprintf(from_profiles, sizeof(from_profiles), "%s/profiles", from_top);
-    snprintf(to_profiles, sizeof(to_profiles), "%s/profiles", to_top);
-    static char players[8][NAME_MAX_CHARS + 1];
-    int n = list_folder(from_profiles, true, players, 8);
-    if (n > 0) {
-        f_mkdir(to_profiles);
+/* A path from a backup is only put back if it is one of ours: "name" or "profiles/<folder>/name". */
+static bool safe_relative (const char *relative, char *player, size_t player_size) {
+    player[0] = '\0';
+    if (strstr(relative, "..") || strchr(relative, '\\') || relative[0] == '/' || relative[0] == '\0') {
+        return false;
     }
-    for (int i = 0; i < n; i++) {
-        char a[200], b[200];
-        snprintf(a, sizeof(a), "%s/%s", from_profiles, players[i]);
-        snprintf(b, sizeof(b), "%s/%s", to_profiles, players[i]);
-        f_mkdir(b);
-        copied += copy_folder(a, b, safely, bytes);
-    }
-    return copied;
-}
-
-/* Delete a backup: its files, its players' folders, then itself. */
-static void delete_backup (const char *name) {
-    char top[160], profiles[200];
-    snprintf(top, sizeof(top), "%s/%s", BACKUPS_DIR, name);
-    snprintf(profiles, sizeof(profiles), "%s/profiles", top);
-    static char names[FILES_MAX][NAME_MAX_CHARS + 1];
-    static char players[8][NAME_MAX_CHARS + 1];
-    int p = list_folder(profiles, true, players, 8);
-    for (int i = 0; i < p; i++) {
-        char folder[260];
-        snprintf(folder, sizeof(folder), "%s/%s", profiles, players[i]);
-        int n = list_folder(folder, false, names, FILES_MAX);
-        for (int k = 0; k < n; k++) {
-            char file[320];
-            snprintf(file, sizeof(file), "%s/%s", folder, names[k]);
-            f_unlink(file);
+    const char *name = relative;
+    if (!strncmp(relative, "profiles/", 9)) {
+        const char *slash = strchr(relative + 9, '/');
+        if (!slash || slash == relative + 9 || (size_t) (slash - (relative + 9)) >= player_size || strchr(slash + 1, '/')) {
+            return false;
         }
-        f_unlink(folder);
+        snprintf(player, player_size, "%.*s", (int) (slash - (relative + 9)), relative + 9);
+        name = slash + 1;
+    } else if (strchr(relative, '/')) {
+        return false;
     }
-    f_unlink(profiles);
-    int n = list_folder(top, false, names, FILES_MAX);
-    for (int k = 0; k < n; k++) {
-        char file[260];
-        snprintf(file, sizeof(file), "%s/%s", top, names[k]);
-        f_unlink(file);
+    return wanted(name);
+}
+
+/* Read one line from the backup (without its end); false at the end or on a fault. */
+static bool read_line (FIL *in, char *line, int size) {
+    int n = 0;
+    char c;
+    UINT got;
+    while (f_read(in, &c, 1, &got) == FR_OK && got == 1) {
+        if (c == '\n') {
+            line[n] = '\0';
+            return true;
+        }
+        if (n < size - 1) {
+            line[n++] = c;
+        }
     }
-    if (f_unlink(top) != FR_OK) {
-        debugf("backup: %s not removed (something else is in it)\n", top);
+    return false;
+}
+
+/* Put every file of a backup back in menu/; the number put back. */
+static int unpack_all (const char *backup, long *bytes) {
+    FIL in;
+    if (f_open(&in, backup, FA_READ) != FR_OK) {
+        return 0;
     }
+    char line[160];
+    int restored = 0;
+    if (!read_line(&in, line, sizeof(line)) || strncmp(line, MAGIC, strlen(MAGIC) - 1) != 0) {
+        debugf("backup: %s is not a settings backup\n", backup);
+        f_close(&in);
+        return 0;
+    }
+    while (read_line(&in, line, sizeof(line))) {
+        char relative[160], number[24], player[NAME_MAX_CHARS + 1];
+        snprintf(relative, sizeof(relative), "%s", line);
+        if (!read_line(&in, number, sizeof(number))) {
+            break;
+        }
+        long size = atol(number);
+        if (size < 0 || size > FILE_MOST) {
+            break;
+        }
+        uint8_t *data = malloc(size + 1);
+        UINT got = 0;
+        if (!data || (size > 0 && (f_read(&in, data, size, &got) != FR_OK || (long) got != size))) {
+            free(data);
+            break;
+        }
+        if (safe_relative(relative, player, sizeof(player))) {
+            char path[220];
+            if (player[0]) {
+                snprintf(path, sizeof(path), MENU_DIR "/profiles");
+                f_mkdir(path);
+                snprintf(path, sizeof(path), MENU_DIR "/profiles/%s", player);
+                f_mkdir(path);
+            }
+            snprintf(path, sizeof(path), MENU_DIR "/%s", relative);
+            FIL out;
+            UINT put = 0;
+            bool ok = f_open(&out, path, FA_WRITE | FA_CREATE_ALWAYS) == FR_OK;
+            if (ok) {
+                ok = (size == 0 || (f_write(&out, data, size, &put) == FR_OK && (long) put == size));
+                ok = (f_close(&out) == FR_OK) && ok;
+            }
+            if (ok) {
+                restored++;
+                *bytes += size;
+            } else {
+                debugf("backup: could not put back %s\n", path);
+            }
+        } else {
+            debugf("backup: %s skipped (not one of the menu's files)\n", relative);
+        }
+        free(data);
+    }
+    f_close(&in);
+    return restored;
 }
 
 /* The backups, oldest first (their names start with a number). */
@@ -168,8 +240,14 @@ static int by_number (const void *a, const void *b) {
 
 static void scan (void) {
     scanned = true;
-    backup_count = list_folder(BACKUPS_DIR, true, backups, 16);
+    backup_count = list_folder(BACKUPS_DIR, false, ".bak", backups, 16);
     qsort(backups, backup_count, sizeof(backups[0]), by_number);
+}
+
+static void delete_backup (const char *name) {
+    char path[120];
+    snprintf(path, sizeof(path), "%s/%s", BACKUPS_DIR, name);
+    f_unlink(path);
 }
 
 static void prune (void) {
@@ -191,24 +269,28 @@ static bool make (const char *why, bool then_prune) {
     struct tm *t = (now > 0) ? localtime(&now) : NULL;
     char name[NAME_MAX_CHARS + 1];
     if (t && t->tm_year + 1900 >= 2020) {
-        snprintf(name, sizeof(name), "%03d %04d-%02d-%02d %02d%02d%s%s", number % 1000, (t->tm_year + 1900) % 10000, (t->tm_mon + 1) % 100,
+        snprintf(name, sizeof(name), "%03d %04d-%02d-%02d %02d%02d%s%s.bak", number % 1000, (t->tm_year + 1900) % 10000, (t->tm_mon + 1) % 100,
             t->tm_mday % 100, t->tm_hour % 100, t->tm_min % 100, why[0] ? " " : "", why);
     } else {
-        snprintf(name, sizeof(name), "%03d no date%s%s", number % 1000, why[0] ? " " : "", why);
+        snprintf(name, sizeof(name), "%03d no date%s%s.bak", number % 1000, why[0] ? " " : "", why);
     }
-    char top[160];
-    snprintf(top, sizeof(top), "%s/%s", BACKUPS_DIR, name);
+    char path[120];
+    snprintf(path, sizeof(path), "%s/%s", BACKUPS_DIR, name);
     f_mkdir(BACKUPS_DIR);
-    if (f_mkdir(top) != FR_OK) {
-        debugf("backup: could not make %s\n", top);
+    FIL out;
+    if (f_open(&out, path, FA_WRITE | FA_CREATE_ALWAYS) != FR_OK) {
+        debugf("backup: could not make %s\n", path);
         return false;
     }
+    UINT put = 0;
     long bytes = 0;
-    int copied = copy_all(MENU_DIR, top, false, &bytes);
-    if (copied == 0) {
-        delete_backup(name);
+    bool ok = f_write(&out, MAGIC, strlen(MAGIC), &put) == FR_OK;
+    int packed = ok ? pack_all(&out, &bytes) : -1;
+    ok = (f_close(&out) == FR_OK) && packed > 0;
+    if (!ok) {
+        f_unlink(path);
         scan();
-        debugf("backup: nothing to keep yet\n");
+        debugf("backup: %s\n", (packed == 0) ? "nothing to keep yet" : "could not write it");
         return false;
     }
     if (then_prune) {
@@ -216,7 +298,7 @@ static bool make (const char *why, bool then_prune) {
     } else {
         scan();
     }
-    debugf("backup: %s, %d files, %ld bytes in %d ms\n", name, copied, bytes, (int) (get_ticks_ms() - started));
+    debugf("backup: %s, %d files, %ld bytes in %d ms\n", name, packed, bytes, (int) (get_ticks_ms() - started));
     return true;
 }
 
@@ -249,11 +331,15 @@ static const char *shown_name (const char *name) {
     while (*rest == ' ') {
         rest++;
     }
-    /* "2026-11-30 1642..." -> "2026-11-30 16:42..." */
+    /* "2026-11-30 1642...": "2026-11-30 16:42...", without ".bak" */
     if (strlen(rest) >= 15 && rest[4] == '-' && rest[10] == ' ') {
         snprintf(out, sizeof(out), "%.13s:%s", rest, rest + 13);
     } else {
         snprintf(out, sizeof(out), "%s", rest);
+    }
+    char *dot = strrchr(out, '.');
+    if (dot && !strcasecmp(dot, ".bak")) {
+        *dot = '\0';
     }
     return out;
 }
@@ -304,14 +390,14 @@ static void restore (const char *name) {
     char chosen[NAME_MAX_CHARS + 1];
     snprintf(chosen, sizeof(chosen), "%s", name);
     make("before restore", false);     /* what is there now; pruned only after, so the chosen one stays */
-    char top[160];
-    snprintf(top, sizeof(top), "%s/%s", BACKUPS_DIR, chosen);
+    char path[120];
+    snprintf(path, sizeof(path), "%s/%s", BACKUPS_DIR, chosen);
     long bytes = 0;
-    int copied = copy_all(top, MENU_DIR, true, &bytes);
+    int restored = unpack_all(path, &bytes);
     safe_file_freeze();     /* nothing in memory may write the old values back now */
     prune();
-    debugf("backup: restored %s, %d files, %ld bytes in %d ms\n", chosen, copied, bytes, (int) (get_ticks_ms() - started));
-    stage = (copied > 0) ? RESTORED : FAILED;
+    debugf("backup: restored %s, %d files, %ld bytes in %d ms\n", chosen, restored, bytes, (int) (get_ticks_ms() - started));
+    stage = (restored > 0) ? RESTORED : FAILED;
 }
 
 void settings_backup_restore_process (menu_t *menu) {

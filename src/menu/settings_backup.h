@@ -1,15 +1,17 @@
 /**
  * @file settings_backup.h
- * @brief Settings backup: everything the menu keeps about you, copied to a
- *        dated folder on the SD card and put back from there.
+ * @brief Settings backup: everything the menu keeps about you, packed into a
+ *        dated file on the SD card and put back from there.
  *
  * A backup holds the small files the menu writes in menu/ and in each
- * player's menu/profiles/<folder>/: every .ini, .txt and .bin (settings,
- * tabs, collections, marks, hidden games, play counts, Recent and
+ * player's menu/profiles/<folder>/: every .ini and .txt and wallpaper.bin
+ * (settings, tabs, collections, marks, hidden games, play counts, Recent and
  * Favorites, the wallpaper, Menu Name...), but not the logs, the missing-art
- * report, screenshots, clips, art, themes or game saves. Each goes in its own
- * folder, menu/backups/<number> <date> <time>[ why]/, and only the last 5
- * are kept.
+ * report, screenshots, clips, art, themes, game saves or other menus' files.
+ * Each backup is one file, menu/backups/<number> <date> <time>[ why].bak
+ * (a line "SS64 settings backup 1", then for each file its path from menu/,
+ * its size on the next line and its bytes), one file to write instead of
+ * dozens (36 separate files took 3.5 s). Only the last 5 are kept.
  *
  * Console > Tools > Back Up Settings makes one by hand. The menu also makes
  * one by itself the first time a new menu version starts, before anything
