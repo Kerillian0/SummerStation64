@@ -47,6 +47,7 @@ typedef enum {
     R_BREATHE,
     R_EFFECT,
     R_PALMS,
+    R_VIGNETTE,
     R_SAVE,
     R_UNDO,
     R_COUNT
@@ -158,6 +159,7 @@ static const char *row_label (row_t row) {
         case R_BREATHE: return "Color breathing";
         case R_EFFECT: return "Effect";
         case R_PALMS: return "Palm trees";
+        case R_VIGNETTE: return "Dark corners";
         case R_MOTION_SPEED: return "Motion speed";
         case R_SAVE: return "Save as Theme...";
         case R_UNDO: return "Undo All Changes";
@@ -222,6 +224,7 @@ static void row_value (row_t row, char *out, size_t size) {
         case R_OVERLAY: snprintf(out, size, "%s", OVERLAYS[edit.overlay]); break;
         case R_EFFECT: snprintf(out, size, "%s", EFFECTS[edit.effect]); break;
         case R_PALMS: snprintf(out, size, "%s", edit.palms ? "On" : "Off"); break;
+        case R_VIGNETTE: if (edit.vignette == 0) snprintf(out, size, "Off"); else snprintf(out, size, "%d", edit.vignette); break;
         case R_BREATHE: if (edit.breathe == 0) snprintf(out, size, "Off"); else snprintf(out, size, "%d", edit.breathe); break;
         default: out[0] = '\0'; break;
     }
@@ -310,6 +313,14 @@ static bool row_step (row_t row, int way) {
         case R_PALMS:
             edit.palms = !edit.palms;
             return true;
+        case R_VIGNETTE: {
+            int v = edit.vignette + way;
+            if (v < 0 || v > THEME_VIGNETTE_MAX) {
+                return false;
+            }
+            edit.vignette = v;
+            return true;
+        }
         case R_BREATHE: {
             int v = edit.breathe + way;
             if (v < 0 || v > THEME_BREATHE_MAX) {

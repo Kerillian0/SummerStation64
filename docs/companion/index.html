@@ -310,6 +310,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       <div class="row"><label class="l" for="effect">Effect</label>
         <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option><option value="starfield">Starfield</option></select>
       </div>
+      <div class="row"><label class="l" for="vignette">Dark corners</label><div class="range"><input type="range" id="vignette" min="0" max="10" step="1"><output id="vignetteOut"></output></div></div>
       <div class="row" id="palmsRow"><span class="l">Palm trees</span><label class="check"><input type="checkbox" id="palms"> Palm silhouettes either side of the horizon</label></div>
       <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
@@ -1221,6 +1222,9 @@ rounded_corners = 1</code></pre>
             ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. <code>starfield</code> streams stars toward you out of the middle of the
             screen, each a streak that brightens as it nears. Any background. The aurora costs
             the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
+          <tr><td><code>vignette</code></td><td><code>0</code> to <code>10</code></td><td>Darker corners: each corner shades a quarter circle
+            170 pixels across, darkest at the very corner (7% a step, 70% at 10). Drawn over the background and the effect, under the covers, on the
+            rows of covers and Folders. Edit Theme has it as Dark corners.</td></tr>
           <tr><td><code>palms</code></td><td><code>1</code> or <code>0</code></td><td>With <code>effect = horizon</code>: palm tree silhouettes either
             side of the horizon. Edit Theme has it as Palm trees.</td></tr>
           <tr><td><code>breathe</code></td><td><code>0</code> to <code>10</code></td><td>Solid and gradient only: the background's colors swing
@@ -1560,7 +1564,7 @@ rounded_corners = 1</code></pre>
   ];
 
   var DEFAULTS = {name:'Midnight Gradient',author:'',bgType:'gradient',dir:'vertical',c1:'#1B2A4A',c2:'#0B0E14',useC3:false,c3:'#3A2F6B',
-    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,effect:'none',palms:false,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
+    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,effect:'none',palms:false,vignette:0,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
     screen:'games'};
   FRAME_KEYS.forEach(function(k){ DEFAULTS[k] = FRAME_STOCK[k]; });
   FEATURES.forEach(function(f){ DEFAULTS['f_' + f.key] = -1; });   // -1 not set, 0 off, 1 on
@@ -1683,6 +1687,7 @@ rounded_corners = 1</code></pre>
   $('skyClock').addEventListener('change', function(e){ S.timeOfDay = e.target.checked; changed(); });
   $('effect').addEventListener('change', function(e){ S.effect = e.target.value; syncInputs(); changed(); });
   $('palms').addEventListener('change', function(e){ S.palms = e.target.checked; changed(); });
+  $('vignette').addEventListener('input', function(e){ S.vignette = +e.target.value; syncInputs(); changed(); });
   $('breathe').addEventListener('input', function(e){ S.breathe = +e.target.value; syncInputs(); changed(); });
   $('overlay').addEventListener('change', function(e){ S.overlay = e.target.value; changed(); });
   $('crt').addEventListener('change', function(e){ S.crt = e.target.checked; changed(true); render(); });
@@ -1714,6 +1719,7 @@ rounded_corners = 1</code></pre>
     $('gradOnly').hidden = !grad;
     $('skyOnly').hidden = !sky; $('skyDrift').value = S.drift; $('skyDriftOut').textContent = driftName(S.drift); $('skyClock').checked = !!S.timeOfDay; $('overlay').value = S.overlay || 'none';
     $('effect').value = S.effect || 'none'; $('palmsRow').hidden = S.effect !== 'horizon'; $('palms').checked = !!S.palms;
+    $('vignette').value = S.vignette | 0; $('vignetteOut').textContent = (S.vignette | 0) ? S.vignette : 'Off';
     var breathes = S.bgType === 'gradient' || S.bgType === 'solid';
     $('breatheRow').hidden = $('breatheHint').hidden = !breathes; $('breathe').value = S.breathe | 0; $('breatheOut').textContent = (S.breathe | 0) ? S.breathe : 'Off';
     $('patternSection').hidden = sky;
@@ -1835,7 +1841,22 @@ rounded_corners = 1</code></pre>
     }
     c.restore();
   }
+  // Dark corners (bg_effect.c): a quarter circle 170 px across at each corner, its darkness 7% a step.
+  function drawVignette(c, w, h){
+    var n = S.vignette | 0;
+    if (!n) return;
+    var r = 170 * w / 640;
+    [[0, 0], [w, 0], [0, h], [w, h]].forEach(function(p){
+      var g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+      g.addColorStop(0, 'rgba(0,0,0,' + (n * 0.07) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
+    });
+  }
   function drawEffect(c, w, h){
+    drawEffectOnly(c, w, h);
+    drawVignette(c, w, h);
+  }
+  function drawEffectOnly(c, w, h){
     if (S.effect === 'horizon') { drawHorizon(c, w, h); return; }
     if (S.effect === 'starfield') { drawStarfield(c, w, h); return; }
     if (S.effect !== 'aurora') return;
@@ -2445,6 +2466,7 @@ rounded_corners = 1</code></pre>
     if (breathing()) L.push('breathe = ' + S.breathe);
     if (S.effect && S.effect !== 'none') L.push('effect = ' + S.effect);
     if (S.effect === 'horizon' && S.palms) L.push('palms = 1');
+    if ((S.vignette | 0) > 0) L.push('vignette = ' + S.vignette);
     L.push('dither = ' + (S.dither ? 1 : 0), '', '[pattern]', 'style = ' + (S.bgType === 'sky' ? 'none' : S.pattern));
     if (S.pattern !== 'none' && S.bgType !== 'sky') L.push('color = ' + hx(S.pColor), 'size = ' + S.pSize, 'opacity = ' + S.pOpacity);
     if (S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion !== 'none') L.push('motion = ' + S.pMotion, 'speed = ' + S.pSpeed);
@@ -2576,7 +2598,8 @@ rounded_corners = 1</code></pre>
    * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
    * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon, 3 starfield), bit 4 palms
    *      (the horizon's palm trees), bits 5-7 reserved, 0
-   * [55..61] reserved, 0 (room for the background effects to come)
+   * [55] bits 0-3 dark corners (vignette, 0 none to 10), bits 4-7 reserved, 0
+   * [56..61] reserved, 0 (room for more)
    * [62..63] CRC-16/CCITT-FALSE of bytes 0..61, big-endian
    *
    * The shortest version that can hold the theme is written: v1 with stock
@@ -2617,7 +2640,7 @@ rounded_corners = 1</code></pre>
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
   var EFFECTS = ['none', 'aurora', 'horizon', 'starfield'];
-  function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none'); }   // color breathing (as breathing()), an effect
+  function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none') || (S.vignette | 0) > 0; }   // color breathing (as breathing()), an effect, dark corners
   function encodeTheme(){
     var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];
     var v2 = version >= 2, valuesAt = version >= 3 ? 49 : 48;
@@ -2633,6 +2656,7 @@ rounded_corners = 1</code></pre>
     if (version >= 4) {
       if (S.bgType === 'gradient' || S.bgType === 'solid') b[53] = Math.max(0, Math.min(10, S.breathe | 0));
       b[54] = Math.max(0, EFFECTS.indexOf(S.effect || 'none')) | (S.effect === 'horizon' && S.palms ? 16 : 0);
+      b[55] = Math.max(0, Math.min(10, S.vignette | 0));
     }
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
@@ -2687,6 +2711,7 @@ rounded_corners = 1</code></pre>
     t.breathe = version >= 4 ? Math.min(10, bytes[53] & 15) : 0;
     t.effect = version >= 4 ? (EFFECTS[bytes[54] & 15] || 'none') : 'none';
     t.palms = version >= 4 && t.effect === 'horizon' && !!(bytes[54] & 16);
+    t.vignette = version >= 4 ? Math.min(10, bytes[55] & 15) : 0;
     t.dir = DIRS[(bytes[25] >> 2) & 3];
     t.useC3 = !!(bytes[25] & 16);
     t.dither = !!(bytes[25] & 32);
@@ -2705,7 +2730,7 @@ rounded_corners = 1</code></pre>
   function updateShareCode(){
     $('shareCode').textContent = encodeTheme();
     $('codeKind').textContent = needsV4()
-      ? 'Longest code: it also carries the color breathing or the effect.'
+      ? 'Longest code: it also carries the color breathing, the effect or the dark corners.'
       : needsV3()
       ? 'Longest code: it also carries the game name and look choices.'
       : needsV2()

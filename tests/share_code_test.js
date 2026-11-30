@@ -166,6 +166,14 @@ for (const palms of [false, true]) {
 }
 reset({effect: 'starfield', overlay: 'none', bgType: 'solid', c1: '#05060C'});
 check(tm.decodeTheme(tm.encodeTheme()).theme.effect === 'starfield', 'the starfield comes back');
+for (const n of [1, 6, 10]) {
+  reset({vignette: n});
+  const r = tm.decodeTheme(tm.encodeTheme());
+  check(!r.error && r.version === 4 && r.theme.vignette === n, 'dark corners ' + n + ' come back in a v4 code (' + (r.error || r.theme.vignette) + ')');
+}
+reset({vignette: 4, effect: 'starfield', breathe: 2});
+const rv = tm.decodeTheme(tm.encodeTheme());
+check(rv.theme.vignette === 4 && rv.theme.effect === 'starfield' && rv.theme.breathe === 2, 'dark corners, an effect and breathing together');
 reset({effect: 'aurora', palms: true});
 check(tm.decodeTheme(tm.encodeTheme()).theme.palms === false, 'palms only go with the horizon');
 reset({});

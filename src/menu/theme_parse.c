@@ -90,6 +90,9 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
                     t->effect = (theme_effect_t) e;
                 }
             }
+        } else if (!strcasecmp(key, "vignette")) {
+            int n = atoi(v);
+            t->vignette = (n < 0) ? 0 : ((n > THEME_VIGNETTE_MAX) ? THEME_VIGNETTE_MAX : n);
         } else if (!strcasecmp(key, "palms")) {
             t->palms = (atoi(v) != 0);
         } else if (!strcasecmp(key, "breathe")) {
@@ -287,6 +290,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     }
     if (t->effect == THEME_EFFECT_HORIZON && t->palms) {
         fprintf(f, "palms = 1\n");
+    }
+    if (t->vignette > 0) {
+        fprintf(f, "vignette = %d\n", t->vignette);
     }
     if (t->breathe > 0 && (t->bg_type == THEME_BG_SOLID || t->bg_type == THEME_BG_GRADIENT)) {
         fprintf(f, "breathe = %d\n", t->breathe);

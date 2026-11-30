@@ -266,6 +266,42 @@ static void starfield_draw (int bright) {
     }
 }
 
+/* ---------- dark corners ---------- */
+
+#define VIGNETTE_RADIUS (170.0f)
+#define VIGNETTE_STEPS  (8)
+
+static void vignette_draw (int strength) {
+    float w = display_get_width(), h = display_get_height();
+    float dark = strength * 0.07f;
+    static float cosines[VIGNETTE_STEPS + 1], sines[VIGNETTE_STEPS + 1];
+    static bool made = false;
+    if (!made) {
+        for (int i = 0; i <= VIGNETTE_STEPS; i++) {
+            float a = 1.5707963f * i / VIGNETTE_STEPS;
+            cosines[i] = cosf(a);
+            sines[i] = sinf(a);
+        }
+        made = true;
+    }
+    rdpq_set_mode_standard();
+    rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    rdpq_mode_dithering(DITHER_BAYER_NONE);
+    static const float corners[4][4] = { { 0, 0, 1, 1 }, { 1, 0, -1, 1 }, { 0, 1, 1, -1 }, { 1, 1, -1, -1 } };    /* where, and which way inward */
+    for (int k = 0; k < 4; k++) {
+        float cx = corners[k][0] * w, cy = corners[k][1] * h, sx = corners[k][2], sy = corners[k][3];
+        float centre[6];
+        corner(centre, cx, cy, 0, 0, 0, dark);
+        for (int i = 0; i < VIGNETTE_STEPS; i++) {
+            float a[6], b[6];
+            corner(a, cx + sx * cosines[i] * VIGNETTE_RADIUS, cy + sy * sines[i] * VIGNETTE_RADIUS, 0, 0, 0, 0);
+            corner(b, cx + sx * cosines[i + 1] * VIGNETTE_RADIUS, cy + sy * sines[i + 1] * VIGNETTE_RADIUS, 0, 0, 0, 0);
+            rdpq_triangle(&TRIFMT_SHADE, centre, a, b);
+        }
+    }
+}
+
 void bg_effect_draw (int bright) {
     if (!overlay_shown_here() || safe_mode_active()) {
         return;
@@ -288,5 +324,10 @@ void bg_effect_draw (int bright) {
             break;
         default:
             break;
+    }
+    if (theme_get()->vignette > 0) {
+        rdpq_mode_push();
+            vignette_draw(theme_get()->vignette);
+        rdpq_mode_pop();
     }
 }

@@ -89,6 +89,7 @@ typedef enum {
 
 #define THEME_DRIFT_USUAL   (3)     /**< the sky's usual drift: one screen width every two minutes */
 #define THEME_DRIFT_MAX     (10)    /**< the fastest: a screen width every 36 seconds */
+#define THEME_VIGNETTE_MAX  (10)    /**< the darkest corners: 70% dark at the very corner */
 #define THEME_BREATHE_MAX   (10)    /**< color breathing's widest swing: the hue turns 60 degrees either way */
 
 typedef struct {
@@ -118,6 +119,7 @@ typedef struct {
     theme_overlay_t overlay;    /* what the theme asks to drift over its background (the player's Overlay setting decides) */
     theme_effect_t effect;      /* drawn over the background, under the overlay (theme.ini `effect`; bg_effect.h) */
     bool palms;         /* the horizon effect: palm silhouettes either side (theme.ini `palms`) */
+    int vignette;       /* darker corners, 0 none to THEME_VIGNETTE_MAX (theme.ini `vignette`; bg_effect.h) */
     bool time_of_day;   /* sky: its colors follow the clock (theme.ini `time_of_day`); the theme's own are the night look */
     int drift;          /* sky: how fast the clouds drift (theme.ini `drift`), 0 still to THEME_DRIFT_MAX; THEME_DRIFT_USUAL by default */
     int breathe;        /* solid and gradient: the colors' hue swings slowly back and forth, 6 degrees each way per step (theme.ini `breathe`), 0 off to THEME_BREATHE_MAX */
