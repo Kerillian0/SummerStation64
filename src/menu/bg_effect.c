@@ -273,7 +273,7 @@ static void starfield_draw (int bright) {
 
 static void vignette_draw (int strength) {
     float w = display_get_width(), h = display_get_height();
-    float dark = strength * 0.07f;
+    float dark = strength * 0.091f;     /* 10: 91% dark at the very corner (7% a step was too weak on a CRT, the owner 2026-12-01) */
     static float cosines[VIGNETTE_STEPS + 1], sines[VIGNETTE_STEPS + 1];
     static bool made = false;
     if (!made) {

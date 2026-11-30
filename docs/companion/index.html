@@ -1223,7 +1223,7 @@ rounded_corners = 1</code></pre>
             screen, each a streak that brightens as it nears. Any background. The aurora costs
             the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
           <tr><td><code>vignette</code></td><td><code>0</code> to <code>10</code></td><td>Darker corners: each corner shades a quarter circle
-            170 pixels across, darkest at the very corner (7% a step, 70% at 10). Drawn over the background and the effect, under the covers, on the
+            170 pixels across, darkest at the very corner (about 9% a step, 91% at 10). Drawn over the background and the effect, under the covers, on the
             rows of covers and Folders. Edit Theme has it as Dark corners.</td></tr>
           <tr><td><code>palms</code></td><td><code>1</code> or <code>0</code></td><td>With <code>effect = horizon</code>: palm tree silhouettes either
             side of the horizon. Edit Theme has it as Palm trees.</td></tr>
@@ -1841,14 +1841,14 @@ rounded_corners = 1</code></pre>
     }
     c.restore();
   }
-  // Dark corners (bg_effect.c): a quarter circle 170 px across at each corner, its darkness 7% a step.
+  // Dark corners (bg_effect.c): a quarter circle 170 px across at each corner, its darkness 9.1% a step.
   function drawVignette(c, w, h){
     var n = S.vignette | 0;
     if (!n) return;
     var r = 170 * w / 640;
     [[0, 0], [w, 0], [0, h], [w, h]].forEach(function(p){
       var g = c.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
-      g.addColorStop(0, 'rgba(0,0,0,' + (n * 0.07) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      g.addColorStop(0, 'rgba(0,0,0,' + (n * 0.091) + ')'); g.addColorStop(1, 'rgba(0,0,0,0)');
       c.fillStyle = g; c.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
     });
   }

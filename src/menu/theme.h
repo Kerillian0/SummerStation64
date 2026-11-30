@@ -89,7 +89,7 @@ typedef enum {
 
 #define THEME_DRIFT_USUAL   (3)     /**< the sky's usual drift: one screen width every two minutes */
 #define THEME_DRIFT_MAX     (10)    /**< the fastest: a screen width every 36 seconds */
-#define THEME_VIGNETTE_MAX  (10)    /**< the darkest corners: 70% dark at the very corner */
+#define THEME_VIGNETTE_MAX  (10)    /**< the darkest corners: 91% dark at the very corner */
 #define THEME_BREATHE_MAX   (10)    /**< color breathing's widest swing: the hue turns 60 degrees either way */
 
 typedef struct {
