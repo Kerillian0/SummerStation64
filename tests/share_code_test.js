@@ -154,6 +154,13 @@ for (const k of [1, 4, 10]) {
     check(r.theme.overlay === 'stars' && r.theme.pMotion === 'up' && r.theme.pSpeed === 5 && r.theme.bgType === bg, 'the overlay, motion and background stay');
   }
 }
+for (const bg of ['sky', 'gradient', 'ocean']) {
+  reset({bgType: bg, effect: 'aurora', overlay: 'stars', c3: '#6C86C8', useC3: true});
+  const r = tm.decodeTheme(tm.encodeTheme());
+  check(!r.error && r.version === 4 && r.theme.effect === 'aurora' && r.theme.overlay === 'stars' && r.theme.bgType === bg, 'the aurora over a ' + bg + ' comes back in a v4 code (' + (r.error || r.theme.effect) + ')');
+}
+reset({});
+check(tm.decodeTheme(tm.encodeTheme()).theme.effect === 'none', 'no effect comes back as none');
 reset({bgType: 'sky', breathe: 6, c3: '#6C86C8', useC3: true});
 check(tm.decodeTheme(tm.encodeTheme()).version === 3, 'a sky doesn\'t breathe: still a v3 code');
 reset({breathe: 0});

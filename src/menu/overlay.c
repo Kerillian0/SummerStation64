@@ -57,6 +57,10 @@ void overlay_here (void) {
     here = true;
 }
 
+bool overlay_shown_here (void) {
+    return here;
+}
+
 static float rnd (void) {
     seed ^= seed << 13;
     seed ^= seed >> 17;

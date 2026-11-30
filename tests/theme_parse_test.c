@@ -373,6 +373,16 @@ static void test_write_read_back (void) {
     theme_parse_file(&b, "/tmp/theme_write_test.ini");
     CHECK(b.breathe == 0);      /* the sky doesn't breathe: not written */
     a.breathe = 0;
+    /* Every effect, written and read back; none writes nothing. */
+    for (int e = 0; e < THEME_EFFECT_COUNT; e++) {
+        a.effect = (theme_effect_t) e;
+        theme_write_file(&a, "/tmp/theme_write_test.ini");
+        start(&b);
+        b.effect = THEME_EFFECT_NONE;    /* start() leaves it none: reading must change it */
+        theme_parse_file(&b, "/tmp/theme_write_test.ini");
+        CHECK(b.effect == (theme_effect_t) e);
+    }
+    a.effect = THEME_EFFECT_NONE;
     start(&b);
     CHECK(theme_parse_file(&b, write_file("[background]\nbreathe = 99\n")) && b.breathe == THEME_BREATHE_MAX);
     CHECK(theme_parse_file(&b, write_file("[background]\nbreathe = -2\n")) && b.breathe == 0);

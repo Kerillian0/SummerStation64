@@ -102,6 +102,7 @@ SRCS = \
 	menu/menu_name.c \
 	menu/theme_shuffle.c \
 	menu/settings_backup.c \
+	menu/bg_effect.c \
 	menu/memory_log.c \
 	menu/log_file.c \
 	menu/tab_names.c \

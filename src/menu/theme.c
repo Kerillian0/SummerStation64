@@ -15,6 +15,7 @@
 #include "menu_options.h"
 #include "wallpaper.h"
 #include "overlay.h"
+#include "bg_effect.h"
 #include "theme_shuffle.h"
 
 static theme_t theme;
@@ -55,6 +56,7 @@ static void theme_set_defaults (theme_t *t) {
     t->dither = true;
     t->drift = THEME_DRIFT_USUAL;
     t->breathe = 0;
+    t->effect = THEME_EFFECT_NONE;
     t->time_of_day = false;
     t->overlay = THEME_OVERLAY_NONE;
     t->pattern = THEME_PATTERN_NONE;
@@ -1320,6 +1322,7 @@ void theme_background_draw (void) {
         rdpq_fill_rectangle(0, 0, display_get_width(), display_get_height());
     }
     rdpq_mode_pop();
+    bg_effect_draw(255 - dim_dark);     /* the theme's aurora... (bg_effect.h) */
     overlay_draw(255 - dim_dark);   /* snow, leaves... over the background, under everything else (overlay.h) */
     dim_applied = (dim_dark > 0);
     dim_dark = 0;

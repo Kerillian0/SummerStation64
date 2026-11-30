@@ -307,6 +307,10 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
           <option value="season">By season</option>
         </select>
       </div>
+      <div class="row"><label class="l" for="effect">Effect</label>
+        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option></select>
+      </div>
+      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
         Look &gt; Theme &gt; Overlay; their usual setting, Theme's, shows what the theme asks for here.</p>
     </section>
@@ -1210,6 +1214,9 @@ rounded_corners = 1</code></pre>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
+          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code></td><td>Drawn over the background and under the drifting
+            overlay, on the rows of covers and Folders: <code>aurora</code> is a slow wavy curtain of green, teal and violet light across the top,
+            brightest at its lower edge. Any background. It costs the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
           <tr><td><code>breathe</code></td><td><code>0</code> to <code>10</code></td><td>Solid and gradient only: the background's colors swing
             slowly round the color wheel and back over a minute, keeping their brightness. <code>1</code> is a hint, <code>10</code> turns them
             60 degrees either way; <code>0</code> (or leaving it out) keeps them still. Edit Theme has it as Color breathing.</td></tr>
@@ -1547,7 +1554,7 @@ rounded_corners = 1</code></pre>
   ];
 
   var DEFAULTS = {name:'Midnight Gradient',author:'',bgType:'gradient',dir:'vertical',c1:'#1B2A4A',c2:'#0B0E14',useC3:false,c3:'#3A2F6B',
-    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
+    pattern:'none',pColor:'#FFFFFF',pSize:16,pOpacity:10,pMotion:'none',pSpeed:3,dither:true,drift:3,timeOfDay:false,overlay:'none',breathe:0,effect:'none',crt:false,text:'#E9EDF2',textDim:'#A7B0BB',accent:'#F2B134',panel:'#1B2028',
     screen:'games'};
   FRAME_KEYS.forEach(function(k){ DEFAULTS[k] = FRAME_STOCK[k]; });
   FEATURES.forEach(function(f){ DEFAULTS['f_' + f.key] = -1; });   // -1 not set, 0 off, 1 on
@@ -1660,6 +1667,7 @@ rounded_corners = 1</code></pre>
   $('dither').addEventListener('change', function(e){ S.dither = e.target.checked; changed(); });
   $('skyDrift').addEventListener('input', function(e){ S.drift = +e.target.value; syncInputs(); changed(); });
   $('skyClock').addEventListener('change', function(e){ S.timeOfDay = e.target.checked; changed(); });
+  $('effect').addEventListener('change', function(e){ S.effect = e.target.value; changed(); });
   $('breathe').addEventListener('input', function(e){ S.breathe = +e.target.value; syncInputs(); changed(); });
   $('overlay').addEventListener('change', function(e){ S.overlay = e.target.value; changed(); });
   $('crt').addEventListener('change', function(e){ S.crt = e.target.checked; changed(true); render(); });
@@ -1690,6 +1698,7 @@ rounded_corners = 1</code></pre>
     }
     $('gradOnly').hidden = !grad;
     $('skyOnly').hidden = !sky; $('skyDrift').value = S.drift; $('skyDriftOut').textContent = driftName(S.drift); $('skyClock').checked = !!S.timeOfDay; $('overlay').value = S.overlay || 'none';
+    $('effect').value = S.effect || 'none';
     var breathes = S.bgType === 'gradient' || S.bgType === 'solid';
     $('breatheRow').hidden = $('breatheHint').hidden = !breathes; $('breathe').value = S.breathe | 0; $('breatheOut').textContent = (S.breathe | 0) ? S.breathe : 'Off';
     $('patternSection').hidden = sky;
@@ -1731,6 +1740,7 @@ rounded_corners = 1</code></pre>
       drawOcean(c, w, h);
     } else if (S.bgType === 'sky') {
       drawSky(c, w, h);
+      drawEffect(c, w, h);
       drawOverlay(c, w, h);
       return;     // the sky draws no pattern, but an overlay drifts over it too
     } else if (S.bgType === 'gradient') {
@@ -1745,7 +1755,27 @@ rounded_corners = 1</code></pre>
       c.fillStyle = S.bgType === 'image' ? '#202329' : breathed(S.c1); c.fillRect(0, 0, w, h);
     }
     drawPattern(c, w, h);
+    drawEffect(c, w, h);
     drawOverlay(c, w, h);
+  }
+
+  // The background effect in the preview (bg_effect.c): the aurora's curtain, the same sums.
+  function drawEffect(c, w, h){
+    if (S.effect !== 'aurora') return;
+    var t = performance.now() / 1000, n = 20, sx = w / 640, sy = h / 480;
+    c.save(); c.globalAlpha = 1;
+    for (var i = 0; i < n; i++) {
+      var px = 640 * (i + 0.5) / n;
+      var edge = 96 + 20 * Math.sin(px * 0.009 + t * 0.25) + 10 * Math.sin(px * 0.021 - t * 0.4);
+      var tall = 62 + 22 * Math.sin(px * 0.013 + t * 0.33);
+      var m = 0.5 + 0.5 * Math.sin(px * 0.006 + t * 0.15);
+      var rgb = [Math.round((0.25 + 0.40 * m) * 255), Math.round((1.00 - 0.55 * m) * 255), Math.round((0.60 + 0.40 * m) * 255)].join(',');
+      var a = 0.42 * (0.6 + 0.4 * Math.sin(px * 0.017 + t * 0.5));
+      var g = c.createLinearGradient(0, (edge - tall) * sy, 0, (edge + 10) * sy);
+      g.addColorStop(0, 'rgba(' + rgb + ',0)'); g.addColorStop(tall / (tall + 10), 'rgba(' + rgb + ',' + a + ')'); g.addColorStop(1, 'rgba(' + rgb + ',0)');
+      c.fillStyle = g; c.fillRect(Math.floor(640 * i / n * sx), (edge - tall) * sy, Math.ceil(640 / n * sx) + 1, (tall + 10) * sy);
+    }
+    c.restore();
   }
 
   // The overlay in the preview: simple shapes moving as on the console (overlay.c), by the time passed.
@@ -2285,7 +2315,7 @@ rounded_corners = 1</code></pre>
     drawUi(ctx);
     if (S.crt) applyCrt();
     // A moving pattern keeps the preview going, about 20 times a second.
-    var animated = function(){ return moving() || overlayKind() !== 'none' || breathing(); };
+    var animated = function(){ return moving() || overlayKind() !== 'none' || breathing() || (S.effect && S.effect !== 'none'); };
     if (animated() && !motionTimer) {
       motionTimer = setTimeout(function(){
         motionTimer = 0;
@@ -2336,6 +2366,7 @@ rounded_corners = 1</code></pre>
     }
     if (S.overlay && S.overlay !== 'none') L.push('overlay = ' + S.overlay);
     if (breathing()) L.push('breathe = ' + S.breathe);
+    if (S.effect && S.effect !== 'none') L.push('effect = ' + S.effect);
     L.push('dither = ' + (S.dither ? 1 : 0), '', '[pattern]', 'style = ' + (S.bgType === 'sky' ? 'none' : S.pattern));
     if (S.pattern !== 'none' && S.bgType !== 'sky') L.push('color = ' + hx(S.pColor), 'size = ' + S.pSize, 'opacity = ' + S.pOpacity);
     if (S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion !== 'none') L.push('motion = ' + S.pMotion, 'speed = ' + S.pSpeed);
@@ -2465,7 +2496,8 @@ rounded_corners = 1</code></pre>
    * v4: 64 bytes (103 characters). Bytes 1..52 are the same as v3.
    * [0] version = 4
    * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
-   * [54..61] reserved, 0 (room for the background effects to come)
+   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora), bits 4-7 reserved, 0
+   * [55..61] reserved, 0 (room for the background effects to come)
    * [62..63] CRC-16/CCITT-FALSE of bytes 0..61, big-endian
    *
    * The shortest version that can hold the theme is written: v1 with stock
@@ -2505,7 +2537,8 @@ rounded_corners = 1</code></pre>
     return S.bgType === 'sky' || moving() || (S.overlay && S.overlay !== 'none') || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
-  function needsV4(){ return (S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid'); }    // color breathing (the same as breathing())
+  var EFFECTS = ['none', 'aurora'];
+  function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none'); }   // color breathing (as breathing()), an effect
   function encodeTheme(){
     var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];
     var v2 = version >= 2, valuesAt = version >= 3 ? 49 : 48;
@@ -2518,7 +2551,10 @@ rounded_corners = 1</code></pre>
     var ov = Math.max(0, OVERLAYS.indexOf(S.overlay || 'none'));
     if (version >= 3 && ov) { b[51] |= (ov & 3) << 6; b[25] |= ((ov >> 2) & 3) << 6; }
     if (version >= 3 && moving()) b[52] = Math.max(0, MOTIONS.indexOf(S.pMotion)) | (Math.max(1, Math.min(10, S.pSpeed | 0)) << 4);
-    if (version >= 4) b[53] = Math.max(0, Math.min(10, S.breathe | 0));
+    if (version >= 4) {
+      if (S.bgType === 'gradient' || S.bgType === 'solid') b[53] = Math.max(0, Math.min(10, S.breathe | 0));
+      b[54] = Math.max(0, EFFECTS.indexOf(S.effect || 'none'));
+    }
     b[26] = Math.max(0, PATTERNS.indexOf(S.pattern));
     b[27] = Math.min(128, Math.max(2, S.pSize));
     b[28] = Math.min(100, Math.max(0, S.pOpacity));
@@ -2570,6 +2606,7 @@ rounded_corners = 1</code></pre>
       t.pMotion = MOTIONS[bytes[52] & 15]; t.pSpeed = Math.max(1, Math.min(10, bytes[52] >> 4)) || 3;
     }
     t.breathe = version >= 4 ? Math.min(10, bytes[53] & 15) : 0;
+    t.effect = version >= 4 ? (EFFECTS[bytes[54] & 15] || 'none') : 'none';
     t.dir = DIRS[(bytes[25] >> 2) & 3];
     t.useC3 = !!(bytes[25] & 16);
     t.dither = !!(bytes[25] & 32);
@@ -2588,7 +2625,7 @@ rounded_corners = 1</code></pre>
   function updateShareCode(){
     $('shareCode').textContent = encodeTheme();
     $('codeKind').textContent = needsV4()
-      ? 'Longest code: it also carries the color breathing.'
+      ? 'Longest code: it also carries the color breathing or the effect.'
       : needsV3()
       ? 'Longest code: it also carries the game name and look choices.'
       : needsV2()

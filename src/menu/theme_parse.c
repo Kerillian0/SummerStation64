@@ -84,6 +84,12 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             }
         } else if (!strcasecmp(key, "time_of_day")) {
             t->time_of_day = (atoi(v) != 0);
+        } else if (!strcasecmp(key, "effect")) {
+            for (int e = 0; e < THEME_EFFECT_COUNT; e++) {
+                if (!strcasecmp(v, theme_effect_name(e))) {
+                    t->effect = (theme_effect_t) e;
+                }
+            }
         } else if (!strcasecmp(key, "breathe")) {
             int b = atoi(v);
             t->breathe = (b < 0) ? 0 : ((b > THEME_BREATHE_MAX) ? THEME_BREATHE_MAX : b);
@@ -136,6 +142,11 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
             parse_int(v, &t->pattern_speed, 1, THEME_SPEED_MAX);
         }
     }
+}
+
+const char *theme_effect_name (int effect) {
+    static const char *const names[THEME_EFFECT_COUNT] = { "none", "aurora" };
+    return (effect >= 0 && effect < THEME_EFFECT_COUNT) ? names[effect] : "none";
 }
 
 const char *theme_overlay_name (int overlay) {
@@ -268,6 +279,9 @@ bool theme_write_file (const theme_t *t, const char *path) {
     }
     if (t->overlay != THEME_OVERLAY_NONE) {
         fprintf(f, "overlay = %s\n", theme_overlay_name(t->overlay));
+    }
+    if (t->effect != THEME_EFFECT_NONE) {
+        fprintf(f, "effect = %s\n", theme_effect_name(t->effect));
     }
     if (t->breathe > 0 && (t->bg_type == THEME_BG_SOLID || t->bg_type == THEME_BG_GRADIENT)) {
         fprintf(f, "breathe = %d\n", t->breathe);

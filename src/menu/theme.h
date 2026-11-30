@@ -57,6 +57,13 @@ typedef enum {
     THEME_MOTION_COUNT
 } theme_motion_t;
 
+/** A background effect (theme.ini [background] `effect`; bg_effect.h). New ones go last. */
+typedef enum {
+    THEME_EFFECT_NONE,
+    THEME_EFFECT_AURORA,
+    THEME_EFFECT_COUNT
+} theme_effect_t;
+
 /** Something drifting over the background (theme.ini [background] `overlay`; overlay.h). */
 typedef enum {
     THEME_OVERLAY_NONE,
@@ -107,6 +114,7 @@ typedef struct {
     bool use_color3;
     bool dither;
     theme_overlay_t overlay;    /* what the theme asks to drift over its background (the player's Overlay setting decides) */
+    theme_effect_t effect;      /* drawn over the background, under the overlay (theme.ini `effect`; bg_effect.h) */
     bool time_of_day;   /* sky: its colors follow the clock (theme.ini `time_of_day`); the theme's own are the night look */
     int drift;          /* sky: how fast the clouds drift (theme.ini `drift`), 0 still to THEME_DRIFT_MAX; THEME_DRIFT_USUAL by default */
     int breathe;        /* solid and gradient: the colors' hue swings slowly back and forth, 6 degrees each way per step (theme.ini `breathe`), 0 off to THEME_BREATHE_MAX */

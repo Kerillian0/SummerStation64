@@ -44,6 +44,9 @@ void overlay_frame_begin (void);
 /** A screen that shows the overlay (cover rows, Folders), before it draws the background. */
 void overlay_here (void);
 
+/** True if a screen asked for the overlay this frame (the background effects show there too, bg_effect.h). */
+bool overlay_shown_here (void);
+
 /** Draw it over the background just drawn, at `bright` (0-255; the start-up fade). theme.c calls it. */
 void overlay_draw (int bright);
 

@@ -1,0 +1,22 @@
+/**
+ * @file bg_effect.h
+ * @brief A theme's background effect, drawn over its background and under
+ *        the overlay and everything else.
+ *
+ * theme.ini [background] `effect`:
+ *   none     nothing (the usual)
+ *   aurora   a slow wavy curtain of green, teal and violet light across the
+ *            top, brightest at its lower edge, its rays fading upward; 80
+ *            small shaded triangles, part see-through (about a fifth of the
+ *            screen: 2-3 ms of the chip)
+ * Drawn where the overlay is (the cover rows and Folders, overlay_here()),
+ * not over a cover wallpaper. Animated by the clock.
+ */
+
+#ifndef BG_EFFECT_H__
+#define BG_EFFECT_H__
+
+/** Draw the theme's effect over the background just drawn, at `bright` (0-255). theme.c calls it. */
+void bg_effect_draw (int bright);
+
+#endif /* BG_EFFECT_H__ */
