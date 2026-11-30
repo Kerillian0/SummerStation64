@@ -316,7 +316,12 @@ start.
   by Polprzewodnikowy, networkfusion and contributors (this release brings in
   V0.3.9), and on [libdragon](https://github.com/DragonMinded/libdragon).
 - Title logos, video previews and review scores by **[stewx](https://github.com/stewx)**.
-- Requests and reports from players on Reddit and Discord.
+- Requests and reports from players on Reddit, especially **nanapipirara**
+  (the 24-hour clock), **Fit_Association_8442** (Fixed Cover),
+  **ActivistVinyl** (named tabs and folder tabs), **ADA_Marble** (eight tabs,
+  Clear Metadata, long homebrew descriptions, the LaunchBox link and unzip
+  help), **\_nightsnotover** (the controller ports page and rumble test) and
+  **Obleon** (the idea for game themes).
 - Ideas from the [N64ever](https://github.com/bjerreman/N64FlashcartMenu-N64ever)
   fork.
 - Genres, player counts, series, and the lists used by Card Prep and the
