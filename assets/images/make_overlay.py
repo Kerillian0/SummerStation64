@@ -5,6 +5,7 @@ overlay_snow.png:  an 8 x 8 soft snowflake (a round dot, bright in the middle).
 overlay_leaf.png:  a 16 x 16 leaf with a stem and a lighter middle vein.
 overlay_petal.png: a 12 x 8 cherry petal with a notch at its tip.
 overlay_rain.png:  a 4 x 32 raindrop streak, faint at the top, brightest at its foot.
+overlay_bubble.png: a 16 x 16 bubble: a thin bright ring, a faint inside, a shine.
 All white in 16 shades (built as I4): the menu tints them as it draws, and
 the shade is also how see-through they are. Fireflies use the fairy's glow.
 Run from assets/images (needs Pillow).
@@ -67,4 +68,13 @@ for y in range(32):
         rp[x, y] = int(255 * (along ** 1.4) * max(0.0, across) ** 0.7)
 rain.save("overlay_rain.png")
 
-print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32")
+# Bubble: a ring brighter at its edge, a faint fill, and a small shine at the top left.
+big = Image.new("L", (16 * K, 16 * K), 0)
+d = ImageDraw.Draw(big)
+d.ellipse((0.6 * K, 0.6 * K, 15.4 * K, 15.4 * K), fill=255)
+d.ellipse((2.1 * K, 2.1 * K, 13.9 * K, 13.9 * K), fill=50)
+d.ellipse((3.6 * K, 3.4 * K, 7.0 * K, 6.6 * K), fill=235)
+bubble = shrink(big, 16, 16)
+bubble.save("overlay_bubble.png")
+
+print("overlay_snow.png 8x8, overlay_leaf.png 16x16, overlay_petal.png 12x8, overlay_rain.png 4x32, overlay_bubble.png 16x16")

@@ -301,7 +301,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       <div class="row"><label class="l" for="overlay">Drifting</label>
         <select id="overlay">
           <option value="none">None</option><option value="snow">Snow</option><option value="leaves">Falling leaves</option>
-          <option value="fireflies">Fireflies</option><option value="petals">Cherry petals</option><option value="embers">Rising embers</option><option value="rain">Rain</option><option value="storm">Storm</option><option value="stars">Twinkling stars</option>
+          <option value="fireflies">Fireflies</option><option value="petals">Cherry petals</option><option value="embers">Rising embers</option><option value="rain">Rain</option><option value="storm">Storm</option><option value="stars">Twinkling stars</option><option value="bubbles">Bubbles</option>
           <option value="season">By season</option>
         </select>
       </div>
@@ -1204,7 +1204,7 @@ rounded_corners = 1</code></pre>
           <tr><td><code>time_of_day</code></td><td><code>1</code> or <code>0</code></td><td>Sky only: the sky follows the console's clock. The theme's
             own colors are its night; around 6:30 AM comes an orange dawn, from 8:30 AM to 5 PM a blue day sky with white clouds, around 7 PM
             an orange-red dusk, and night again by 8:30 PM. Without a set clock the theme's colors stay. Edit Theme has it as Follow the clock.</td></tr>
-          <tr><td><code>overlay</code></td><td><code>none</code>, <code>snow</code>, <code>leaves</code>, <code>fireflies</code>, <code>petals</code>, <code>embers</code>, <code>rain</code>, <code>storm</code>, <code>stars</code>, <code>season</code></td>
+          <tr><td><code>overlay</code></td><td><code>none</code>, <code>snow</code>, <code>leaves</code>, <code>fireflies</code>, <code>petals</code>, <code>embers</code>, <code>rain</code>, <code>storm</code>, <code>stars</code>, <code>bubbles</code>, <code>season</code></td>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
@@ -1738,7 +1738,7 @@ rounded_corners = 1</code></pre>
   function drawOverlay(c, w, h){
     var kind = overlayKind();
     if (kind === 'none') return;
-    var t = performance.now() / 1000, n = {snow: 44, leaves: 16, fireflies: 18, petals: 22, embers: 28, rain: 48, storm: 64, stars: 40}[kind];
+    var t = performance.now() / 1000, n = {snow: 44, leaves: 16, fireflies: 18, petals: 22, embers: 28, rain: 48, storm: 64, stars: 40, bubbles: 24}[kind];
     var emberColors = ['255,138,42', '255,176,64', '255,90,30'];
     if (kind === 'stars') {
       // A shooting star every 10 s in the preview, down and to the left, about 0.7 s.
@@ -1777,6 +1777,14 @@ rounded_corners = 1</code></pre>
         x = ((x % wrapW) + wrapW) % wrapW - 24; y = ((y % wrapH) + wrapH) % wrapH - 24;
         c.globalAlpha = (120 + size * 12) / 255; c.fillStyle = '#FFFFFF';
         c.beginPath(); c.arc(x, y, size / 2, 0, 6.283); c.fill();
+      } else if (kind === 'bubbles') {
+        var spB = 24 + r2 * 34, szB = 6 + r1 * 12;
+        x = r1 * w + Math.sin(t * 2.2 + ph) * (3 + szB * 0.4); y = r2 * h - t * spB;
+        x = ((x % wrapW) + wrapW) % wrapW - 24; y = ((y % wrapH) + wrapH) % wrapH - 24;
+        c.globalAlpha = 0.69; c.strokeStyle = '#D8F4FF'; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(x, y, szB / 2, 0, 6.283); c.stroke();
+        c.globalAlpha = 0.6; c.fillStyle = '#D8F4FF';
+        c.beginPath(); c.arc(x - szB * 0.17, y - szB * 0.19, szB * 0.1, 0, 6.283); c.fill();
       } else if (kind === 'stars') {
         var twinkle = 0.5 + 0.5 * Math.sin(t * (0.6 + r2 * 1.4) * 2 + ph), szS = 3 + ((i * 7919) % 100) / 100 * 3.5;
         x = r1 * w; y = h * r2 * r3 * 0.85;
@@ -2426,7 +2434,7 @@ rounded_corners = 1</code></pre>
   var BG_TYPES = ['solid', 'gradient', 'image', 'ocean'];
   var DIRS = ['vertical', 'horizontal', 'diagonal', 'radial'];
   var PATTERNS = ['none', 'stripes', 'diagonal', 'checker', 'dots', 'grid', 'scanlines'];
-  var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season', 'embers', 'rain', 'storm', 'stars'];
+  var OVERLAYS = ['none', 'snow', 'leaves', 'fireflies', 'petals', 'season', 'embers', 'rain', 'storm', 'stars', 'bubbles'];
   var MOTIONS = ['none', 'left', 'right', 'up', 'down', 'up-left', 'up-right', 'down-left', 'down-right'];
   function moving(){ return S.pattern !== 'none' && S.bgType !== 'sky' && S.pMotion && S.pMotion !== 'none'; }
   var COLOR_KEYS = ['text', 'textDim', 'accent', 'panel', 'c1', 'c2', 'c3', 'pColor'];
