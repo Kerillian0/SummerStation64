@@ -21,6 +21,9 @@
  */
 bool safe_file_replace (const char *temp_path, const char *final_path);
 
+/** Stop every later replace and remove (after a settings restore, until RESET): the files on the card stay as restored. */
+void safe_file_freeze (void);
+
 /** Delete a settings file together with any leftover temp copy of it. */
 void safe_file_remove (const char *temp_path, const char *final_path);
 

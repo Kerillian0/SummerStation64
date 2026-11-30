@@ -61,6 +61,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_FONT_FROM] = { "font_from", 0 },
     [OPTION_FONT_FROM_KEY] = { "font_from_key", 0 },
     [OPTION_THEME_SHUFFLE] = { "theme_shuffle", 0 },  /* off */
+    [OPTION_BACKUP_VERSION] = { "backup_version", 0 },  /* none yet */
     [OPTION_RING_TINT] = { "ring_tint", 1 },    /* on the Game info screen */
     [OPTION_PERF_OVERLAY] = { "perf_overlay", 0 },
     [OPTION_PAK_BADGES] = { "pak_badges", 2 },  /* colored */
@@ -119,6 +120,7 @@ static bool shared (int option) {
         || option == OPTION_AVATAR_SHAPE   /* the pictures show side by side on "Who's playing?" */
         || option == OPTION_CONSOLE_TYPE /* one console, whoever plays (setup_wizard.h) */
         || option == OPTION_WHATS_NEW_SEEN
+        || option == OPTION_BACKUP_VERSION   /* settings_backup.h: one console, one backup per new version */
         || option == OPTION_RA_TEST;      /* an experiment for the console, not a player */
 }
 

@@ -101,6 +101,7 @@ SRCS = \
 	menu/mix_match.c \
 	menu/menu_name.c \
 	menu/theme_shuffle.c \
+	menu/settings_backup.c \
 	menu/memory_log.c \
 	menu/log_file.c \
 	menu/tab_names.c \
@@ -405,6 +406,7 @@ $(FILESYSTEM_DIR)/menu/fonts/Firple-Bold-Title20.font64: $(ASSETS_DIR)/fonts/Fir
 	@cp $(BUILD_DIR)/font-title20/Firple-Bold.font64 $@
 
 $(BUILD_DIR)/menu/views/credits.o: .FORCE
+$(BUILD_DIR)/menu/settings_backup.o: FLAGS+=-DMENU_VERSION=\"$(MENU_VERSION)\"
 $(BUILD_DIR)/menu/views/credits.o: FLAGS+=-DMENU_VERSION=\"$(MENU_VERSION)\" -DBUILD_TIMESTAMP=\"$(BUILD_TIMESTAMP)\"
 $(BUILD_DIR)/menu/log_file.o: .FORCE
 $(BUILD_DIR)/menu/log_file.o: FLAGS+=-DMENU_VERSION=\"$(MENU_VERSION)\"

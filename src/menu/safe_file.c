@@ -8,8 +8,18 @@
 #define IDLE_TURN_GAP_MS    (1000)
 
 static uint64_t idle_turn_at = 0;
+static bool frozen = false;     /* a restore was made: nothing more is saved until RESET */
+
+void safe_file_freeze (void) {
+    frozen = true;
+}
 
 bool safe_file_replace (const char *temp_path, const char *final_path) {
+    if (frozen) {
+        debugf("safe file: %s not saved (settings were just restored)\n", final_path);
+        f_unlink(strip_fs_prefix((char *) temp_path));
+        return false;
+    }
     /* The C library's rename() isn't wired up for the SD card here, so talk
        to the FAT library directly, as the flashcart code does. */
     char *from = strip_fs_prefix((char *) temp_path);
@@ -33,6 +43,9 @@ bool safe_file_idle_turn (void) {
 }
 
 void safe_file_remove (const char *temp_path, const char *final_path) {
+    if (frozen) {
+        return;
+    }
     f_unlink(strip_fs_prefix((char *) final_path));
     f_unlink(strip_fs_prefix((char *) temp_path));
 }

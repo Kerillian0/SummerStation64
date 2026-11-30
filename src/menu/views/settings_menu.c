@@ -20,6 +20,7 @@
 #include "../mix_match.h"
 #include "../menu_name.h"
 #include "../theme_shuffle.h"
+#include "../settings_backup.h"
 #include "../overlay.h"
 #include "../accent_follow.h"
 #include "../theme_browse.h"
@@ -783,10 +784,20 @@ static const item_t capture_items[] = {
 };
 
 
+/* Console > Tools > Back Up Settings: changes made just now go in too. */
+static void back_up_settings (menu_t *menu) {
+    save_changes(menu);
+    settings_backup_now(menu);
+}
+
 static const item_t tool_items[] = {
     ACTION("Controller Pak Manager", open_controller_paks, "The notes (game saves) on a Controller Pak: back them up to the SD card, restore one or a whole dump, delete one, or format the Pak."),
     ACTION("Test Patterns", open_test_patterns, "Pictures for setting up your TV: a grid with borders showing how much of the picture's edge it cuts off, and color bars with grey steps for brightness and color. A or right shows the next one, B comes back here."),
     ACTION("Controller Test", open_pad_test, "Each button lights up as you press it, and the stick's range shows how worn it is. C-left or C-right: all four ports, what is plugged into each, and a rumble test (short, long, pulse) for a Rumble Pak. Hold B for two seconds to come back here."),
+    ACTION_INFO("Back Up Settings", back_up_settings, settings_backup_newest,
+        "Copy everything the menu keeps about you to menu/backups on the SD card: every player's settings, tabs, collections, marks, play counts, Recent and Favorites. The last 5 are kept; a new menu version makes one by itself."),
+    ACTION("Restore Backup...", settings_backup_restore_open,
+        "Put back the settings from one of your backups, newest first. What you have now is backed up first, then replaced. Press RESET afterwards to start with them."),
     INFO("Memory", memory_note_info, "Free memory now. When memory runs short the menu leaves extras out instead of stopping; any left out since power-on are listed here."),
     FEATURE("Remember Settings Page", FEATURE_REMEMBER_SETTINGS, "Reopen Settings on the page and row you last used, until the console is switched off."),
     ACTION("Reset Settings", ask_reset, "Put the stock settings back to how they were on a fresh install."),
@@ -1524,6 +1535,10 @@ static void process (menu_t *menu) {
     }
     if (assistant_ask_active()) {
         assistant_ask_process(menu);   /* the Help heading, or "Ask Vee..." from a cover tab's Z */
+        return;
+    }
+    if (settings_backup_restore_active()) {
+        settings_backup_restore_process(menu);     /* Restore Backup...'s list, or a note */
         return;
     }
     if (avatar_pick_active()) {
@@ -2362,6 +2377,8 @@ static void draw (menu_t *menu, surface_t *d) {
         ui_components_messagebox_draw("%s\n\nPress any button.", notice);
     }
 
+    settings_backup_restore_draw();     /* Restore Backup...'s list, or a note */
+
     animations_draw_late(menu->mode);  // Showy: a pop-up just closed shrinks away
     debug_stats_overlay_draw(); // Performance Overlay, if it is on
 
@@ -2408,7 +2425,9 @@ void view_settings_menu_display (menu_t *menu, surface_t *display) {
     }
     art_report_step(menu);      // one game a frame while a report is under way
 
-    if (menu->next_mode != MENU_MODE_SETTINGS_EDITOR || (unsaved && (get_ticks_ms() - changed_at) >= IDLE_SAVE_MS)) {
+    if (settings_backup_restore_active()) {
+        /* Restore Backup... is open: after a restore nothing in memory may be written over the files put back. */
+    } else if (menu->next_mode != MENU_MODE_SETTINGS_EDITOR || (unsaved && (get_ticks_ms() - changed_at) >= IDLE_SAVE_MS)) {
         save_changes(menu);
     }
 
