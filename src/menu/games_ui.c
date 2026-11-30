@@ -248,6 +248,7 @@ games_tab_t games_ui_tab_shown (void) {
    selected tab in view. The slide and the selected tab's block move with
    Snappy too, only quicker than with Showy. */
 #define BAR_PLACES          (4)     /* tabs that fit beside the clock */
+#define BAR_PLACES_NO_CLOCK (5)     /* ...and with no clock: the fifth goes where it would be (5 x 104 + 4 x 6 = the bar's 544 px) */
 #define BAR_TAB_NARROW      (96)    /* a tab's width while the bar scrolls */
 #define BAR_ARROW_WIDTH     (14)
 #define BAR_ARROW_GAP       (4)
@@ -301,11 +302,14 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     int count = tabs_list(shown);
 
     int tab_style = options_get(OPTION_TAB_STYLE);  /* Look > Layout > Tab Bar */
-    bool scrolls = (count > BAR_PLACES);
+    int clock_style = options_get(OPTION_CLOCK_STYLE);
+    bool clock_shown = (menu->current_time >= 0 && clock_style != CLOCK_STYLE_HIDDEN);
+    int places = clock_shown ? BAR_PLACES : BAR_PLACES_NO_CLOCK;
+    bool scrolls = (count > places);
     int width = scrolls ? BAR_TAB_NARROW : TOPBAR_TAB_WIDTH;
     int step = width + TOPBAR_TAB_GAP;
     int x0 = scrolls ? (TABS_X + BAR_ARROW_WIDTH + BAR_ARROW_GAP) : TABS_X;
-    int x1 = x0 + (BAR_PLACES * step) - TOPBAR_TAB_GAP;
+    int x1 = x0 + (places * step) - TOPBAR_TAB_GAP;
 
     int here = -1;
     for (int i = 0; i < count; i++) {
@@ -317,11 +321,11 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     if (here >= 0) {
         if (here < first) {
             first = here;
-        } else if (here >= first + BAR_PLACES) {
-            first = here - BAR_PLACES + 1;
+        } else if (here >= first + places) {
+            first = here - places + 1;
         }
     }
-    int most = scrolls ? (count - BAR_PLACES) : 0;
+    int most = scrolls ? (count - places) : 0;
     first = (first > most) ? most : ((first < 0) ? 0 : first);
 
     bool showy = animations_showy();
@@ -377,9 +381,8 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
     }
 
-    /* The clock only shows when the cart's clock is working (and Look > Layout > Clock isn't Hidden). */
-    int clock_style = options_get(OPTION_CLOCK_STYLE);
-    if (menu->current_time >= 0 && clock_style != CLOCK_STYLE_HIDDEN) {
+    /* The clock only shows when the cart's clock is working (and Look > Layout > Clock Style isn't Hidden). */
+    if (clock_shown) {
         struct tm *now = localtime(&menu->current_time);
         if (now) {
             char clock[16];

@@ -490,7 +490,7 @@ static const item_t layout_items[] = {
     CHOICES("Tab Bar", OPTION_TAB_STYLE, TAB_STYLE_COUNT, games_ui_tab_style_name, NULL,
         "How the tabs along the top look. Filled puts each in a box, the selected one in the accent color. Underline shows the names with a bar under the selected one; Text Only just the names."),
     CHOICES("Clock Style", OPTION_CLOCK_STYLE, CLOCK_STYLE_COUNT, games_ui_clock_style_name, NULL,
-        "The clock at the top right: in a box like the tabs, the time alone, or hidden. It shows only when the cart's clock is set; 12- or 24-hour is Console > TV & Video > Clock."),
+        "The clock at the top right: in a box like the tabs, the time alone, or hidden, which makes room for a fifth tab. It shows only when the cart's clock is set; 12- or 24-hour is Console > TV & Video > Clock."),
     CHOICES("Minimal", OPTION_MINIMAL, 2, games_ui_minimal_name, NULL,
         "On leaves the button hints and the position bar off the rows of covers, for players who know the buttons. Settings and the other screens keep their hints."),
 };
