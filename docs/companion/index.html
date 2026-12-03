@@ -314,7 +314,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       </div>
       <div class="row"><label class="l" for="vignette">Dark corners</label><div class="range"><input type="range" id="vignette" min="0" max="10" step="1"><output id="vignetteOut"></output></div></div>
       <div class="row" id="palmsRow"><span class="l">Palm trees</span><label class="check"><input type="checkbox" id="palms"> Palm silhouettes either side of the horizon</label></div>
-      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen. Ringed planet is a Saturn-coloured planet rising from the lower left, its ring passing behind and in front of it, among twinkling stars. Nebula adds soft purple, blue and pink clouds of light to a plain, gradient or sky background, with twinkling stars; it drifts on plain and top-to-bottom backgrounds without a pattern, and with the clouds on a sky.</p>
+      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen. Ringed planet is a Saturn-coloured planet rising from the lower left, its ring passing behind and in front of it, among twinkling stars. Nebula adds soft purple, blue and pink clouds of light to a plain, gradient or sky background, with twinkling stars (with color breathing, the clouds breathe too); it drifts on plain and top-to-bottom backgrounds without a pattern, and with the clouds on a sky.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
         Look &gt; Theme &gt; Overlay; their usual setting, Theme's, shows what the theme asks for here.</p>
     </section>
@@ -1853,7 +1853,7 @@ rounded_corners = 1</code></pre>
     c.restore();
   }
   // The nebula, as bg_effect.c's bg_effect_nebula_light(): an 80 x 60 picture of light added to the background, stretched smooth.
-  var nebulaCanvas = null;
+  var nebulaCanvas = null, nebulaBase = null, nebulaTurn = null;
   function nebulaHash(x, y, seed){
     var n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 2246822519 | 0)) >>> 0;
     n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; n = (n ^ (n >>> 16)) >>> 0; return n & 0xFFFF;
@@ -1878,11 +1878,25 @@ rounded_corners = 1</code></pre>
     if (S.bgType === 'solid' || S.bgType === 'gradient' || S.bgType === 'sky') {
       if (!nebulaCanvas) {
         nebulaCanvas = document.createElement('canvas'); nebulaCanvas.width = 81; nebulaCanvas.height = 60;
-        var nc = nebulaCanvas.getContext('2d'), img = nc.createImageData(81, 60);
-        for (var y = 0; y < 60; y++) for (var x = 0; x < 81; x++) {
-          var l = nebulaLight((x + 0.5) / 80, (y + 0.5) / 60), o = (y * 81 + x) * 4;
-          img.data[o] = Math.round(Math.min(1, l[0]) * 255); img.data[o + 1] = Math.round(Math.min(1, l[1]) * 255); img.data[o + 2] = Math.round(Math.min(1, l[2]) * 255); img.data[o + 3] = 255;
-        }
+        nebulaBase = [];
+        for (var y = 0; y < 60; y++) for (var x = 0; x < 81; x++) nebulaBase.push(nebulaLight((x + 0.5) / 80, (y + 0.5) / 60));
+        nebulaTurn = null;
+      }
+      // With color breathing the clouds turn round the color wheel with the background (theme.c's nebula_add()).
+      var turn = breathing() ? Math.sin((Date.now() % 60000) * 6.2831853 / 60000) * S.breathe * 6 * Math.PI / 180 : 0;
+      if (nebulaTurn === null || Math.abs(turn - nebulaTurn) > 0.004) {
+        nebulaTurn = turn;
+        var cs = Math.cos(turn), sn = Math.sin(turn), nc = nebulaCanvas.getContext('2d'), img = nc.createImageData(81, 60);
+        nebulaBase.forEach(function(l, k){
+          var r = l[0], g = l[1], b = l[2];
+          if (sn !== 0) {
+            var yy = 0.299 * r + 0.587 * g + 0.114 * b, ii = 0.596 * r - 0.274 * g - 0.322 * b, qq = 0.211 * r - 0.523 * g + 0.312 * b;
+            var i2 = ii * cs - qq * sn, q2 = ii * sn + qq * cs;
+            r = yy + 0.956 * i2 + 0.621 * q2; g = yy - 0.272 * i2 - 0.647 * q2; b = yy - 1.106 * i2 + 1.703 * q2;
+          }
+          var o = k * 4;
+          img.data[o] = Math.round(Math.max(0, Math.min(1, r)) * 255); img.data[o + 1] = Math.round(Math.max(0, Math.min(1, g)) * 255); img.data[o + 2] = Math.round(Math.max(0, Math.min(1, b)) * 255); img.data[o + 3] = 255;
+        });
         nc.putImageData(img, 0, 0);
       }
       var drifts = S.bgType === 'sky' || ((S.pattern === 'none' || !(S.pOpacity > 0)) && (S.bgType === 'solid' || S.dir === 'vertical'));

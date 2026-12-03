@@ -688,6 +688,11 @@ static uint8_t *nebula_light = NULL;
 static int nebula_w = 0, nebula_h = 0;
 static bool nebula_ready = false;
 
+/* With color breathing, the nebula's colors turn round the color wheel with
+   the background's (the owner, 2026-12-03): the turn for the picture being
+   filled, as in hue_turn(). */
+static float nebula_turn_cs = 1.0f, nebula_turn_sn = 0.0f;
+
 static void nebula_forget (void) {
     free(nebula_light);
     nebula_light = NULL;
@@ -720,6 +725,15 @@ static void nebula_add (const theme_t *t, rgbf_t *c, int x, int y, int gw, int g
                 kept[i] = (uint8_t) (fminf(1.0f, light[i]) * 255.0f + 0.5f);
             }
         }
+    }
+    if (nebula_turn_sn != 0.0f) {
+        float yy = 0.299f * light[0] + 0.587f * light[1] + 0.114f * light[2];
+        float ii = 0.596f * light[0] - 0.274f * light[1] - 0.322f * light[2];
+        float qq = 0.211f * light[0] - 0.523f * light[1] + 0.312f * light[2];
+        float i2 = ii * nebula_turn_cs - qq * nebula_turn_sn, q2 = ii * nebula_turn_sn + qq * nebula_turn_cs;
+        light[0] = fmaxf(0.0f, yy + 0.956f * i2 + 0.621f * q2);
+        light[1] = fmaxf(0.0f, yy - 0.272f * i2 - 0.647f * q2);
+        light[2] = fmaxf(0.0f, yy - 1.106f * i2 + 1.703f * q2);
     }
     c->r = fminf(255.0f, c->r + light[0] * 255.0f);     /* the background's colors count 0-255 */
     c->g = fminf(255.0f, c->g + light[1] * 255.0f);
@@ -789,6 +803,7 @@ static void small_fill (const theme_t *t) {
 static surface_t small_next;
 static int small_next_row = -1;     /* the next row to make, or -1 between steps */
 static theme_t small_next_theme;    /* the step being made */
+static float small_next_cs, small_next_sn;  /* and its turn round the color wheel (the nebula's) */
 
 static void small_next_forget (void) {
     if (small_next.buffer) {
@@ -799,7 +814,7 @@ static void small_next_forget (void) {
 }
 
 /* One frame's share of the next step; true when a step was swapped in. False if there is no room for the copy. */
-static bool small_breathe_step (bool start) {
+static bool small_breathe_step (bool start, float cs, float sn) {
     if (!small_next.buffer) {
         small_next = surface_alloc(FMT_RGBA32, gradient_small.width, gradient_small.height);
         if (!small_next.buffer) {
@@ -811,13 +826,19 @@ static bool small_breathe_step (bool start) {
             return true;
         }
         small_next_theme = breathed;
+        small_next_cs = cs;
+        small_next_sn = sn;
         small_next_row = 0;
     }
     int to = small_next_row + BREATHE_ROWS_A_FRAME;
     if (to > small_next.height) {
         to = small_next.height;
     }
+    nebula_turn_cs = small_next_cs;
+    nebula_turn_sn = small_next_sn;
     small_fill_rows(&small_next_theme, &small_next, small_next_row, to);
+    nebula_turn_cs = 1.0f;
+    nebula_turn_sn = 0.0f;
     small_next_row = to;
     if (small_next_row >= small_next.height) {
         surface_t swap = gradient_small;
@@ -1132,7 +1153,7 @@ static void breathe_update (void) {
     if (!gradient_coarse.buffer && gradient_small.buffer && (small_next_row >= 0 || small_next.buffer || now - filled_at >= BREATHE_REFILL_MS)) {
         bool start = (now - filled_at >= BREATHE_REFILL_MS);
         bool was_idle = (small_next_row < 0);
-        if (small_breathe_step(start)) {
+        if (small_breathe_step(start, cs, sn)) {
             if (start && was_idle) {
                 filled_at = now;
             }
@@ -1142,11 +1163,15 @@ static void breathe_update (void) {
     if ((gradient_coarse.buffer || gradient_small.buffer) && now - filled_at >= BREATHE_REFILL_MS) {
         filled_at = now;
         rspq_wait();    /* nothing may still be drawing from it */
+        nebula_turn_cs = cs;
+        nebula_turn_sn = sn;
         if (gradient_coarse.buffer) {
             coarse_fill(&breathed);
         } else {
             small_fill(&breathed);
         }
+        nebula_turn_cs = 1.0f;
+        nebula_turn_sn = 0.0f;
     }
 }
 

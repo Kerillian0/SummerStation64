@@ -26,7 +26,8 @@
  *            picture (theme.c, bg_effect_nebula_light()), so free for the
  *            chip; drifting a screen width in 10 minutes on plain and top-
  *            to-bottom backgrounds without a pattern, with the clouds on a
- *            sky; with the planet's twinkling stars. It shows wherever the
+ *            sky; with the planet's twinkling stars. With color breathing
+ *            its colors turn with the background's. It shows wherever the
  *            background does.
  * and theme.ini [background] `vignette` (0-10): darker corners, each a
  * quarter-circle fan 170 px across, dark at the corner and clear at its edge
