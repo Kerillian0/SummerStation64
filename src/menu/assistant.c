@@ -1805,6 +1805,10 @@ static void picture_draw (sprite_t *picture, float x, float y, int size, uint64_
     rdpq_mode_pop();
 }
 
+bool assistant_talking (void) {
+    return state == TALKING && fairy && words;
+}
+
 void assistant_draw (menu_t *menu) {
     if (state == QUIET || menu->mode != talk_screen || !fairy || !words) {
         return;
@@ -1841,8 +1845,10 @@ void assistant_draw (menu_t *menu) {
     /* The words, in the band, while it talks: the hints under it are covered. */
     if (state == TALKING) {
         const theme_t *th = theme_get();
-        games_ui_round_fill(bx0 - 2, by0 - 2, bx1 + 2, by1 + 2, fairy_tint());
-        games_ui_round_fill(bx0, by0, bx1, by1, RGBA32(th->panel.r, th->panel.g, th->panel.b, 0xFF));
+        uint8_t box = games_ui_box_alpha(OPTION_VEE_BOX);  /* Look > Style > Boxes... > Vee's Box: 0 just the words */
+        if (box > 0) {
+            games_ui_edged_fill(bx0, by0, bx1, by1, RGBA32(th->panel.r, th->panel.g, th->panel.b, box), fairy_tint());
+        }
         int text_y = (by0 + ((by1 - by0) - words_height) / 2) & ~1;
         float swap = old_words ? animations_progress(swap_since, SWAP_MS) : 1.0f;
         if (swap >= 1.0f) {

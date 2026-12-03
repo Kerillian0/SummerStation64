@@ -208,6 +208,29 @@ corner = shrink(corner, CORNER, CORNER).point(lambda v: (v // 17) * 17)
 corner.save("corner.png")
 print(f"corner.png: {CORNER} x {CORNER}")
 
+# The corners of a 2 px edge round a rounded box (Vee's words box when it is
+# see-through: games_ui_edged_fill()). Each quarter is 10 x 10: the box's own
+# corner (radius 8) cut out of a corner of radius 8 two pixels further out,
+# so the edge and a see-through box never cover the same pixel.
+EDGE = 20
+edge = Image.new("L", (EDGE, EDGE), 0)
+for y in range(EDGE):
+    for x in range(EDGE):
+        hits = 0
+        for sy in range(SCALE):
+            for sx in range(SCALE):
+                u = x + (sx + 0.5) / SCALE
+                v = y + (sy + 0.5) / SCALE
+                u = u if u < 10 else 20 - u     # fold the other quarters onto the top left one
+                v = v if v < 10 else 20 - v
+                outer = u >= 8 or v >= 8 or (u - 8) ** 2 + (v - 8) ** 2 <= 64
+                inner = u >= 2 and v >= 2 and (u - 10) ** 2 + (v - 10) ** 2 <= 64
+                hits += outer and not inner
+        edge.putpixel((x, y), round(hits * 255 / (SCALE * SCALE)))
+edge = edge.point(lambda v: (v // 17) * 17)
+edge.save("edge_corner.png")
+print(f"edge_corner.png: {EDGE} x {EDGE}")
+
 # The ring behind a round profile picture: the same disc, larger, so its edge
 # stays sharp at the size the pictures are drawn.
 AVATAR = 64

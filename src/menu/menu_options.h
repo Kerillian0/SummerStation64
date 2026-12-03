@@ -95,6 +95,10 @@ typedef enum {
     OPTION_FONT_FROM_KEY,
     OPTION_THEME_SHUFFLE,   /**< a theme_shuffle_t value: a new theme at each start (theme_shuffle.h) */
     OPTION_BACKUP_VERSION,  /**< the menu version the settings were last backed up for, as a key (settings_backup.h); the same for every player */
+    OPTION_TAB_BOXES,   /**< 0-10: how solid the tab and clock boxes are, 0 none, 10 solid (games_ui_box_alpha()) */
+    OPTION_TITLE_BOX,   /**< 0-10: the title panel and the hint band, 9 the usual 85% */
+    OPTION_VEE_BOX,     /**< 0-10: the assistant's words box, 10 solid (assistant.c) */
+    OPTION_PLAYER_SHOWN,    /**< a player_shown_t value: the player's picture and name under the tabs (games_ui.h) */
     OPTION_COUNT
 } option_t;
 

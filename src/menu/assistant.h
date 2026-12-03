@@ -79,6 +79,9 @@ void assistant_update (menu_t *menu);
  *  Performance Overlay. */
 void assistant_draw (menu_t *menu);
 
+/** True while its words box is up, over the button hints (games_ui.c leaves them out under a see-through one). */
+bool assistant_talking (void);
+
 /** The longest name the player may give their fairy. */
 #define ASSISTANT_NAME_MAX  (16)
 

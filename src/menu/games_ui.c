@@ -6,6 +6,7 @@
 #include <libdragon.h>
 
 #include "animations.h"
+#include "assistant.h"
 #include "avatars.h"
 #include "profiles.h"
 #include "fonts.h"
@@ -51,6 +52,9 @@
 #define MARKER_SIZE     (10)
 
 static void fill (int x0, int y0, int x1, int y1, color_t color) {
+    if (color.a == 0) {
+        return;     /* a box slid to none (Look > Style > Boxes...) */
+    }
     rdpq_mode_push();
         if (color.a == 0xFF) {
             rdpq_set_mode_fill(color);
@@ -75,7 +79,7 @@ static void round_fill (int x0, int y0, int x1, int y1, color_t color) {
     static sprite_t *disc = NULL;
     int r = CORNER_RADIUS;
 
-    if (!features_enabled(FEATURE_ROUNDED_CORNERS) || (x1 - x0) < (2 * r) || (y1 - y0) < (2 * r)) {
+    if (!features_enabled(FEATURE_ROUNDED_CORNERS) || (x1 - x0) < (2 * r) || (y1 - y0) < (2 * r) || color.a == 0) {
         fill(x0, y0, x1, y1, color);
         return;
     }
@@ -118,6 +122,58 @@ void games_ui_round_fill (int x0, int y0, int x1, int y1, color_t color) {
     round_fill(x0, y0, x1, y1, color);
 }
 
+/* A see-through box can't sit on a box of its edge's color (the edge would
+   show through it), so then the edge is drawn round it: four strips and,
+   with rounded corners, four quarters of rom:/edge_corner.sprite, which hold
+   just the curved edge. Neither covers a pixel of the box. */
+#define EDGE    (2)
+
+void games_ui_edged_fill (int x0, int y0, int x1, int y1, color_t inside, color_t edge) {
+    int r = CORNER_RADIUS;
+    if (inside.a == 0xFF) {
+        round_fill(x0 - EDGE, y0 - EDGE, x1 + EDGE, y1 + EDGE, edge);
+        round_fill(x0, y0, x1, y1, inside);
+        return;
+    }
+    round_fill(x0, y0, x1, y1, inside);
+    if (!features_enabled(FEATURE_ROUNDED_CORNERS) || (x1 - x0) < (2 * r) || (y1 - y0) < (2 * r)) {
+        fill(x0 - EDGE, y0 - EDGE, x1 + EDGE, y0, edge);
+        fill(x0 - EDGE, y1, x1 + EDGE, y1 + EDGE, edge);
+        fill(x0 - EDGE, y0, x0, y1, edge);
+        fill(x1, y0, x1 + EDGE, y1, edge);
+        return;
+    }
+    static sprite_t *corners = NULL;
+    if (!corners) {
+        corners = sprite_load("rom:/menu/sprites/edge_corner.sprite");
+    }
+    int q = r + EDGE;   /* a quarter's size */
+    rdpq_mode_push();
+        rdpq_set_mode_standard();
+        rdpq_set_prim_color(edge);
+        rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,PRIM), (TEX0,0,PRIM,0)));
+        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+        rdpq_sprite_blit(corners, x0 - EDGE, y0 - EDGE, &(rdpq_blitparms_t) { .s0 = 0, .t0 = 0, .width = q, .height = q });
+        rdpq_sprite_blit(corners, x1 - r, y0 - EDGE, &(rdpq_blitparms_t) { .s0 = q, .t0 = 0, .width = q, .height = q });
+        rdpq_sprite_blit(corners, x0 - EDGE, y1 - r, &(rdpq_blitparms_t) { .s0 = 0, .t0 = q, .width = q, .height = q });
+        rdpq_sprite_blit(corners, x1 - r, y1 - r, &(rdpq_blitparms_t) { .s0 = q, .t0 = q, .width = q, .height = q });
+    rdpq_mode_pop();
+    fill(x0 + r, y0 - EDGE, x1 - r, y0, edge);
+    fill(x0 + r, y1, x1 - r, y1 + EDGE, edge);
+    fill(x0 - EDGE, y0 + r, x0, y1 - r, edge);
+    fill(x1, y0 + r, x1 + EDGE, y1 - r, edge);
+}
+
+uint8_t games_ui_box_alpha (int option) {
+    int level = options_get(option);
+    return (level >= 10) ? 0xFF : (level <= 0) ? 0 : (uint8_t) (level * 24);  /* 9 = 0xD8, the panels' usual */
+}
+
+static color_t box_color (color_t c, int option) {
+    c.a = games_ui_box_alpha(option);
+    return c;
+}
+
 /* A small labelled box: a tab, a button badge or the clock. */
 /* A tab's name, centred on the tab. Its box reaches past the tab's edges:
    "Collections" with the full character set is 102 of the tab's 104 px, and
@@ -138,11 +194,11 @@ static void pill (int x, int width, const char *label, bool active) {
            dark edge round every letter, which keeps white readable even on
            a yellow accent, while black letters inside that black edge ran
            together into a blob. */
-        round_fill(x - 2, TOPBAR_Y - 2, x + width + 2, TOPBAR_Y + TOPBAR_HEIGHT + 2, t->accent);
+        round_fill(x - 2, TOPBAR_Y - 2, x + width + 2, TOPBAR_Y + TOPBAR_HEIGHT + 2, box_color(t->accent, OPTION_TAB_BOXES));
         tab_label(x, width, STL_WHITE, label);
         return;
     }
-    round_fill(x, TOPBAR_Y, x + width, TOPBAR_Y + TOPBAR_HEIGHT, t->tab_inactive);
+    round_fill(x, TOPBAR_Y, x + width, TOPBAR_Y + TOPBAR_HEIGHT, box_color(t->tab_inactive, OPTION_TAB_BOXES));
     tab_label(x, width, STL_GRAY, label);
 }
 
@@ -225,12 +281,15 @@ static void controller_marks_draw (void) {
 #define PLAYER_WIDTH    (200)
 
 static bool player_shown (void) {
-    return profiles_count() >= 2;
+    return profiles_count() >= 2 && options_get(OPTION_PLAYER_SHOWN) != PLAYER_SHOWN_HIDDEN;   /* Look > Badges > Player */
 }
 
 static void player_draw (void) {
     int p = profiles_current();
     avatars_draw(profiles_picture(p), TABS_X, PLAYER_Y - 4, PLAYER_DOT, profiles_color(p), profiles_name(p));
+    if (options_get(OPTION_PLAYER_SHOWN) == PLAYER_SHOWN_PICTURE) {
+        return;
+    }
     text(TABS_X + PLAYER_DOT + 8, PLAYER_Y - 4, PLAYER_WIDTH - PLAYER_DOT - 8, 24, ALIGN_LEFT, STL_DEFAULT, profiles_name(p));
 }
 
@@ -301,7 +360,8 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     games_tab_t shown[GAMES_TAB_COUNT];
     int count = tabs_list(shown);
 
-    int tab_style = options_get(OPTION_TAB_STYLE);  /* Look > Style > Tab Bar */
+    int tab_style = options_get(OPTION_TAB_STYLE);  /* Look > Style > Boxes... > Tab Bar */
+    bool solid = (games_ui_box_alpha(OPTION_TAB_BOXES) == 0xFF);   /* ...Tab Boxes */
     int clock_style = options_get(OPTION_CLOCK_STYLE);
     bool clock_shown = (menu->current_time >= 0 && clock_style != CLOCK_STYLE_HIDDEN);
     int places = clock_shown ? BAR_PLACES : BAR_PLACES_NO_CLOCK;
@@ -348,8 +408,9 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
         if (i == here) {
             selected_x = x;
-            if (tab_style == TAB_STYLE_FILLED) {
-                round_fill(x, TOPBAR_Y, x + width, TOPBAR_Y + TOPBAR_HEIGHT, theme_get()->tab_inactive);   /* under the block, until it arrives */
+            if (tab_style == TAB_STYLE_FILLED && solid) {
+                /* Under the block, until it arrives. Not when see-through: the block would show it. */
+                round_fill(x, TOPBAR_Y, x + width, TOPBAR_Y + TOPBAR_HEIGHT, theme_get()->tab_inactive);
             }
         } else if (tab_style == TAB_STYLE_FILLED) {
             pill(x, width, tabs_label(shown[i]), false);    /* a long collection name ends in ... */
@@ -361,7 +422,7 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         static bar_slide_t block_slide;
         int block_x = x0 + bar_slide(&block_slide, here * step, showy ? TAB_GLIDE_MS : BAR_BLOCK_SNAPPY_MS) - scroll;
         if (tab_style == TAB_STYLE_FILLED) {
-            round_fill(block_x - 2, TOPBAR_Y - 2, block_x + width + 2, TOPBAR_Y + TOPBAR_HEIGHT + 2, theme_get()->accent);
+            round_fill(block_x - 2, TOPBAR_Y - 2, block_x + width + 2, TOPBAR_Y + TOPBAR_HEIGHT + 2, box_color(theme_get()->accent, OPTION_TAB_BOXES));
         } else if (tab_style == TAB_STYLE_UNDERLINE) {
             /* A bar under the name, gliding like the block. */
             round_fill(block_x + 12, TOPBAR_Y + TOPBAR_HEIGHT - 2, block_x + width - 12, TOPBAR_Y + TOPBAR_HEIGHT + 2, theme_get()->accent);
@@ -381,7 +442,7 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
     }
 
-    /* The clock only shows when the cart's clock is working (and Look > Style > Clock Style isn't Hidden). */
+    /* The clock only shows when the cart's clock is working (and Look > Style > Boxes... > Clock Style isn't Hidden). */
     if (clock_shown) {
         struct tm *now = localtime(&menu->current_time);
         if (now) {
@@ -426,6 +487,10 @@ bool games_ui_minimal (void) {
 
 const char *games_ui_minimal_name (int value) {
     return (value == 0) ? "Off" : (value == 1) ? "On" : "";
+}
+
+const char *games_ui_player_shown_name (int value) {
+    return (value == PLAYER_SHOWN_BOTH) ? "Picture and Name" : (value == PLAYER_SHOWN_PICTURE) ? "Picture Only" : (value == PLAYER_SHOWN_HIDDEN) ? "Hidden" : "";
 }
 
 void games_ui_time (char *out, size_t size, int hour, int minute) {
@@ -603,7 +668,7 @@ void games_ui_title_panel_draw (const char *title, const char *detail, const cha
     int x1 = GAMES_UI_CONTENT_X1;
     int line2_y = PANEL_Y + 2 + PANEL_TITLE;
 
-    round_fill(x0, PANEL_Y, x1, PANEL_Y + PANEL_HEIGHT, RGBA32(t->panel.r, t->panel.g, t->panel.b, 0xD8));
+    round_fill(x0, PANEL_Y, x1, PANEL_Y + PANEL_HEIGHT, box_color(t->panel, OPTION_TITLE_BOX));   /* Look > Style > Boxes... > Title Box */
 
     /* With the heart switched on, room for it is always kept after the
        name, so the name doesn't change size when the heart turns up. */
@@ -937,10 +1002,19 @@ static void button_icon_draw (int x, int y, const char *button) {
     text(x, y, width, BADGE_HEIGHT, ALIGN_CENTER, STL_WHITE, button);
 }
 
+/* While Vee talks, its words box covers the hints. A see-through one would
+   show them through its words, so then they aren't drawn at all. */
+static bool hints_under_words (void) {
+    return assistant_talking() && games_ui_box_alpha(OPTION_VEE_BOX) != 0xFF;
+}
+
 void games_ui_hints_backdrop_draw (void) {
+    if (hints_under_words()) {
+        return;
+    }
     const theme_t *t = theme_get();
     round_fill(GAMES_UI_CONTENT_X0 - 8, HINTS_Y - 5, GAMES_UI_CONTENT_X1 + 8, HINTS_Y + (2 * HINT_ROW_HEIGHT) + 1,
-        RGBA32(t->panel.r, t->panel.g, t->panel.b, 0xD8));
+        box_color(t->panel, OPTION_TITLE_BOX));     /* follows the Title Box slider */
 }
 
 int games_ui_hint_width (const char *button, const char *action) {
@@ -948,6 +1022,9 @@ int games_ui_hint_width (const char *button, const char *action) {
 }
 
 int games_ui_hint_draw (int x, int row, const char *button, const char *action) {
+    if (hints_under_words()) {
+        return x;
+    }
     int y = HINTS_Y + (row * HINT_ROW_HEIGHT);
 
     if (features_enabled(FEATURE_BUTTON_ICONS)) {
@@ -974,6 +1051,9 @@ void games_ui_hint_right_draw (int row, const char *button, const char *action) 
 }
 
 void games_ui_hint_mark_draw (int row, int state, const char *label, int style) {
+    if (hints_under_words()) {
+        return;
+    }
     int y = HINTS_Y + (row * HINT_ROW_HEIGHT);
     int width = BADGE_HEIGHT + BADGE_PADDING + text_width(label);
     int x = (GAMES_UI_CONTENT_X0 + GAMES_UI_CONTENT_X1 - width) / 2;

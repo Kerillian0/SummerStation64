@@ -550,6 +550,25 @@ static const item_t theme_items[] = {
         "Something drifting over the background, behind the covers: snow, falling leaves, rain, stars, bubbles and more. Storm adds lightning now and then. By Season picks one by the month. Theme's shows what the theme asks for, usually nothing."),
 };
 
+static const item_t boxes_items[] = {
+    CHOICES("Tab Bar", OPTION_TAB_STYLE, TAB_STYLE_COUNT, games_ui_tab_style_name, NULL,
+        "How the tabs along the top look. Filled puts each in a box, the selected one in the accent color. Underline shows the names with a bar under the selected one; Text Only just the names."),
+    CHOICES("Clock Style", OPTION_CLOCK_STYLE, CLOCK_STYLE_COUNT, games_ui_clock_style_name, NULL,
+        "The clock at the top right: in a box like the tabs, the time alone, or hidden, which makes room for a fifth tab. It shows only when the cart's clock is set; 12- or 24-hour is Console > Clock & Idle > Clock Format."),
+    SLIDER("Tab Boxes", OPTION_TAB_BOXES, NULL,
+        "How solid the boxes of the tabs and the clock are: 10 solid, lower more see-through, 0 no boxes, the names alone. With Tab Bar on Filled and Clock Style In a Box."),
+    SLIDER("Title Box", OPTION_TITLE_BOX, NULL,
+        "How solid the box with the game's name on the rows of covers is, and the band behind the button hints: 9 is the usual, 10 solid, 0 no box, the text alone."),
+    SLIDER("Vee's Box", OPTION_VEE_BOX, NULL,
+        "How solid the box round the assistant's words is: 10 solid, lower more see-through, 0 the words alone. The button hints under it make way while it talks."),
+};
+static const category_t boxes_page = { "Boxes", boxes_items, COUNT(boxes_items) };
+
+static void open_boxes_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&boxes_page);
+}
+
 static const item_t style_items[] = {
     CHOICES("Animations", OPTION_ANIMATIONS, ANIMATIONS_COUNT, animations_name, NULL,
         "Snappy keeps the menu quick and plain. Showy adds movement: covers, names and badges arrive in turn, the cover flies into Game info, highlights and tabs glide, pop-ups grow open and Settings rises in. Any button finishes an animation at once."),
@@ -557,10 +576,8 @@ static const item_t style_items[] = {
     FEATURE("Button Icons", FEATURE_BUTTON_ICONS, "Show the buttons in the hints along the bottom in their own shapes and colors. Off shows them as plain boxes."),
     CHOICES("Accent From Cover", OPTION_ACCENT_FOLLOW, 2, accent_follow_name, NULL,
         "On the rows of covers, the theme's accent color (the selected tab, the ring, the position bar and badges) takes the selected cover's own color. A cover without a strong color keeps the theme's."),
-    CHOICES("Tab Bar", OPTION_TAB_STYLE, TAB_STYLE_COUNT, games_ui_tab_style_name, NULL,
-        "How the tabs along the top look. Filled puts each in a box, the selected one in the accent color. Underline shows the names with a bar under the selected one; Text Only just the names."),
-    CHOICES("Clock Style", OPTION_CLOCK_STYLE, CLOCK_STYLE_COUNT, games_ui_clock_style_name, NULL,
-        "The clock at the top right: in a box like the tabs, the time alone, or hidden, which makes room for a fifth tab. It shows only when the cart's clock is set; 12- or 24-hour is Console > Clock & Idle > Clock Format."),
+    ACTION("Boxes...", open_boxes_row,
+        "The tab bar and the clock, and how see-through the boxes are: the tabs and clock, the title box with the hints band, and Vee's words box."),
     CHOICES("Minimal", OPTION_MINIMAL, 2, games_ui_minimal_name, NULL,
         "On leaves the button hints and the position bar off the rows of covers, for players who know the buttons. Settings and the other screens keep their hints."),
     ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
@@ -616,6 +633,8 @@ static const item_t badge_items[] = {
     ACTION("Title Panel Badges...", open_panel_badges_row,
         "Pick which badges show under a game's name on the rows of covers: New, Players, Expansion Pak, Save Found, Hack, Status, and the Rumble, Controller and Transfer Pak badges."),
     FEATURE("Favorite Heart", FEATURE_FAVORITE_HEART, "Mark a favorite game with a heart beside its name. Off shows the word Favorite under the name."),
+    CHOICES("Player", OPTION_PLAYER_SHOWN, PLAYER_SHOWN_COUNT, games_ui_player_shown_name, NULL,
+        "With two or more profiles, who is playing shows under the tabs: their picture and name, the picture alone, or nothing."),
     FEATURE("Memory Badge", FEATURE_MEMORY_BADGE, "Show a small Expansion Pak or Jumper Pak under the clock, with the console's memory (8MB or 4MB)."),
     FEATURE("Controller Marks", FEATURE_CONTROLLER_MARKS, "With two or more controllers plugged in, show the four controller ports under the clock in place of the Memory Badge, lit for each one in use. C-up / C-down on the Games tab then also offer Party: the games for that many players."),
     FEATURE("Dump Check Marks", FEATURE_DUMP_MARKS, "A green check for a known good dump, an amber ? for a copy that differs from it, a red X for a bad dump. Needs menu/verified.txt from the Card Prep page."),
@@ -1645,7 +1664,9 @@ static void process (menu_t *menu) {
         int v = options_get(it->option) + (menu->actions.go_right ? 1 : -1);
         if (v >= 0 && v <= VOLUME_STEPS) {
             options_change(it->option, v);
-            it->changed(menu);
+            if (it->changed) {
+                it->changed(menu);
+            }
             unsaved = true;
             changed_at = get_ticks_ms();
             if (it->option == OPTION_SOUND_VOLUME) {

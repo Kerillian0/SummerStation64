@@ -97,6 +97,9 @@ a The Companion's Theme Maker makes the file, and its Sounds tab makes music and
 q How do I make the menu livelier?
 a Settings > Look > Style > Animations: Showy adds movement everywhere. Snappy keeps the menu quick and plain.
 a Look > Covers and Look > Sides & 3D change how the games are shown, including cartridges instead of boxes.
+q Can the boxes be see-through?
+a Settings > Look > Style > Boxes...: Tab Boxes, Title Box and Vee's Box go from 10 (solid) down to 0 (no box, the text alone). The Title Box slider also sets the band behind the button hints.
+a Who is playing, under the tabs, can be just a picture or hidden: Look > Badges > Player.
 q Something looks broken after a change!
 a Hold Z while switching the console on. Safe Mode starts the menu without the theme, your settings and the background picture, and changes nothing on the card. Then fix the setting.
 q What is the bar beside a setting?

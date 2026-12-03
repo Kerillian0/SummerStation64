@@ -165,7 +165,7 @@ void games_ui_time (char *out, size_t size, int hour, int minute);
 const char *games_ui_clock_name (int value);
 menu_mode_t games_ui_origin (void);
 
-/** Option `tab_style` (Look > Style > Tab Bar): how the tabs are drawn. */
+/** Option `tab_style` (Look > Style > Boxes... > Tab Bar): how the tabs are drawn. */
 typedef enum {
     TAB_STYLE_FILLED,       /**< boxes, the selected one filled with the accent color (the usual) */
     TAB_STYLE_UNDERLINE,    /**< names only, an accent bar under the selected one */
@@ -173,7 +173,7 @@ typedef enum {
     TAB_STYLE_COUNT
 } tab_style_t;
 
-/** Option `clock_style` (Look > Style > Clock Style). */
+/** Option `clock_style` (Look > Style > Boxes... > Clock Style). */
 typedef enum {
     CLOCK_STYLE_PILL,       /**< in a box like the tabs (the usual) */
     CLOCK_STYLE_PLAIN,      /**< the time alone */
@@ -193,5 +193,26 @@ bool games_ui_minimal (void);
 
 /** Name of a Minimal value, for Settings ("Off", "On"). */
 const char *games_ui_minimal_name (int value);
+
+/**
+ * How solid a box is, from a Look > Style > Boxes... slider (OPTION_TAB_BOXES,
+ * OPTION_TITLE_BOX, OPTION_VEE_BOX): 0 no box at all, 1-9 see-through in
+ * even steps (9 = 85%, the title panel's usual), 10 solid.
+ */
+uint8_t games_ui_box_alpha (int option);
+
+/** A box with a 2 px edge of another color round it (Vee's words box). A see-through box keeps the edge from showing through it. */
+void games_ui_edged_fill (int x0, int y0, int x1, int y1, color_t inside, color_t edge);
+
+/** Option `player_shown` (Look > Badges > Player): the player under the tabs, with two or more profiles. */
+typedef enum {
+    PLAYER_SHOWN_BOTH,      /**< picture and name (the usual) */
+    PLAYER_SHOWN_PICTURE,   /**< the picture alone */
+    PLAYER_SHOWN_HIDDEN,
+    PLAYER_SHOWN_COUNT
+} player_shown_t;
+
+/** Name of a Player value, for Settings. */
+const char *games_ui_player_shown_name (int value);
 
 #endif /* GAMES_UI_H__ */

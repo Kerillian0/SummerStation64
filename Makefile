@@ -248,6 +248,7 @@ IMAGES = \
 	mark_cross.png \
 	mark_question.png \
 	corner.png \
+	edge_corner.png \
 	avatar_disc.png \
 	logo_holo.png \
 	logo_stripes.png \
@@ -274,6 +275,7 @@ $(FILESYSTEM_DIR)/menu/sprites/mark_check.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/mark_cross.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/mark_question.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/corner.sprite: MKSPRITE_FLAGS=--format I4
+$(FILESYSTEM_DIR)/menu/sprites/edge_corner.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/settings_icons.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/avatar_disc.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/logo_holo.sprite: MKSPRITE_FLAGS=--format RGBA16
