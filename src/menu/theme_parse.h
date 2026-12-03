@@ -23,7 +23,7 @@ bool theme_parse_file (theme_t *t, const char *path);
 /** An overlay's name as theme.ini spells it ("none", "snow", "leaves", "fireflies", "petals", "season"). */
 const char *theme_overlay_name (int overlay);
 
-/** The theme.ini name of an effect ("none", "aurora", "horizon", "starfield", "planet"). */
+/** The theme.ini name of an effect ("none", "aurora", "horizon", "starfield", "planet", "nebula"). */
 const char *theme_effect_name (int effect);
 
 /** A pattern motion's name as theme.ini spells it ("none", "left", ... "down-right"). */

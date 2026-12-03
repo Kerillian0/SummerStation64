@@ -662,8 +662,79 @@ static bool has_pattern (const theme_t *t) {
     return t->pattern != THEME_PATTERN_NONE && t->pattern_opacity > 0;
 }
 
+/* The nebula effect (bg_effect.h) is painted into the background's small
+   picture, so it costs the chip nothing: on plain, gradient and sky
+   backgrounds. It drifts where that picture is the same all the way across
+   (plain or top to bottom, no pattern), drawn like the sky; on a sky it
+   drifts with the clouds. */
+static bool nebula_on (const theme_t *t) {
+    return t->effect == THEME_EFFECT_NEBULA
+        && (t->bg_type == THEME_BG_SOLID || t->bg_type == THEME_BG_GRADIENT || t->bg_type == THEME_BG_SKY);
+}
+
+static bool nebula_drifts (const theme_t *t) {
+    return nebula_on(t) && !has_pattern(t) && (t->bg_type == THEME_BG_SOLID || t->direction == THEME_DIR_VERTICAL);
+}
+
+#define NEBULA_DRIFT    (0.6f)  /* in the sky's drift steps: a screen width in 10 minutes */
+
+/* The light the nebula adds to each value of the picture being filled.
+   Its sums are slow (four layers of noise: 419 ms for the 80 x 60 picture
+   on the console), so they are worked out once and kept while the nebula
+   is the effect, for every rebuild of the same size (Edit Theme's color
+   changes, breathing's refills, the sky's clock): 3 bytes a value, about
+   15 KB. */
+static uint8_t *nebula_light = NULL;
+static int nebula_w = 0, nebula_h = 0;
+static bool nebula_ready = false;
+
+static void nebula_forget (void) {
+    free(nebula_light);
+    nebula_light = NULL;
+    nebula_w = 0;
+    nebula_h = 0;
+    nebula_ready = false;
+}
+
+/* Adds the nebula to `c`, value x, y of a gw x gh picture, at u, v (0-1) across and down the screen. */
+static void nebula_add (const theme_t *t, rgbf_t *c, int x, int y, int gw, int gh, float u, float v) {
+    if (!nebula_on(t)) {
+        return;
+    }
+    if (gw != nebula_w || gh != nebula_h) {
+        nebula_forget();
+        nebula_light = malloc(gw * gh * 3);
+        nebula_w = gw;
+        nebula_h = gh;
+    }
+    float light[3];
+    uint8_t *kept = nebula_light ? nebula_light + (y * gw + x) * 3 : NULL;
+    if (kept && nebula_ready) {
+        for (int i = 0; i < 3; i++) {
+            light[i] = kept[i] / 255.0f;
+        }
+    } else {
+        bg_effect_nebula_light(u, v, light);
+        if (kept) {
+            for (int i = 0; i < 3; i++) {
+                kept[i] = (uint8_t) (fminf(1.0f, light[i]) * 255.0f + 0.5f);
+            }
+        }
+    }
+    c->r = fminf(255.0f, c->r + light[0] * 255.0f);     /* the background's colors count 0-255 */
+    c->g = fminf(255.0f, c->g + light[1] * 255.0f);
+    c->b = fminf(255.0f, c->b + light[2] * 255.0f);
+}
+
+/* After a whole picture was filled: its nebula light is kept. */
+static void nebula_filled (const theme_t *t) {
+    if (nebula_on(t) && nebula_light) {
+        nebula_ready = true;
+    }
+}
+
 static bool needs_small (const theme_t *t) {
-    return t->bg_type == THEME_BG_SKY
+    return t->bg_type == THEME_BG_SKY || nebula_on(t)
         || (t->bg_type == THEME_BG_GRADIENT
             && (t->direction == THEME_DIR_RADIAL || (t->direction == THEME_DIR_DIAGONAL && t->use_color3)));
 }
@@ -678,37 +749,99 @@ static bool live_possible (const theme_t *t) {
     return !has_pattern(t) || pattern_period(t) > 0;
 }
 
-static void small_fill (const theme_t *t) {
+/* Rows y0..y1 of the small picture `into` (gradient_small's size), from `t`. */
+static void small_fill_rows (const theme_t *t, surface_t *into, int y0, int y1) {
     int w = display_get_width();
     int h = display_get_height();
     int sw = w / SMALL_SCALE;
     int sh = h / SMALL_SCALE;
     bool sky = (t->bg_type == THEME_BG_SKY);
-    if (sky) {
-        sky_made_minute = sky_clock_minute(t);
-        sky_palette(t, sky_made_minute);
-    }
-    for (int y = 0; y < sh; y++) {
-        uint32_t *out = (uint32_t *) ((uint8_t *) gradient_small.buffer + y * gradient_small.stride);
-        for (int x = 0; x < gradient_small.width; x++) {
+    for (int y = y0; y < y1; y++) {
+        uint32_t *out = (uint32_t *) ((uint8_t *) into->buffer + y * into->stride);
+        for (int x = 0; x < into->width; x++) {
             /* Each value is the color at the middle of the 8 x 8 pixels it stands for. */
             rgbf_t c = sky ? sky_color(t, (x + 0.5f) / sw, (y + 0.5f) / sh)
                            : gradient_color(t, x * SMALL_SCALE + SMALL_SCALE / 2, y * SMALL_SCALE + SMALL_SCALE / 2, w, h);
+            nebula_add(t, &c, x, y, into->width, sh, (x + 0.5f) / sw, (y + 0.5f) / sh);
             out[x] = (to_byte(c.r) << 24) | (to_byte(c.g) << 16) | (to_byte(c.b) << 8) | 0xFF;
         }
     }
 }
 
+static void small_fill (const theme_t *t) {
+    if (t->bg_type == THEME_BG_SKY) {
+        sky_made_minute = sky_clock_minute(t);
+        sky_palette(t, sky_made_minute);
+    }
+    small_fill_rows(t, &gradient_small, 0, gradient_small.height);
+    nebula_filled(t);
+}
+
+/* Color breathing on a small picture: the next step is made in a second
+   copy a few rows a frame, then the two swap. Remade whole, all at once,
+   it cost a 27 ms frame every quarter second (the nebula on My Midnight,
+   the owner's log, 2026-12-03). The copy being made is never the one
+   drawn, and the one swapped out was last drawn long before it is
+   written again, so nothing needs to wait for the chip. 19 KB while
+   breathing. */
+#define BREATHE_ROWS_A_FRAME    (4)
+
+static surface_t small_next;
+static int small_next_row = -1;     /* the next row to make, or -1 between steps */
+static theme_t small_next_theme;    /* the step being made */
+
+static void small_next_forget (void) {
+    if (small_next.buffer) {
+        surface_free(&small_next);
+        memset(&small_next, 0, sizeof(small_next));
+    }
+    small_next_row = -1;
+}
+
+/* One frame's share of the next step; true when a step was swapped in. False if there is no room for the copy. */
+static bool small_breathe_step (bool start) {
+    if (!small_next.buffer) {
+        small_next = surface_alloc(FMT_RGBA32, gradient_small.width, gradient_small.height);
+        if (!small_next.buffer) {
+            return false;
+        }
+    }
+    if (small_next_row < 0) {
+        if (!start) {
+            return true;
+        }
+        small_next_theme = breathed;
+        small_next_row = 0;
+    }
+    int to = small_next_row + BREATHE_ROWS_A_FRAME;
+    if (to > small_next.height) {
+        to = small_next.height;
+    }
+    small_fill_rows(&small_next_theme, &small_next, small_next_row, to);
+    small_next_row = to;
+    if (small_next_row >= small_next.height) {
+        surface_t swap = gradient_small;
+        gradient_small = small_next;
+        small_next = swap;
+        small_next_row = -1;
+    }
+    return true;
+}
+
 static void small_prepare (const theme_t *t) {
     int sw = display_get_width() / SMALL_SCALE;
     int sh = display_get_height() / SMALL_SCALE;
-    bool sky = (t->bg_type == THEME_BG_SKY);
-    gradient_small = surface_alloc(FMT_RGBA32, sw + (sky ? 1 : 0), sh);    /* the sky's last column repeats its first, for the drift */
+    bool sky = (t->bg_type == THEME_BG_SKY) || nebula_drifts(t);
+    gradient_small = surface_alloc(FMT_RGBA32, sw + (sky ? 1 : 0), sh);    /* the sky's (and a drifting nebula's) last column repeats its first, for the drift */
     if (!gradient_small.buffer) {
         debugf("theme: no memory for the small gradient, plain color instead\n");
         return;
     }
+    uint32_t from = get_ticks_ms();
     small_fill(t);
+    if (nebula_on(t)) {
+        debugf("theme: nebula painted in %d ms\n", (int) (get_ticks_ms() - from));
+    }
 }
 
 /* A sky that follows the clock: made again, in the same memory, when the
@@ -767,9 +900,11 @@ static void coarse_fill (const theme_t *t) {
         uint16_t *out = (uint16_t *) ((uint8_t *) gradient_coarse.buffer + y * gradient_coarse.stride);
         for (int x = 0; x < gradient_coarse.width; x++) {
             rgbf_t c = gradient_color(t, (int) ((x + 0.5f) / coarse_per_px), (int) ((y + 0.5f) / coarse_per_px), w, h);
+            nebula_add(t, &c, x, y, gradient_coarse.width, gradient_coarse.height, (x + 0.5f) / coarse_per_px / w, (y + 0.5f) / coarse_per_px / h);
             out[x] = (uint16_t) (((to_byte(c.r) >> 3) << 11) | ((to_byte(c.g) >> 3) << 6) | ((to_byte(c.b) >> 3) << 1) | 1);
         }
     }
+    nebula_filled(t);
 }
 
 static void coarse_prepare (const theme_t *t) {
@@ -798,6 +933,9 @@ static void coarse_prepare (const theme_t *t) {
 }
 
 static void live_prepare (const theme_t *t) {
+    if (!nebula_on(t)) {
+        nebula_forget();    /* kept only while the nebula is the effect */
+    }
     live = true;
     tile_scale = 1.0f;
     if (needs_small(t) && has_pattern(t)) {
@@ -842,7 +980,8 @@ static void live_forget (void) {
         surface_free(&gradient_coarse);
         memset(&gradient_coarse, 0, sizeof(gradient_coarse));
     }
-    live = false;
+    small_next_forget();
+    live = false;      /* the nebula's light stays (nebula_forget()) */
 }
 
 /* One corner of a triangle: position, color (0-1), pattern position. */
@@ -871,11 +1010,11 @@ static void live_vertex (float *v, int x, int y, int w, int h, float bright) {
    where the clouds are instead of jumping. */
 #define SKY_DRIFT_MS    (360000)
 
-static void sky_draw (int x0, int y0, int x1, int y1, int bright, int w, int h) {
+static void sky_draw (int x0, int y0, int x1, int y1, int bright, int w, int h, float drift) {
     static float shift = 0.0f;
     static uint32_t shift_ms = 0;
     uint32_t now = get_ticks_ms();
-    shift += (float) (uint32_t) (now - shift_ms) * w * theme.drift / SKY_DRIFT_MS;
+    shift += (float) (uint32_t) (now - shift_ms) * w * drift / SKY_DRIFT_MS;
     shift_ms = now;
     if (shift >= w) {
         shift = fmodf(shift, (float) w);
@@ -990,6 +1129,16 @@ static void breathe_update (void) {
     breathed.color3 = hue_turn(theme.color3, cs, sn);
     paint = &breathed;
     static uint32_t filled_at = 0;
+    if (!gradient_coarse.buffer && gradient_small.buffer && (small_next_row >= 0 || small_next.buffer || now - filled_at >= BREATHE_REFILL_MS)) {
+        bool start = (now - filled_at >= BREATHE_REFILL_MS);
+        bool was_idle = (small_next_row < 0);
+        if (small_breathe_step(start)) {
+            if (start && was_idle) {
+                filled_at = now;
+            }
+            return;
+        }
+    }
     if ((gradient_coarse.buffer || gradient_small.buffer) && now - filled_at >= BREATHE_REFILL_MS) {
         filled_at = now;
         rspq_wait();    /* nothing may still be drawing from it */
@@ -1011,7 +1160,11 @@ static void live_draw (int x0, int y0, int x1, int y1, int bright) {
 
     if (gradient_small.buffer && theme.bg_type == THEME_BG_SKY) {
         sky_follow_clock();
-        sky_draw(x0, y0, x1, y1, bright, w, h);
+        sky_draw(x0, y0, x1, y1, bright, w, h, (float) theme.drift);
+        return;
+    }
+    if (gradient_small.buffer && nebula_drifts(&theme)) {
+        sky_draw(x0, y0, x1, y1, bright, w, h, NEBULA_DRIFT);
         return;
     }
     if (gradient_coarse.buffer) {
@@ -1258,6 +1411,7 @@ static void theme_ensure_background (void) {
     if (live_possible(&theme)) {
         live_prepare(&theme);
     } else {
+        nebula_forget();
         theme_build_background(&theme);
     }
     memory_log_since(before, "theme background");

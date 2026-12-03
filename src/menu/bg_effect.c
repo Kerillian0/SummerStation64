@@ -267,6 +267,81 @@ static void starfield_draw (int bright) {
     }
 }
 
+/* ---------- stars and the nebula ---------- */
+
+/* A sprinkle of stars over the whole screen, each twinkling at its own
+   pace, in the same places every time (the planet and the nebula). */
+#define SKY_STARS       (56)
+
+static void sky_stars_draw (float k) {
+    float t = get_ticks_ms() / 1000.0f;
+    rdpq_set_mode_standard();
+    rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
+    uint32_t seed = 0x2545F491;
+    for (int i = 0; i < SKY_STARS; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        int x = (seed >> 8) % 640;
+        seed = seed * 1664525u + 1013904223u;
+        int y = ((seed >> 8) % 480) & ~1;
+        seed = seed * 1664525u + 1013904223u;
+        float base = 0.45f + 0.55f * ((seed >> 8) & 0xFF) / 255.0f;
+        float shine = base * (0.7f + 0.3f * sinf(t * (0.8f + (i % 5) * 0.35f) + i)) * k;
+        uint8_t g = (uint8_t) (shine * 255.0f);
+        rdpq_set_prim_color(RGBA32(g, g, g, 0xFF));
+        int size = (i % 5 == 0) ? 4 : 2;
+        rdpq_fill_rectangle(x, y, x + size, y + 2);
+    }
+}
+
+/* The nebula's clouds: value noise like the sky's (theme.c), repeating
+   exactly once across the screen so it can drift without a seam. The same
+   sums as the PC mock the owner picked (2026-12-03). */
+static uint32_t nebula_hash (uint32_t x, uint32_t y, uint32_t seed) {
+    uint32_t n = x * 374761393u + y * 668265263u + seed * 2246822519u;
+    n = (n ^ (n >> 13)) * 1274126177u;
+    n = n ^ (n >> 16);
+    return n & 0xFFFF;
+}
+
+static float nebula_smooth (float t) {
+    return t * t * (3.0f - 2.0f * t);
+}
+
+static float nebula_noise (float u, float v, int cells_x, int cells_y, uint32_t seed) {
+    float gx = u * cells_x, gy = v * cells_y;
+    int ix = (int) floorf(gx), iy = (int) floorf(gy);
+    float fx = nebula_smooth(gx - ix), fy = nebula_smooth(gy - iy);
+    int x0 = ((ix % cells_x) + cells_x) % cells_x, x1 = (x0 + 1) % cells_x;
+    int y0 = ((iy % cells_y) + cells_y) % cells_y, y1 = (y0 + 1) % cells_y;
+    float a = nebula_hash(x0, y0, seed) / 65535.0f, b = nebula_hash(x1, y0, seed) / 65535.0f;
+    float c = nebula_hash(x0, y1, seed) / 65535.0f, d = nebula_hash(x1, y1, seed) / 65535.0f;
+    float top = a + (b - a) * fx, bottom = c + (d - c) * fx;
+    return top + (bottom - top) * fy;
+}
+
+void bg_effect_nebula_light (float u, float v, float light[3]) {
+    static const float purple[3] = { 0.55f, 0.22f, 0.80f }, blue[3] = { 0.18f, 0.38f, 0.90f }, pink[3] = { 1.00f, 0.38f, 0.68f };
+    float n = 0.0f, amp = 0.5f;
+    int cx = 4, cy = 3;
+    for (int o = 0; o < 4; o++) {
+        n += amp * nebula_noise(u, v, cx, cy, 21 + o);
+        amp *= 0.5f;
+        cx *= 2;
+        cy *= 2;
+    }
+    n /= 0.9375f;
+    float a = fminf(1.0f, fmaxf(0.0f, (n - 0.40f) / 0.36f));
+    a = nebula_smooth(a) * 0.80f;
+    float h1 = nebula_smooth(nebula_noise(u, v, 2, 2, 41));
+    float h2 = nebula_smooth(fminf(1.0f, fmaxf(0.0f, (nebula_noise(u, v, 3, 2, 57) - 0.45f) / 0.4f)));
+    float core = fminf(1.0f, fmaxf(0.0f, (n - 0.62f) / 0.2f)) * 0.35f;    /* brighter where the clouds are thick */
+    for (int i = 0; i < 3; i++) {
+        float c = mixf(mixf(purple[i], blue[i], h1), pink[i], h2);
+        c = mixf(c, (i == 1) ? 0.92f : (i == 2) ? 0.95f : 1.0f, core);
+        light[i] = c * a * 0.75f;
+    }
+}
+
 /* ---------- the ringed planet ---------- */
 
 /* Low on the left, so it rises behind the covers and under the title box
@@ -280,7 +355,6 @@ static void starfield_draw (int bright) {
 #define PLANET_COLS     (4)
 #define RING_SQUASH     (0.30f)     /* the ring seen from a little above */
 #define RING_SEGMENTS   (48)        /* around; the first half is in front of the planet */
-#define SKY_STARS       (56)
 
 /* Saturn's cream and tan, light to dark; the bands repeat 1.6 times pole to pole. */
 static const float planet_bands[5][3] = {
@@ -383,25 +457,7 @@ static void planet_draw (int bright) {
         }
     }
     float k = bright / 255.0f;
-    float t = get_ticks_ms() / 1000.0f;
-
-    /* A sprinkle of stars, each twinkling at its own pace; the same places every time. */
-    rdpq_set_mode_standard();
-    rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
-    uint32_t seed = 0x2545F491;
-    for (int i = 0; i < SKY_STARS; i++) {
-        seed = seed * 1664525u + 1013904223u;
-        int x = (seed >> 8) % 640;
-        seed = seed * 1664525u + 1013904223u;
-        int y = ((seed >> 8) % 480) & ~1;
-        seed = seed * 1664525u + 1013904223u;
-        float base = 0.45f + 0.55f * ((seed >> 8) & 0xFF) / 255.0f;
-        float shine = base * (0.7f + 0.3f * sinf(t * (0.8f + (i % 5) * 0.35f) + i)) * k;
-        uint8_t g = (uint8_t) (shine * 255.0f);
-        rdpq_set_prim_color(RGBA32(g, g, g, 0xFF));
-        int size = (i % 5 == 0) ? 4 : 2;
-        rdpq_fill_rectangle(x, y, x + size, y + 2);
-    }
+    sky_stars_draw(k);
 
     if (bright == 255) {
         if (!planet_block) {
@@ -536,6 +592,11 @@ void bg_effect_draw (int bright) {
         case THEME_EFFECT_PLANET:
             rdpq_mode_push();
                 planet_draw(bright);
+            rdpq_mode_pop();
+            break;
+        case THEME_EFFECT_NEBULA:
+            rdpq_mode_push();
+                sky_stars_draw(bright / 255.0f);    /* the clouds are in the background itself (theme.c) */
             rdpq_mode_pop();
             break;
         default:

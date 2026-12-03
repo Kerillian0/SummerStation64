@@ -131,7 +131,8 @@ static color_t *row_color (row_t row) {
 }
 
 static bool row_is_background (row_t row) {
-    return (row >= R_BACKGROUND && row <= R_MOTION_SPEED) || row == R_BREATHE;     /* breathing off again: the stored gradient back to its own colors */
+    return (row >= R_BACKGROUND && row <= R_MOTION_SPEED) || row == R_BREATHE     /* breathing off again: the stored gradient back to its own colors */
+        || row == R_EFFECT;    /* the nebula is painted into the background */
 }
 
 static const char *row_label (row_t row) {
@@ -175,7 +176,7 @@ static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", 
 static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines",
     "Hexagons", "Triangles", "Waves", "Chevrons", "Bricks", "Zigzag", "Plus signs", "Stars", "Circuit" };
 static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season", "Rising embers", "Rain", "Storm", "Twinkling stars", "Bubbles", "Confetti", "Dust motes" };
-static const char *const EFFECTS[] = { "None", "Aurora", "Synthwave horizon", "Starfield", "Ringed planet" };
+static const char *const EFFECTS[] = { "None", "Aurora", "Synthwave horizon", "Starfield", "Ringed planet", "Nebula" };
 _Static_assert(sizeof(EFFECTS) / sizeof(EFFECTS[0]) == THEME_EFFECT_COUNT, "a name for every effect");
 static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
 

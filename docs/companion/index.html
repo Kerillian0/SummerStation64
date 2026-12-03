@@ -310,11 +310,11 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         </select>
       </div>
       <div class="row"><label class="l" for="effect">Effect</label>
-        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option><option value="starfield">Starfield</option><option value="planet">Ringed planet</option></select>
+        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option><option value="starfield">Starfield</option><option value="planet">Ringed planet</option><option value="nebula">Nebula</option></select>
       </div>
       <div class="row"><label class="l" for="vignette">Dark corners</label><div class="range"><input type="range" id="vignette" min="0" max="10" step="1"><output id="vignetteOut"></output></div></div>
       <div class="row" id="palmsRow"><span class="l">Palm trees</span><label class="check"><input type="checkbox" id="palms"> Palm silhouettes either side of the horizon</label></div>
-      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen. Ringed planet is a Saturn-coloured planet rising from the lower left, its ring passing behind and in front of it, among twinkling stars.</p>
+      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen. Ringed planet is a Saturn-coloured planet rising from the lower left, its ring passing behind and in front of it, among twinkling stars. Nebula adds soft purple, blue and pink clouds of light to a plain, gradient or sky background, with twinkling stars; it drifts on plain and top-to-bottom backgrounds without a pattern, and with the clouds on a sky.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
         Look &gt; Theme &gt; Overlay; their usual setting, Theme's, shows what the theme asks for here.</p>
     </section>
@@ -1218,13 +1218,16 @@ rounded_corners = 1</code></pre>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
-          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code>, <code>starfield</code>, <code>planet</code></td><td>Drawn over the background and under the drifting
+          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code>, <code>starfield</code>, <code>planet</code>, <code>nebula</code></td><td>Drawn over the background and under the drifting
             overlay, on the rows of covers and Folders: <code>aurora</code> is a slow wavy curtain of green, teal and violet light across the top,
             brightest at its lower edge. <code>horizon</code> is a synthwave horizon: a banded sun (yellow to magenta) rising from behind the covers, a dark
             ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. <code>starfield</code> streams stars toward you out of the middle of the
             screen, each a streak that brightens as it nears. <code>planet</code> is a ringed planet in Saturn's colours rising from the lower left,
             lit from the upper left, its cloud bands gently wavy and its ring passing behind and in front of it, with a sprinkle of twinkling
-            stars. Any background. The aurora costs
+            stars. <code>nebula</code> adds soft purple, blue and pink clouds of light to a <code>solid</code>, <code>gradient</code> or <code>sky</code> background (painted
+            into it, so it costs the console nothing extra and shows wherever the background does), drifting a screen width in 10 minutes on plain and
+            top-to-bottom backgrounds without a pattern (with the clouds on a sky), with twinkling stars. Any background (the nebula's clouds only on
+            solid, gradient and sky). The aurora costs
             the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
           <tr><td><code>vignette</code></td><td><code>0</code> to <code>10</code></td><td>Darker corners: each corner shades a quarter circle
             170 pixels across, darkest at the very corner (about 9% a step, 91% at 10). Drawn over the background and the effect, under the covers, on the
@@ -1849,6 +1852,54 @@ rounded_corners = 1</code></pre>
     }
     c.restore();
   }
+  // The nebula, as bg_effect.c's bg_effect_nebula_light(): an 80 x 60 picture of light added to the background, stretched smooth.
+  var nebulaCanvas = null;
+  function nebulaHash(x, y, seed){
+    var n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 2246822519 | 0)) >>> 0;
+    n = Math.imul(n ^ (n >>> 13), 1274126177) >>> 0; n = (n ^ (n >>> 16)) >>> 0; return n & 0xFFFF;
+  }
+  function nebulaSmooth(t){ return t * t * (3 - 2 * t); }
+  function nebulaNoise(u, v, cx, cy, seed){
+    var gx = u * cx, gy = v * cy, ix = Math.floor(gx), iy = Math.floor(gy), fx = nebulaSmooth(gx - ix), fy = nebulaSmooth(gy - iy);
+    var x0 = ((ix % cx) + cx) % cx, x1 = (x0 + 1) % cx, y0 = ((iy % cy) + cy) % cy, y1 = (y0 + 1) % cy;
+    var a = nebulaHash(x0, y0, seed) / 65535, b = nebulaHash(x1, y0, seed) / 65535, c = nebulaHash(x0, y1, seed) / 65535, d = nebulaHash(x1, y1, seed) / 65535;
+    var top = a + (b - a) * fx, bottom = c + (d - c) * fx; return top + (bottom - top) * fy;
+  }
+  function nebulaLight(u, v){
+    var n = 0, amp = 0.5, cx = 4, cy = 3;
+    for (var o = 0; o < 4; o++) { n += amp * nebulaNoise(u, v, cx, cy, 21 + o); amp *= 0.5; cx *= 2; cy *= 2; }
+    n /= 0.9375;
+    var a = nebulaSmooth(Math.min(1, Math.max(0, (n - 0.40) / 0.36))) * 0.80;
+    var h1 = nebulaSmooth(nebulaNoise(u, v, 2, 2, 41)), h2 = nebulaSmooth(Math.min(1, Math.max(0, (nebulaNoise(u, v, 3, 2, 57) - 0.45) / 0.4)));
+    var core = Math.min(1, Math.max(0, (n - 0.62) / 0.2)) * 0.35, P = [0.55, 0.22, 0.80], B = [0.18, 0.38, 0.90], K = [1.00, 0.38, 0.68], W = [1, 0.92, 0.95];
+    return [0, 1, 2].map(function(i){ var c = P[i] + (B[i] - P[i]) * h1; c = c + (K[i] - c) * h2; c = c + (W[i] - c) * core; return c * a * 0.75; });
+  }
+  function drawNebula(c, w, h){
+    if (S.bgType === 'solid' || S.bgType === 'gradient' || S.bgType === 'sky') {
+      if (!nebulaCanvas) {
+        nebulaCanvas = document.createElement('canvas'); nebulaCanvas.width = 81; nebulaCanvas.height = 60;
+        var nc = nebulaCanvas.getContext('2d'), img = nc.createImageData(81, 60);
+        for (var y = 0; y < 60; y++) for (var x = 0; x < 81; x++) {
+          var l = nebulaLight((x + 0.5) / 80, (y + 0.5) / 60), o = (y * 81 + x) * 4;
+          img.data[o] = Math.round(Math.min(1, l[0]) * 255); img.data[o + 1] = Math.round(Math.min(1, l[1]) * 255); img.data[o + 2] = Math.round(Math.min(1, l[2]) * 255); img.data[o + 3] = 255;
+        }
+        nc.putImageData(img, 0, 0);
+      }
+      var drifts = S.bgType === 'sky' || ((S.pattern === 'none' || !(S.pOpacity > 0)) && (S.bgType === 'solid' || S.dir === 'vertical'));
+      var shift = drifts ? ((performance.now() / 600000) % 1) * w : 0;
+      c.save(); c.globalCompositeOperation = 'lighter'; c.imageSmoothingEnabled = true;
+      c.drawImage(nebulaCanvas, 0, 0, 80, 60, -shift, 0, w, h);
+      if (shift > 0) c.drawImage(nebulaCanvas, 0, 0, 80, 60, w - shift, 0, w, h);
+      c.restore();
+    }
+    var t = performance.now() / 1000, sx = w / 640, sy = h / 480, seed = 0x2545F491;
+    function next(){ seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed; }
+    for (var i = 0; i < 56; i++) {
+      var x2 = (next() >>> 8) % 640, y2 = ((next() >>> 8) % 480) & ~1, base = 0.45 + 0.55 * ((next() >>> 8) & 255) / 255;
+      var g = Math.round(base * (0.7 + 0.3 * Math.sin(t * (0.8 + (i % 5) * 0.35) + i)) * 255);
+      c.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')'; c.fillRect(x2 * sx, y2 * sy, (i % 5 ? 2 : 4) * sx, 2 * sy);
+    }
+  }
   // The ringed planet, as bg_effect.c: stars, the ring's far half, the banded body lit from the upper left, the near half.
   function drawPlanet(c, w, h){
     var t = performance.now() / 1000, sx = w / 640, sy = h / 480, PX = 150, PY = 330, R = 150, tilt = -0.35, cs = Math.cos(tilt), sn = Math.sin(tilt);
@@ -1907,6 +1958,7 @@ rounded_corners = 1</code></pre>
     if (S.effect === 'horizon') { drawHorizon(c, w, h); return; }
     if (S.effect === 'starfield') { drawStarfield(c, w, h); return; }
     if (S.effect === 'planet') { drawPlanet(c, w, h); return; }
+    if (S.effect === 'nebula') { drawNebula(c, w, h); return; }
     if (S.effect !== 'aurora') return;
     var t = performance.now() / 1000, n = 20, sx = w / 640, sy = h / 480;
     c.save(); c.globalAlpha = 1;
@@ -2706,7 +2758,7 @@ rounded_corners = 1</code></pre>
    * v4: 64 bytes (103 characters). Bytes 1..52 are the same as v3.
    * [0] version = 4
    * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
-   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon, 3 starfield, 4 planet), bit 4 palms
+   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon, 3 starfield, 4 planet, 5 nebula), bit 4 palms
    *      (the horizon's palm trees), bits 5-7 reserved, 0
    * [55] bits 0-3 dark corners (vignette, 0 none to 10), bits 4-7 reserved, 0
    * [56..61] reserved, 0 (room for more)
@@ -2749,7 +2801,7 @@ rounded_corners = 1</code></pre>
     return S.bgType === 'sky' || moving() || (S.overlay && S.overlay !== 'none') || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
-  var EFFECTS = ['none', 'aurora', 'horizon', 'starfield', 'planet'];
+  var EFFECTS = ['none', 'aurora', 'horizon', 'starfield', 'planet', 'nebula'];
   function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none') || (S.vignette | 0) > 0; }   // color breathing (as breathing()), an effect, dark corners
   function encodeTheme(){
     var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];
