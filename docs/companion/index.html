@@ -1223,7 +1223,7 @@ rounded_corners = 1</code></pre>
             brightest at its lower edge. <code>horizon</code> is a synthwave horizon: a banded sun (yellow to magenta) rising from behind the covers, a dark
             ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. <code>starfield</code> streams stars toward you out of the middle of the
             screen, each a streak that brightens as it nears. <code>planet</code> is a ringed planet in Saturn's colours rising from the lower left,
-            lit from the upper left, its cloud bands slowly waving and its ring passing behind and in front of it, with a sprinkle of twinkling
+            lit from the upper left, its cloud bands gently wavy and its ring passing behind and in front of it, with a sprinkle of twinkling
             stars. Any background. The aurora costs
             the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
           <tr><td><code>vignette</code></td><td><code>0</code> to <code>10</code></td><td>Darker corners: each corner shades a quarter circle
@@ -1874,14 +1874,14 @@ rounded_corners = 1</code></pre>
     }
     ring(false);
     var L = [-0.55, -0.45, 0.70], ln = Math.hypot(L[0], L[1], L[2]); L = L.map(function(v){ return v / ln; });
-    for (var r = 0; r < 28; r++) {
-      var v = -Math.cos(Math.PI * (r + 0.5) / 28), half = Math.sin(Math.PI * (r + 0.5) / 28), v0 = -Math.cos(Math.PI * r / 28), v1 = -Math.cos(Math.PI * (r + 1) / 28);
-      for (var j = 0; j < 6; j++) {
-        var u = half * (2 * (j + 0.5) / 6 - 1), nx = cs * u - sn * v, ny = sn * u + cs * v, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+    for (var r = 0; r < 24; r++) {
+      var v = -Math.cos(Math.PI * (r + 0.5) / 24), half = Math.sin(Math.PI * (r + 0.5) / 24), v0 = -Math.cos(Math.PI * r / 24), v1 = -Math.cos(Math.PI * (r + 1) / 24);
+      for (var j = 0; j < 4; j++) {
+        var u = half * (2 * (j + 0.5) / 4 - 1), nx = cs * u - sn * v, ny = sn * u + cs * v, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
         var lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]) * 0.9 + 0.1;
-        var band = ((v + 0.04 * Math.sin(u * 5 + t * 0.3)) + 1) / 2 * 8, b0 = ((Math.floor(band) % 5) + 5) % 5, f = band - Math.floor(band), b1 = (b0 + 1) % 5;
+        var band = ((v + 0.04 * Math.sin(u * 5)) + 1) / 2 * 8, b0 = ((Math.floor(band) % 5) + 5) % 5, f = band - Math.floor(band), b1 = (b0 + 1) % 5;
         c.fillStyle = 'rgb(' + [0, 1, 2].map(function(ch){ return Math.round((bands[b0][ch] + (bands[b1][ch] - bands[b0][ch]) * f) * lit * 255); }).join(',') + ')';
-        var h0 = Math.sin(Math.PI * r / 28), h1 = Math.sin(Math.PI * (r + 1) / 28), ua = 2 * j / 6 - 1, ub = 2 * (j + 1) / 6 - 1;
+        var h0 = Math.sin(Math.PI * r / 24), h1 = Math.sin(Math.PI * (r + 1) / 24), ua = 2 * j / 4 - 1, ub = 2 * (j + 1) / 4 - 1;
         var p = [at(h0 * ua, v0), at(h0 * ub, v0), at(h1 * ub, v1), at(h1 * ua, v1)];
         c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var q = 1; q < 4; q++) c.lineTo(p[q][0], p[q][1]); c.closePath(); c.fill();
       }

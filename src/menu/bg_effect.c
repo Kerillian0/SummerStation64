@@ -276,8 +276,8 @@ static void starfield_draw (int bright) {
 #define PLANET_Y        (330.0f)
 #define PLANET_R        (150.0f)
 #define PLANET_TILT     (-0.35f)
-#define PLANET_ROWS     (28)        /* slices of the body, by angle: closer at the poles, so its edge stays round */
-#define PLANET_COLS     (6)
+#define PLANET_ROWS     (24)        /* slices of the body, by angle: closer at the poles, so its edge stays round */
+#define PLANET_COLS     (4)
 #define RING_SQUASH     (0.30f)     /* the ring seen from a little above */
 #define RING_SEGMENTS   (48)        /* around; the first half is in front of the planet */
 #define SKY_STARS       (56)
@@ -289,7 +289,11 @@ static const float planet_bands[5][3] = {
 static const float ring_color[3] = { 0.85f, 0.78f, 0.62f };
 
 /* Where each corner of the body's slices is and how much light it gets
-   never changes: worked out once (4 KB, only for a theme that uses it). */
+   never changes: worked out once (2 KB, only for a theme that uses it).
+   The body and ring are then recorded once as the chip's own commands and
+   replayed every frame (about 370 triangles, 36 KB while the planet is the
+   effect): working them out each frame cost the processor 6 ms (the owner's
+   log, 2026-12-03). The bands therefore stand still; the stars twinkle. */
 typedef struct {
     float x, y;     /* on the screen */
     float u, v;     /* across and up/down in the planet's own slant, in radii */
@@ -297,6 +301,7 @@ typedef struct {
 } planet_point_t;
 
 static planet_point_t *planet_mesh = NULL;
+static rspq_block_t *planet_block = NULL;    /* the body and ring at full brightness */
 static float ring_cos[RING_SEGMENTS + 1], ring_sin[RING_SEGMENTS + 1];
 
 static void planet_make (void) {
@@ -357,6 +362,19 @@ static void ring_draw (bool front, float k) {
     }
 }
 
+static void planet_body_draw (float k);
+
+/* The planet is no longer the effect: let go of its recording (once the chip is done with it) and its corners. */
+static void planet_free (void) {
+    if (planet_block) {
+        rspq_wait();
+        rspq_block_free(planet_block);
+        planet_block = NULL;
+    }
+    free(planet_mesh);
+    planet_mesh = NULL;
+}
+
 static void planet_draw (int bright) {
     if (!planet_mesh) {
         planet_make();
@@ -385,19 +403,36 @@ static void planet_draw (int bright) {
         rdpq_fill_rectangle(x, y, x + size, y + 2);
     }
 
+    if (bright == 255) {
+        if (!planet_block) {
+            uint32_t from = get_ticks_ms();
+            rspq_block_begin();
+                planet_body_draw(1.0f);
+            planet_block = rspq_block_end();
+            debugf("planet: recorded in %d ms\n", (int) (get_ticks_ms() - from));
+        }
+        rspq_block_run(planet_block);
+    } else {
+        planet_body_draw(k);    /* dimmed (Dim Screen): worked out live */
+    }
+}
+
+/* The ring's far half, the body, the ring's near half, at brightness `k`. */
+static void planet_body_draw (float k) {
+    rdpq_set_mode_standard();
     rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
     rdpq_mode_dithering(DITHER_BAYER_NONE);
     rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
     ring_draw(false, k);
 
     /* The body: solid. Each corner's band color from its height in the
-       planet's slant, waved a little across it and slowly in time. */
+       planet's slant, waved a little across it. */
     rdpq_mode_blender(0);
     static float colors[PLANET_COLS + 1][3], above[PLANET_COLS + 1][3];
     for (int i = 0; i <= PLANET_ROWS; i++) {
         for (int j = 0; j <= PLANET_COLS; j++) {
             const planet_point_t *p = &planet_mesh[i * (PLANET_COLS + 1) + j];
-            float lat = p->v + 0.04f * sinf(p->u * 5.0f + t * 0.3f);
+            float lat = p->v + 0.04f * sinf(p->u * 5.0f);
             float band = (lat + 1.0f) / 2.0f * 5.0f * 1.6f;
             int b0 = ((int) floorf(band)) % 5;
             float f = band - floorf(band);
@@ -476,6 +511,9 @@ static void vignette_draw (int strength) {
 }
 
 void bg_effect_draw (int bright) {
+    if (theme_get()->effect != THEME_EFFECT_PLANET && planet_mesh) {
+        planet_free();
+    }
     if (!overlay_shown_here() || safe_mode_active()) {
         return;
     }
