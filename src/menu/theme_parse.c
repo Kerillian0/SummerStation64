@@ -159,7 +159,7 @@ static void apply_key (theme_t *t, const char *section, const char *key, const c
 }
 
 const char *theme_effect_name (int effect) {
-    static const char *const names[THEME_EFFECT_COUNT] = { "none", "aurora", "horizon", "starfield" };
+    static const char *const names[THEME_EFFECT_COUNT] = { "none", "aurora", "horizon", "starfield", "planet" };
     return (effect >= 0 && effect < THEME_EFFECT_COUNT) ? names[effect] : "none";
 }
 

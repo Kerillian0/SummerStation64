@@ -175,7 +175,8 @@ static const char *const DIRECTIONS[] = { "Vertical", "Horizontal", "Diagonal", 
 static const char *const PATTERNS[] = { "None", "Stripes", "Diagonal", "Checker", "Dots", "Grid", "Scanlines",
     "Hexagons", "Triangles", "Waves", "Chevrons", "Bricks", "Zigzag", "Plus signs", "Stars", "Circuit" };
 static const char *const OVERLAYS[] = { "None", "Snow", "Falling leaves", "Fireflies", "Cherry petals", "By season", "Rising embers", "Rain", "Storm", "Twinkling stars", "Bubbles", "Confetti", "Dust motes" };
-static const char *const EFFECTS[] = { "None", "Aurora", "Synthwave horizon", "Starfield" };
+static const char *const EFFECTS[] = { "None", "Aurora", "Synthwave horizon", "Starfield", "Ringed planet" };
+_Static_assert(sizeof(EFFECTS) / sizeof(EFFECTS[0]) == THEME_EFFECT_COUNT, "a name for every effect");
 static const char *const MOTIONS[] = { "Still", "Left", "Right", "Up", "Down", "Up-left", "Up-right", "Down-left", "Down-right" };
 
 /* Pattern sizes the background can be drawn live at, with no stored
@@ -260,6 +261,7 @@ static int list_count (row_t row) {
         case R_PATTERN: return (int) (sizeof(PATTERNS) / sizeof(PATTERNS[0]));
         case R_MOTION: return THEME_MOTION_COUNT;
         case R_OVERLAY: return THEME_OVERLAY_COUNT;
+        case R_EFFECT: return THEME_EFFECT_COUNT;
         default: return 0;
     }
 }
@@ -269,6 +271,7 @@ static const char *list_label (row_t row, int i) {
         case R_PATTERN: return PATTERNS[i];
         case R_MOTION: return MOTIONS[i];
         case R_OVERLAY: return OVERLAYS[i];
+        case R_EFFECT: return EFFECTS[i];
         default: return "";
     }
 }
@@ -278,6 +281,7 @@ static int list_get (row_t row) {
         case R_PATTERN: return edit.pattern;
         case R_MOTION: return edit.pattern_motion;
         case R_OVERLAY: return edit.overlay;
+        case R_EFFECT: return edit.effect;
         default: return 0;
     }
 }
@@ -295,6 +299,7 @@ static void list_set (row_t row, int i) {
         }
         case R_MOTION: edit.pattern_motion = (theme_motion_t) i; break;
         case R_OVERLAY: edit.overlay = (theme_overlay_t) i; break;
+        case R_EFFECT: edit.effect = (theme_effect_t) i; break;
         default: break;
     }
 }

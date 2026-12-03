@@ -16,6 +16,11 @@
  *   starfield  stars streaming toward you out of the middle of the screen,
  *            each a short streak that brightens and lengthens as it nears
  *            (64 stars, 128 small shaded triangles)
+ *   planet   a ringed planet in Saturn's colours rising from the lower left,
+ *            lit from the upper left, its cloud bands slowly waving, its
+ *            ring passing behind and in front of it; a sprinkle of
+ *            twinkling stars (about 340 shaded triangles; the body solid,
+ *            the ring see-through)
  * and theme.ini [background] `vignette` (0-10): darker corners, each a
  * quarter-circle fan 170 px across, dark at the corner and clear at its edge
  * (about a quarter of the screen drawn see-through: up to 3 ms of the chip),

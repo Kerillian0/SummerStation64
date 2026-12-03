@@ -1,4 +1,5 @@
 #include <math.h>
+#include <stdlib.h>
 #include <libdragon.h>
 
 #include "bg_effect.h"
@@ -266,6 +267,178 @@ static void starfield_draw (int bright) {
     }
 }
 
+/* ---------- the ringed planet ---------- */
+
+/* Low on the left, so it rises behind the covers and under the title box
+   (the owner picked it from PC mocks, 2026-12-03). Sizes in the 640 x 480
+   screen; the ring's slant turns the planet's own up and down. */
+#define PLANET_X        (150.0f)
+#define PLANET_Y        (330.0f)
+#define PLANET_R        (150.0f)
+#define PLANET_TILT     (-0.35f)
+#define PLANET_ROWS     (28)        /* slices of the body, by angle: closer at the poles, so its edge stays round */
+#define PLANET_COLS     (6)
+#define RING_SQUASH     (0.30f)     /* the ring seen from a little above */
+#define RING_SEGMENTS   (48)        /* around; the first half is in front of the planet */
+#define SKY_STARS       (56)
+
+/* Saturn's cream and tan, light to dark; the bands repeat 1.6 times pole to pole. */
+static const float planet_bands[5][3] = {
+    { 0.93f, 0.80f, 0.55f }, { 0.80f, 0.62f, 0.38f }, { 0.95f, 0.86f, 0.66f }, { 0.72f, 0.52f, 0.32f }, { 0.88f, 0.74f, 0.50f },
+};
+static const float ring_color[3] = { 0.85f, 0.78f, 0.62f };
+
+/* Where each corner of the body's slices is and how much light it gets
+   never changes: worked out once (4 KB, only for a theme that uses it). */
+typedef struct {
+    float x, y;     /* on the screen */
+    float u, v;     /* across and up/down in the planet's own slant, in radii */
+    float lit;
+} planet_point_t;
+
+static planet_point_t *planet_mesh = NULL;
+static float ring_cos[RING_SEGMENTS + 1], ring_sin[RING_SEGMENTS + 1];
+
+static void planet_make (void) {
+    planet_mesh = malloc(sizeof(planet_point_t) * (PLANET_ROWS + 1) * (PLANET_COLS + 1));
+    if (!planet_mesh) {
+        return;
+    }
+    float c = cosf(PLANET_TILT), s = sinf(PLANET_TILT);
+    float lx = -0.55f, ly = -0.45f, lz = 0.70f;     /* the light, from the upper left and in front */
+    float ln = sqrtf(lx * lx + ly * ly + lz * lz);
+    lx /= ln; ly /= ln; lz /= ln;
+    for (int i = 0; i <= PLANET_ROWS; i++) {
+        float angle = 3.14159265f * i / PLANET_ROWS;
+        float v = -cosf(angle), half = sinf(angle);
+        for (int j = 0; j <= PLANET_COLS; j++) {
+            planet_point_t *p = &planet_mesh[i * (PLANET_COLS + 1) + j];
+            float u = half * (2.0f * j / PLANET_COLS - 1.0f);
+            float nx = c * u - s * v, ny = s * u + c * v;   /* back to the screen's slant */
+            float nz = sqrtf(fmaxf(0.0f, 1.0f - nx * nx - ny * ny));
+            p->x = PLANET_X + nx * PLANET_R;
+            p->y = PLANET_Y + ny * PLANET_R;
+            p->u = u;
+            p->v = v;
+            p->lit = fmaxf(0.0f, nx * lx + ny * ly + nz * lz) * 0.9f + 0.1f;
+        }
+    }
+    for (int k = 0; k <= RING_SEGMENTS; k++) {
+        float a = 6.2831853f * k / RING_SEGMENTS;
+        ring_cos[k] = cosf(a);
+        ring_sin[k] = sinf(a);
+    }
+}
+
+/* One corner of the ring, `rr` radii out at segment `k`: brighter toward the light, thinner toward its rim. */
+static void ring_corner (float *out, int k, float rr, float k_bright) {
+    float c = cosf(PLANET_TILT), s = sinf(PLANET_TILT);
+    float u = rr * ring_cos[k], v = rr * RING_SQUASH * ring_sin[k];
+    float lit = fminf(1.0f, fmaxf(0.3f, 0.55f - 0.45f * u / 2.2f)) * k_bright;
+    float alpha = 0.85f - 0.25f * (rr - 1.30f) / 0.85f;
+    corner(out, PLANET_X + (c * u - s * v) * PLANET_R, PLANET_Y + (s * u + c * v) * PLANET_R,
+        ring_color[0] * lit, ring_color[1] * lit, ring_color[2] * lit, alpha);
+}
+
+/* Half the ring: `front` the segments below the planet's middle, which pass in front of it. Two bands with a dark gap between. */
+static void ring_draw (bool front, float k) {
+    static const float bands[2][2] = { { 1.30f, 1.72f }, { 1.80f, 2.15f } };
+    int from = front ? 0 : RING_SEGMENTS / 2, to = front ? RING_SEGMENTS / 2 : RING_SEGMENTS;
+    for (int b = 0; b < 2; b++) {
+        for (int i = from; i < to; i++) {
+            float a[6], bb[6], cc[6], d[6];
+            ring_corner(a, i, bands[b][0], k);
+            ring_corner(bb, i + 1, bands[b][0], k);
+            ring_corner(cc, i + 1, bands[b][1], k);
+            ring_corner(d, i, bands[b][1], k);
+            rdpq_triangle(&TRIFMT_SHADE, a, bb, cc);
+            rdpq_triangle(&TRIFMT_SHADE, a, cc, d);
+        }
+    }
+}
+
+static void planet_draw (int bright) {
+    if (!planet_mesh) {
+        planet_make();
+        if (!planet_mesh) {
+            return;
+        }
+    }
+    float k = bright / 255.0f;
+    float t = get_ticks_ms() / 1000.0f;
+
+    /* A sprinkle of stars, each twinkling at its own pace; the same places every time. */
+    rdpq_set_mode_standard();
+    rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
+    uint32_t seed = 0x2545F491;
+    for (int i = 0; i < SKY_STARS; i++) {
+        seed = seed * 1664525u + 1013904223u;
+        int x = (seed >> 8) % 640;
+        seed = seed * 1664525u + 1013904223u;
+        int y = ((seed >> 8) % 480) & ~1;
+        seed = seed * 1664525u + 1013904223u;
+        float base = 0.45f + 0.55f * ((seed >> 8) & 0xFF) / 255.0f;
+        float shine = base * (0.7f + 0.3f * sinf(t * (0.8f + (i % 5) * 0.35f) + i)) * k;
+        uint8_t g = (uint8_t) (shine * 255.0f);
+        rdpq_set_prim_color(RGBA32(g, g, g, 0xFF));
+        int size = (i % 5 == 0) ? 4 : 2;
+        rdpq_fill_rectangle(x, y, x + size, y + 2);
+    }
+
+    rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+    rdpq_mode_dithering(DITHER_BAYER_NONE);
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    ring_draw(false, k);
+
+    /* The body: solid. Each corner's band color from its height in the
+       planet's slant, waved a little across it and slowly in time. */
+    rdpq_mode_blender(0);
+    static float colors[PLANET_COLS + 1][3], above[PLANET_COLS + 1][3];
+    for (int i = 0; i <= PLANET_ROWS; i++) {
+        for (int j = 0; j <= PLANET_COLS; j++) {
+            const planet_point_t *p = &planet_mesh[i * (PLANET_COLS + 1) + j];
+            float lat = p->v + 0.04f * sinf(p->u * 5.0f + t * 0.3f);
+            float band = (lat + 1.0f) / 2.0f * 5.0f * 1.6f;
+            int b0 = ((int) floorf(band)) % 5;
+            float f = band - floorf(band);
+            if (b0 < 0) {
+                b0 += 5;
+            }
+            int b1 = (b0 + 1) % 5;
+            for (int ch = 0; ch < 3; ch++) {
+                colors[j][ch] = mixf(planet_bands[b0][ch], planet_bands[b1][ch], f) * p->lit * k;
+            }
+        }
+        if (i > 0) {
+            for (int j = 0; j < PLANET_COLS; j++) {
+                const planet_point_t *p0 = &planet_mesh[(i - 1) * (PLANET_COLS + 1) + j];
+                const planet_point_t *p1 = p0 + 1;
+                const planet_point_t *p2 = &planet_mesh[i * (PLANET_COLS + 1) + j + 1];
+                const planet_point_t *p3 = p2 - 1;
+                float a[6], b[6], c[6], d[6];
+                corner(a, p0->x, p0->y, above[j][0], above[j][1], above[j][2], 1.0f);
+                corner(b, p1->x, p1->y, above[j + 1][0], above[j + 1][1], above[j + 1][2], 1.0f);
+                corner(c, p2->x, p2->y, colors[j + 1][0], colors[j + 1][1], colors[j + 1][2], 1.0f);
+                corner(d, p3->x, p3->y, colors[j][0], colors[j][1], colors[j][2], 1.0f);
+                if (i > 1) {
+                    rdpq_triangle(&TRIFMT_SHADE, a, b, c);  /* the top pole's slices are triangles already */
+                }
+                if (i < PLANET_ROWS) {
+                    rdpq_triangle(&TRIFMT_SHADE, a, c, d);  /* and the bottom pole's */
+                }
+            }
+        }
+        for (int j = 0; j <= PLANET_COLS; j++) {
+            for (int ch = 0; ch < 3; ch++) {
+                above[j][ch] = colors[j][ch];
+            }
+        }
+    }
+
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    ring_draw(true, k);
+}
+
 /* ---------- dark corners ---------- */
 
 #define VIGNETTE_RADIUS (170.0f)
@@ -320,6 +493,11 @@ void bg_effect_draw (int bright) {
         case THEME_EFFECT_STARFIELD:
             rdpq_mode_push();
                 starfield_draw(bright);
+            rdpq_mode_pop();
+            break;
+        case THEME_EFFECT_PLANET:
+            rdpq_mode_push();
+                planet_draw(bright);
             rdpq_mode_pop();
             break;
         default:

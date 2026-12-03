@@ -310,11 +310,11 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         </select>
       </div>
       <div class="row"><label class="l" for="effect">Effect</label>
-        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option><option value="starfield">Starfield</option></select>
+        <select id="effect"><option value="none">None</option><option value="aurora">Aurora</option><option value="horizon">Synthwave horizon</option><option value="starfield">Starfield</option><option value="planet">Ringed planet</option></select>
       </div>
       <div class="row"><label class="l" for="vignette">Dark corners</label><div class="range"><input type="range" id="vignette" min="0" max="10" step="1"><output id="vignetteOut"></output></div></div>
       <div class="row" id="palmsRow"><span class="l">Palm trees</span><label class="check"><input type="checkbox" id="palms"> Palm silhouettes either side of the horizon</label></div>
-      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen.</p>
+      <p class="hint">Effect: drawn over the background, under the drifting things. Aurora is a slow curtain of green, teal and violet light across the top. Synthwave horizon is a banded sun rising behind the covers over a dark ground, with a grid in your accent color scrolling toward you. Starfield streams stars toward you out of the middle of the screen. Ringed planet is a Saturn-coloured planet rising from the lower left, its ring passing behind and in front of it, among twinkling stars.</p>
       <p class="hint">Something drifting over the background, behind the covers and text. By season picks one by the month. Players choose in
         Look &gt; Theme &gt; Overlay; their usual setting, Theme's, shows what the theme asks for here.</p>
     </section>
@@ -1218,11 +1218,13 @@ rounded_corners = 1</code></pre>
             <td>Something drifting over the background, behind the covers and text; <code>season</code> picks one by the month (winter snow, spring
             petals, summer fireflies, autumn leaves). It shows when the player's Look &gt; Theme &gt; Overlay is on Theme's, the usual setting.
             Any background; it costs almost nothing to draw.</td></tr>
-          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code>, <code>starfield</code></td><td>Drawn over the background and under the drifting
+          <tr><td><code>effect</code></td><td><code>none</code>, <code>aurora</code>, <code>horizon</code>, <code>starfield</code>, <code>planet</code></td><td>Drawn over the background and under the drifting
             overlay, on the rows of covers and Folders: <code>aurora</code> is a slow wavy curtain of green, teal and violet light across the top,
             brightest at its lower edge. <code>horizon</code> is a synthwave horizon: a banded sun (yellow to magenta) rising from behind the covers, a dark
             ground below (the theme's second color, darkened) with a grid in the accent color scrolling toward you. <code>starfield</code> streams stars toward you out of the middle of the
-            screen, each a streak that brightens as it nears. Any background. The aurora costs
+            screen, each a streak that brightens as it nears. <code>planet</code> is a ringed planet in Saturn's colours rising from the lower left,
+            lit from the upper left, its cloud bands slowly waving and its ring passing behind and in front of it, with a sprinkle of twinkling
+            stars. Any background. The aurora costs
             the console a little (a fifth of the screen drawn see-through). Edit Theme has it as Effect.</td></tr>
           <tr><td><code>vignette</code></td><td><code>0</code> to <code>10</code></td><td>Darker corners: each corner shades a quarter circle
             170 pixels across, darkest at the very corner (about 9% a step, 91% at 10). Drawn over the background and the effect, under the covers, on the
@@ -1847,6 +1849,45 @@ rounded_corners = 1</code></pre>
     }
     c.restore();
   }
+  // The ringed planet, as bg_effect.c: stars, the ring's far half, the banded body lit from the upper left, the near half.
+  function drawPlanet(c, w, h){
+    var t = performance.now() / 1000, sx = w / 640, sy = h / 480, PX = 150, PY = 330, R = 150, tilt = -0.35, cs = Math.cos(tilt), sn = Math.sin(tilt);
+    var bands = [[0.93, 0.80, 0.55], [0.80, 0.62, 0.38], [0.95, 0.86, 0.66], [0.72, 0.52, 0.32], [0.88, 0.74, 0.50]];
+    var seed = 0x2545F491;
+    function next(){ seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed; }
+    for (var i = 0; i < 56; i++) {
+      var x = (next() >>> 8) % 640, y = ((next() >>> 8) % 480) & ~1, base = 0.45 + 0.55 * ((next() >>> 8) & 255) / 255;
+      var g = Math.round(base * (0.7 + 0.3 * Math.sin(t * (0.8 + (i % 5) * 0.35) + i)) * 255);
+      c.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')'; c.fillRect(x * sx, y * sy, (i % 5 ? 2 : 4) * sx, 2 * sy);
+    }
+    function at(u, v){ return [(PX + (cs * u - sn * v) * R) * sx, (PY + (sn * u + cs * v) * R) * sy]; }
+    function ring(front){
+      [[1.30, 1.72], [1.80, 2.15]].forEach(function(b){
+        for (var k = front ? 0 : 24; k < (front ? 24 : 48); k++) {
+          var a0 = 2 * Math.PI * k / 48, a1 = 2 * Math.PI * (k + 1) / 48, um = b[0] * Math.cos((a0 + a1) / 2);
+          var lit = Math.min(1, Math.max(0.3, 0.55 - 0.45 * um / 2.2)), al = 0.85 - 0.25 * ((b[0] + b[1]) / 2 - 1.3) / 0.85;
+          var p = [at(b[0] * Math.cos(a0), b[0] * 0.3 * Math.sin(a0)), at(b[0] * Math.cos(a1), b[0] * 0.3 * Math.sin(a1)), at(b[1] * Math.cos(a1), b[1] * 0.3 * Math.sin(a1)), at(b[1] * Math.cos(a0), b[1] * 0.3 * Math.sin(a0))];
+          c.fillStyle = 'rgba(' + [217, 199, 158].map(function(v){ return Math.round(v * lit); }).join(',') + ',' + al + ')';
+          c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var q = 1; q < 4; q++) c.lineTo(p[q][0], p[q][1]); c.closePath(); c.fill();
+        }
+      });
+    }
+    ring(false);
+    var L = [-0.55, -0.45, 0.70], ln = Math.hypot(L[0], L[1], L[2]); L = L.map(function(v){ return v / ln; });
+    for (var r = 0; r < 28; r++) {
+      var v = -Math.cos(Math.PI * (r + 0.5) / 28), half = Math.sin(Math.PI * (r + 0.5) / 28), v0 = -Math.cos(Math.PI * r / 28), v1 = -Math.cos(Math.PI * (r + 1) / 28);
+      for (var j = 0; j < 6; j++) {
+        var u = half * (2 * (j + 0.5) / 6 - 1), nx = cs * u - sn * v, ny = sn * u + cs * v, nz = Math.sqrt(Math.max(0, 1 - nx * nx - ny * ny));
+        var lit = Math.max(0, nx * L[0] + ny * L[1] + nz * L[2]) * 0.9 + 0.1;
+        var band = ((v + 0.04 * Math.sin(u * 5 + t * 0.3)) + 1) / 2 * 8, b0 = ((Math.floor(band) % 5) + 5) % 5, f = band - Math.floor(band), b1 = (b0 + 1) % 5;
+        c.fillStyle = 'rgb(' + [0, 1, 2].map(function(ch){ return Math.round((bands[b0][ch] + (bands[b1][ch] - bands[b0][ch]) * f) * lit * 255); }).join(',') + ')';
+        var h0 = Math.sin(Math.PI * r / 28), h1 = Math.sin(Math.PI * (r + 1) / 28), ua = 2 * j / 6 - 1, ub = 2 * (j + 1) / 6 - 1;
+        var p = [at(h0 * ua, v0), at(h0 * ub, v0), at(h1 * ub, v1), at(h1 * ua, v1)];
+        c.beginPath(); c.moveTo(p[0][0], p[0][1]); for (var q = 1; q < 4; q++) c.lineTo(p[q][0], p[q][1]); c.closePath(); c.fill();
+      }
+    }
+    ring(true);
+  }
   // Dark corners (bg_effect.c): a quarter circle 170 px across at each corner, its darkness 9.1% a step.
   function drawVignette(c, w, h){
     var n = S.vignette | 0;
@@ -1865,6 +1906,7 @@ rounded_corners = 1</code></pre>
   function drawEffectOnly(c, w, h){
     if (S.effect === 'horizon') { drawHorizon(c, w, h); return; }
     if (S.effect === 'starfield') { drawStarfield(c, w, h); return; }
+    if (S.effect === 'planet') { drawPlanet(c, w, h); return; }
     if (S.effect !== 'aurora') return;
     var t = performance.now() / 1000, n = 20, sx = w / 640, sy = h / 480;
     c.save(); c.globalAlpha = 1;
@@ -2664,7 +2706,7 @@ rounded_corners = 1</code></pre>
    * v4: 64 bytes (103 characters). Bytes 1..52 are the same as v3.
    * [0] version = 4
    * [53] bits 0-3 color breathing (0 off, 1 to 10), bits 4-7 reserved, 0
-   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon, 3 starfield), bit 4 palms
+   * [54] bits 0-3 the background effect (EFFECTS: 0 none, 1 aurora, 2 horizon, 3 starfield, 4 planet), bit 4 palms
    *      (the horizon's palm trees), bits 5-7 reserved, 0
    * [55] bits 0-3 dark corners (vignette, 0 none to 10), bits 4-7 reserved, 0
    * [56..61] reserved, 0 (room for more)
@@ -2707,7 +2749,7 @@ rounded_corners = 1</code></pre>
     return S.bgType === 'sky' || moving() || (S.overlay && S.overlay !== 'none') || FEATURES.some(function(f, i){ return i >= 8 && S['f_' + f.key] !== -1; });
   }
   var CODE_BYTES = {1: 32, 2: 52, 3: 55, 4: 64};
-  var EFFECTS = ['none', 'aurora', 'horizon', 'starfield'];
+  var EFFECTS = ['none', 'aurora', 'horizon', 'starfield', 'planet'];
   function needsV4(){ return ((S.breathe | 0) > 0 && (S.bgType === 'gradient' || S.bgType === 'solid')) || (S.effect && S.effect !== 'none') || (S.vignette | 0) > 0; }   // color breathing (as breathing()), an effect, dark corners
   function encodeTheme(){
     var version = needsV4() ? 4 : needsV3() ? 3 : needsV2() ? 2 : 1, len = CODE_BYTES[version];

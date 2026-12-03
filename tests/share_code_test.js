@@ -166,6 +166,8 @@ for (const palms of [false, true]) {
 }
 reset({effect: 'starfield', overlay: 'none', bgType: 'solid', c1: '#05060C'});
 check(tm.decodeTheme(tm.encodeTheme()).theme.effect === 'starfield', 'the starfield comes back');
+reset({effect: 'planet', overlay: 'stars', bgType: 'gradient'});
+check(tm.decodeTheme(tm.encodeTheme()).theme.effect === 'planet', 'the ringed planet comes back');
 for (const n of [1, 6, 10]) {
   reset({vignette: n});
   const r = tm.decodeTheme(tm.encodeTheme());
