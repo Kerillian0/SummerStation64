@@ -689,6 +689,7 @@ static bool load_directory (menu_t *menu) {
         int count = games_folders_list(menu, folders);
         result = -1;
         for (int i = 0; i < count; i++) {
+            int before = (int) menu->browser.entries;
             path_t *path = path_init(menu->storage_prefix, (char *) folders[i]);
             int r = scan_folder(menu, path, folders[i] + 1); // without the leading '/'
             if (r == -2 && !directory_exists(path_get(path))) {
@@ -699,6 +700,7 @@ static bool load_directory (menu_t *menu) {
             if (i > 0 && r != -2) {
                 r = scan_subfolders(menu, folders[i], folders, count); // an added folder: one level down too
             }
+            debugf("browser: Games folder %s, %d games\n", folders[i], (int) menu->browser.entries - before);
             if (r == -2) {
                 result = r;
                 break;
@@ -947,6 +949,11 @@ static bool folder_is_start (menu_t *menu, path_t *path) {
         || strcasecmp(path_get(path) + 3, menu->settings.default_directory ? menu->settings.default_directory : "") == 0;
 }
 
+// The Games tab's folders are all taken (games_folders.h).
+static void folders_full_note (void) {
+    note_showf("The Games tab already shows %d folders, the most it can.\nRemove one first: Z on it, Remove this folder from Games.", GAMES_FOLDERS_MAX);
+}
+
 static void add_games_folder (menu_t *menu, void *arg) {
     path_t *target = folder_target(menu);
     if (!folders_tab) {
@@ -954,9 +961,13 @@ static void add_games_folder (menu_t *menu, void *arg) {
     } else if (folder_is_start(menu, target) && !path_is_root(target)) {
         note_show("This is the start folder: the Games tab always shows it.");
     } else if (games_folders_add(path_get(target))) {
-        note_showf("Added \"%s\".\nIts games, and those in the folders inside it,\nnow show in the Games tab.", path_last_get(target));
+        if (games_folders_dropped()[0]) {
+            note_showf("Added \"%s\": its games now show in the Games tab.\nForgot %s, no longer on the card.", path_last_get(target), games_folders_dropped());
+        } else {
+            note_showf("Added \"%s\".\nIts games, and those in the folders inside it,\nnow show in the Games tab.", path_last_get(target));
+        }
     } else if (games_folders_count() >= GAMES_FOLDERS_MAX) {
-        note_show("The Games tab already shows the most folders it can.");
+        folders_full_note();
     } else {
         note_showf("\"%s\" is already in the Games tab.", path_last_get(target));
     }
@@ -984,7 +995,7 @@ static void mark_hacks_folder (menu_t *menu, void *arg) {
     } else if (games_folders_is_hacks(here)) {
         note_show("This folder is already marked as hacks.");
     } else if (!games_folders_has(here) && !folder_is_start(menu, target) && !games_folders_add(here)) {
-        note_show("The Games tab already shows the most folders it can.");
+        folders_full_note();
     } else {
         games_folders_mark_hacks(here, true);
         note_showf("Marked \"%s\". Its games are hacks in the Games tab.", path_last_get(target));
@@ -1000,7 +1011,7 @@ static void mark_homebrew_folder (menu_t *menu, void *arg) {
     } else if (games_folders_is_homebrew(here)) {
         note_show("This folder is already marked as homebrew.");
     } else if (!games_folders_has(here) && !folder_is_start(menu, target) && !games_folders_add(here)) {
-        note_show("The Games tab already shows the most folders it can.");
+        folders_full_note();
     } else {
         games_folders_mark_homebrew(here, true);
         note_showf("Marked \"%s\". Its games go on the Homebrew tab.", path_last_get(target));

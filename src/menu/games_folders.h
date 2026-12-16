@@ -18,8 +18,8 @@
 #include <stdbool.h>
 #include "menu_state.h"
 
-/** Most folders the player can add (the start folder comes on top). */
-#define GAMES_FOLDERS_MAX   (8)
+/** Most folders the player can add (the start folder comes on top). 8 until 2026-12-16: the owner's card ran out. */
+#define GAMES_FOLDERS_MAX   (16)
 
 /**
  * The folders to show, start folder first, each written from the top of
@@ -33,7 +33,10 @@ bool games_folders_has (const char *path);
 
 /**
  * Add or remove a folder (a full path). Saved to the card at once: this
- * happens rarely.
+ * happens rarely. Adding a new folder to a full list first forgets added
+ * folders that are no longer on the card (games_folders_dropped() names
+ * them); a full list is the only time that happens, so a card that reads
+ * badly once can't lose them.
  * @return false if nothing changed (already there, not there, or full).
  */
 bool games_folders_add (const char *path);
@@ -41,6 +44,9 @@ bool games_folders_remove (const char *path);
 
 /** How many folders were added. */
 int games_folders_count (void);
+
+/** The folders the last games_folders_add() forgot because they were gone ("/64DD", comma-separated), or "". */
+const char *games_folders_dropped (void);
 
 /** Forget every added folder, and every folder marked as hacks or homebrew (Settings > Library). */
 void games_folders_clear (void);

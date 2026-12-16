@@ -10,6 +10,7 @@
 
 #include "games_folders.h"
 #include "safe_file.h"
+#include "utils/fs.h"
 
 #define FOLDERS_PATH        "sd:/menu/gamefolders.txt"
 #define FOLDERS_TMP_PATH    "sd:/menu/gamefolders.tmp"
@@ -141,7 +142,29 @@ bool games_folders_has (const char *path) {
     return find(&games, tidied) >= 0;
 }
 
+static char dropped[FOLDER_LENGTH * 2];
+
+const char *games_folders_dropped (void) {
+    return dropped;
+}
+
 bool games_folders_add (const char *path) {
+    dropped[0] = '\0';
+    load(&games);
+    if (games.count >= GAMES_FOLDERS_MAX && !games_folders_has(path)) {
+        /* Full: forget added folders that are no longer on the card, to make room. */
+        for (int i = games.count - 1; i >= 0; i--) {
+            char full[FOLDER_LENGTH + 4];
+            snprintf(full, sizeof(full), "sd:%s", games.folders[i]);
+            if (directory_exists(full)) {
+                continue;
+            }
+            debugf("game folders: %s is no longer on the card, forgotten to make room\n", games.folders[i]);
+            size_t used = strlen(dropped);
+            snprintf(dropped + used, sizeof(dropped) - used, "%s%s", used ? ", " : "", games.folders[i]);
+            games_folders_remove(full);     /* and no longer marked hacks or homebrew */
+        }
+    }
     return list_add(&games, path, GAMES_FOLDERS_MAX);
 }
 
