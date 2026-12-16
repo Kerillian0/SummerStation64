@@ -10,6 +10,7 @@
 #include "fonts.h"
 #include "game_data.h"
 #include "game_info_ui.h"
+#include "game_info_tabs.h"
 #include "art_tint.h"
 #include "dump_check.h"
 #include "games_filter.h"
@@ -26,14 +27,41 @@
 #define X0              (GAMES_UI_CONTENT_X0)
 #define X1              (GAMES_UI_CONTENT_X1)
 
-/* Cover, top right */
-#define COVER_WIDTH     (176)
-#define COVER_HEIGHT    (126)
-#define COVER_X         (X1 - COVER_WIDTH)
-#define COVER_Y         (44)
+/* Two layouts. The 64DD and Retro pages: the cover top right, the title
+   and maker top left, three boxes of facts and the description across the
+   width. A game's page: a rail down the left (the cover, the tabs under it,
+   game_info_tabs.c), the title and the shown tab to its right. */
+typedef struct {
+    int cover_x, cover_y, cover_w, cover_h;
+    int text_x, text_w;         /* the maker, the title or logo, the badges */
+    int desc_x0, desc_x1, desc_y, desc_h;
+} page_layout_t;
 
-/* Title and maker, top left */
-#define TITLE_WIDTH     (COVER_X - X0 - 16)
+#define RAIL_WIDTH      (146)
+#define RAIL_GAP        (14)
+#define RAIL_TABS_Y     (160)
+#define TABBED_TEXT_X   (X0 + RAIL_WIDTH + RAIL_GAP)
+
+static const page_layout_t classic_layout = {
+    .cover_x = X1 - 176, .cover_y = 44, .cover_w = 176, .cover_h = 126,
+    .text_x = X0, .text_w = (X1 - 176) - X0 - 16,
+    .desc_x0 = X0, .desc_x1 = X1, .desc_y = 182 + 46 + 8, .desc_h = 140,
+};
+static const page_layout_t tabbed_layout = {
+    .cover_x = X0, .cover_y = 44, .cover_w = RAIL_WIDTH, .cover_h = 104,
+    .text_x = TABBED_TEXT_X, .text_w = X1 - TABBED_TEXT_X,
+    .desc_x0 = TABBED_TEXT_X, .desc_x1 = X1, .desc_y = 222, .desc_h = 154,   /* down to just above the button hints */
+};
+static const page_layout_t *page_layout = &classic_layout;
+
+#define COVER_WIDTH     (page_layout->cover_w)
+#define COVER_HEIGHT    (page_layout->cover_h)
+#define COVER_X         (page_layout->cover_x)
+#define COVER_Y         (page_layout->cover_y)
+
+/* Title and maker */
+#define TEXT_X          (page_layout->text_x)
+#define TITLE_WIDTH     (page_layout->text_w)
 #define MAKER_Y         (44)
 #define TITLE_Y         (66)
 #define TITLE_HEIGHT    (72)    /* two lines of the big font */
@@ -41,7 +69,7 @@
 #define SUBTITLE_Y      (TITLE_Y + 34)
 #define SUBTITLE_HEIGHT (40)        /* ...and the subtitle smaller under it */
 #define LOGO_Y          (64)        /* the title logo, in the name's place: from just under the maker... */
-#define LOGO_HEIGHT     (78)        /* ...to just above the badges (scripts/fetch_logos.py makes them to fit TITLE_WIDTH x this) */
+#define LOGO_HEIGHT     (78)        /* ...to just above the badges (scripts/fetch_logos.py makes them to fit 288 x this) */
 #define BADGES_Y        (146)
 
 /* Three boxes of facts */
@@ -50,8 +78,10 @@
 #define FACTS_GAP       (8)
 
 /* Description */
-#define DESC_Y          (FACTS_Y + FACTS_HEIGHT + 8)
-#define DESC_HEIGHT     (140)   /* down to just above the button hints */
+#define DESC_X0         (page_layout->desc_x0)
+#define DESC_X1         (page_layout->desc_x1)
+#define DESC_Y          (page_layout->desc_y)
+#define DESC_HEIGHT     (page_layout->desc_h)
 #define DESC_SWITCHES   (26)    /* room kept at the bottom when one of the game's switches is on */
 #define DESC_NOTE       (46)    /* room for the two-line note about a copy that isn't a known good dump */
 
@@ -478,7 +508,7 @@ static uint32_t desc_key = 0;
 static rdpq_paragraph_t *desc_build (const char *text, int length, int height) {
     int nbytes = length;
     rdpq_paragraph_t *layout = rdpq_paragraph_build(&(rdpq_textparms_t) {
-        .width = X1 - X0 - (PAD * 2),
+        .width = DESC_X1 - DESC_X0 - (PAD * 2),
         .height = height,
         .wrap = WRAP_WORD,
     }, FNT_DEFAULT, text, &nbytes);
@@ -503,7 +533,7 @@ static rdpq_paragraph_t *desc_build (const char *text, int length, int height) {
         length = keep + 3;
         nbytes = length;
         layout = rdpq_paragraph_build(&(rdpq_textparms_t) {
-            .width = X1 - X0 - (PAD * 2),
+            .width = DESC_X1 - DESC_X0 - (PAD * 2),
             .height = height,
             .wrap = WRAP_WORD,
         }, FNT_DEFAULT, cut, &nbytes);
@@ -590,7 +620,7 @@ static const rdpq_paragraph_t *visible_lines (int offset, int height) {
 /* True if it drew the text (it was longer than the box). */
 static bool draw_description_scrolling (const char *text, int height) {
     uint64_t now = get_ticks_ms();
-    uint32_t key = text_hash(text) ^ (uint32_t) height ^ ((uint32_t) (uintptr_t) theme_get()->text.r << 24);
+    uint32_t key = text_hash(text) ^ (uint32_t) height ^ ((uint32_t) (DESC_X1 - DESC_X0) << 12) ^ ((uint32_t) (uintptr_t) theme_get()->text.r << 24);
     if (!scroll_layout || key != scroll_key) {
         if (scroll_layout) {
             rdpq_paragraph_free(scroll_layout);
@@ -600,7 +630,7 @@ static bool draw_description_scrolling (const char *text, int height) {
         scroll_shown_at = -1;
         int nbytes = strlen(text);
         scroll_layout = rdpq_paragraph_build(&(rdpq_textparms_t) {
-            .width = X1 - X0 - (PAD * 2),
+            .width = DESC_X1 - DESC_X0 - (PAD * 2),
             .height = 4000,         /* no real limit; a height puts the origin at the box's top, as below */
             .wrap = WRAP_WORD,
         }, FNT_DEFAULT, text, &nbytes);
@@ -626,7 +656,8 @@ static bool draw_description_scrolling (const char *text, int height) {
         return false;
     }
 
-    float hand = scroll_input();
+    /* A game's page: moved by hand only inside the Overview tab (on the rail ▲▼ pick tabs). */
+    float hand = (page_layout == &tabbed_layout && !game_info_tabs_inside()) ? 0.0f : scroll_input();
     if (hand != 0.0f) {
         scroll_offset -= hand * SCROLL_HAND_SPEED * seconds;
         scroll_still_since = now;
@@ -648,8 +679,8 @@ static bool draw_description_scrolling (const char *text, int height) {
     /* Moved in whole steps of 2: with 240p output two of these lines are one
        line on the TV, and a step of 1 made the letters shimmer as they went. */
     int offset = (int) scroll_offset & ~1;
-    rdpq_set_scissor(X0 + 2, top - 4, X1 - 2, top + height);
-    rdpq_paragraph_render(visible_lines(offset, height), X0 + PAD, top - offset);
+    rdpq_set_scissor(DESC_X0 + 2, top - 4, DESC_X1 - 2, top + height);
+    rdpq_paragraph_render(visible_lines(offset, height), DESC_X0 + PAD, top - offset);
     rdpq_set_scissor(0, 0, display_get_width(), display_get_height());
     return true;
 }
@@ -658,7 +689,7 @@ static void draw_description (const char *text, int height) {
     if (features_enabled(FEATURE_DESC_SCROLL) && draw_description_scrolling(text, height)) {
         return;
     }
-    uint32_t key = text_hash(text) ^ (uint32_t) height ^ ((uint32_t) (uintptr_t) theme_get()->text.r << 24);
+    uint32_t key = text_hash(text) ^ (uint32_t) height ^ ((uint32_t) (DESC_X1 - DESC_X0) << 12) ^ ((uint32_t) (uintptr_t) theme_get()->text.r << 24);
     if (!desc_layout || key != desc_key) {
         if (desc_layout) {
             rdpq_paragraph_free(desc_layout);
@@ -666,7 +697,7 @@ static void draw_description (const char *text, int height) {
         desc_layout = desc_build(text, (int) strlen(text), height);
         desc_key = key;
     }
-    rdpq_paragraph_render(desc_layout, X0 + PAD, DESC_Y + 20);
+    rdpq_paragraph_render(desc_layout, DESC_X0 + PAD, DESC_Y + 20);
 }
 
 /* The name. "Series - Subtitle" is shown as the series in big letters
@@ -684,7 +715,7 @@ static void draw_title (const char *name) {
             .width = TITLE_WIDTH,
             .height = TITLE_MAIN_HEIGHT,
             .wrap = WRAP_ELLIPSES,
-        }, title_font_pick(series, TITLE_WIDTH - 16), X0, TITLE_Y, "%s", series);
+        }, title_font_pick(series, TITLE_WIDTH - 16), TEXT_X, TITLE_Y, "%s", series);
 
         int font = title_font_pick(subtitle, TITLE_WIDTH - 16);
         if (font == FNT_TITLE) {
@@ -695,13 +726,13 @@ static void draw_title (const char *name) {
             .height = SUBTITLE_HEIGHT,
             .wrap = (font == FNT_DEFAULT) ? WRAP_WORD : WRAP_ELLIPSES,
             .style_id = STL_GRAY,
-        }, font, X0, SUBTITLE_Y, "%s", subtitle);
+        }, font, TEXT_X, SUBTITLE_Y, "%s", subtitle);
     } else {
         rdpq_text_printf(&(rdpq_textparms_t) {
             .width = TITLE_WIDTH,
             .height = TITLE_HEIGHT,
             .wrap = WRAP_WORD,
-        }, title_font_pick(name, (TITLE_WIDTH * 2) - 32), X0, TITLE_Y, "%s", name);
+        }, title_font_pick(name, (TITLE_WIDTH * 2) - 32), TEXT_X, TITLE_Y, "%s", name);
     }
 
 }
@@ -729,35 +760,38 @@ static void draw_logo (sprite_t *logo) {
         rdpq_mode_filter((scale < 1.0f) ? FILTER_BILINEAR : FILTER_POINT);
         rdpq_mode_combiner(RDPQ_COMBINER_TEX);
         rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
-        rdpq_tex_blit(&pixels, X0, LOGO_Y + (LOGO_HEIGHT - h) / 2, &(rdpq_blitparms_t) {
+        rdpq_tex_blit(&pixels, TEXT_X, LOGO_Y + (LOGO_HEIGHT - h) / 2, &(rdpq_blitparms_t) {
             .scale_x = scale,
             .scale_y = scale,
         });
     rdpq_mode_pop();
 }
 
-/* The first two boxes: how often and how long it has been played, and when last. */
-static void draw_played (menu_t *menu, const char *path) {
+/* How often and how long it has been played ("Never" if not), and when last. */
+static void played_text (menu_t *menu, const char *path, char *played, size_t played_size, char *last_played, size_t last_size) {
     time_t last = 0;
     int plays = path ? play_stats_get(path, &last) : 0;
 
-    char played[24];
     uint32_t seconds = path ? play_stats_seconds(path) : 0;
     int minutes = (int) (seconds / 60);
     if (plays <= 0) {
-        snprintf(played, sizeof(played), "Never");
+        snprintf(played, played_size, "Never");
     } else if (minutes <= 0) {
-        snprintf(played, sizeof(played), (plays == 1) ? "1 time" : "%d times", plays);
+        snprintf(played, played_size, (plays == 1) ? "1 time" : "%d times", plays);
     } else if (minutes < 60) {
-        snprintf(played, sizeof(played), "%d\u00d7  %d min", plays, minutes);    /* times and time played */
+        snprintf(played, played_size, "%d\u00d7  %d min", plays, minutes);    /* times and time played */
     } else if (minutes < 100 * 60) {
-        snprintf(played, sizeof(played), "%d\u00d7  %dh %02dm", plays, minutes / 60, minutes % 60);
+        snprintf(played, played_size, "%d\u00d7  %dh %02dm", plays, minutes / 60, minutes % 60);
     } else {
-        snprintf(played, sizeof(played), "%d\u00d7  %d h", plays, minutes / 60);
+        snprintf(played, played_size, "%d\u00d7  %d h", plays, minutes / 60);
     }
-    char last_played[24];
-    format_last_played(last_played, sizeof(last_played), last, menu->current_time, plays);
+    format_last_played(last_played, last_size, last, menu->current_time, plays);
+}
 
+/* The first two boxes: how often and how long it has been played, and when last. */
+static void draw_played (menu_t *menu, const char *path) {
+    char played[24], last_played[24];
+    played_text(menu, path, played, sizeof(played), last_played, sizeof(last_played));
     draw_fact(0, "Played", played);
     draw_fact(1, "Last played", last_played);
 }
@@ -766,12 +800,31 @@ static bool known (const char *text) {
     return text && text[0] != '\0' && strcmp(text, "Not specified") != 0;
 }
 
+/* Overview's two lines of facts, under the badges. */
+#define FACTS_LINE_Y    (176)
+#define FACTS_LINE_STEP (22)
+#define FACTS_LABEL     (84)
+
+static void draw_fact_line (int line, const char *label, const char *value, menu_font_style_t style) {
+    int y = FACTS_LINE_Y + line * FACTS_LINE_STEP;
+    rdpq_text_printf(&(rdpq_textparms_t) {
+        .width = FACTS_LABEL - 6,
+        .wrap = WRAP_ELLIPSES,
+        .style_id = STL_GRAY,
+    }, FNT_DEFAULT, TEXT_X, y + 16, "%s", label);
+    rdpq_text_printf(&(rdpq_textparms_t) {
+        .width = X1 - TEXT_X - FACTS_LABEL,
+        .wrap = WRAP_ELLIPSES,
+        .style_id = style,
+    }, FNT_DEFAULT, TEXT_X + FACTS_LABEL, y + 16, "%s", value);
+}
+
 void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_view_t *view) {
     rom_info_t *info = &menu->load.rom_info;
     surface_t *image = art_ready(art) ? art->image : NULL;
 
+    page_layout = &tabbed_layout;
     fly_begin(menu);
-    fact_boxes = game_data_review_scores_shown() ? 4 : 3;
     backdrop_update(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, image, view->front_picture);
     if (backdrop.buffer) {
         draw_backdrop(&backdrop);
@@ -779,6 +832,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     /* The clip goes with the front cover: on the game's other pictures it
        waits, and carries on when the front comes back. */
     draw_cover_or_clip(image, (view->front_picture && (fly_progress() >= 1.0f || video_preview_playing(view->clip))) ? view->clip : NULL);   /* a new clip waits for the landing; one carried on flies in */
+    game_info_tabs_draw_rail(X0, RAIL_TABS_Y, X0 + RAIL_WIDTH);
 
     /* The genre, when it came out and who made it, above the title: the
        developer last, so a long name is what gets cut short, not the date. */
@@ -793,7 +847,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
             .width = TITLE_WIDTH,
             .wrap = WRAP_ELLIPSES,
             .style_id = STL_GRAY,
-        }, FNT_DEFAULT, X0, MAKER_Y + 14, "%s%s%s%s%s",
+        }, FNT_DEFAULT, TEXT_X, MAKER_Y + 14, "%s%s%s%s%s",
             genre ? genre : "",
             (genre && (released[0] || known(info->meta.author))) ? " \xC2\xB7 " : "",
             released,
@@ -809,103 +863,112 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
 
     /* Whether this copy is a known good dump (Card Prep's verified.txt). */
     const char *rom_path = menu->load.rom_path ? path_get(menu->load.rom_path) : NULL;
-    dump_state_t dump = dump_check(rom_path, -1, rom_path && games_filter_is_hack_path(menu, rom_path));
+    bool hack = rom_path && games_filter_is_hack_path(menu, rom_path);
+    dump_state_t dump = dump_check(rom_path, -1, hack);
 
-    /* What the game supports. */
-    int x = X0 - 6;
-    if (info->features.expansion_pak == EXPANSION_PAK_REQUIRED) {
-        /* A warning only when the console has none. */
-        x = is_memory_expanded()
-            ? games_ui_badge(x, BADGES_Y, "Uses Expansion Pak", STL_GREEN, true)
-            : games_ui_badge(x, BADGES_Y, "Needs Expansion Pak", STL_ORANGE, true);
-    } else if (info->features.expansion_pak == EXPANSION_PAK_RECOMMENDED) {
-        x = games_ui_badge(x, BADGES_Y, "Expansion Pak", STL_GREEN, true);
-    }
-    if (info->features.rumble_pak) {
-        x = games_ui_badge(x, BADGES_Y, "Rumble", STL_DEFAULT, true);
-    }
-    if (info->features.controller_pak && x < COVER_X - 130) {
-        x = games_ui_badge(x, BADGES_Y, "Controller Pak", STL_DEFAULT, true);
-    }
-    if (info->features.transfer_pak && x < COVER_X - 120) {
-        x = games_ui_badge(x, BADGES_Y, "Transfer Pak", STL_DEFAULT, true);
-    }
-
-    /* Played, last played, players. (The save type, TV region and release
-       date boxes made way: the date moved up beside the maker, the other two
-       can still be seen and changed under Options.) */
-    draw_played(menu, menu->load.rom_path ? path_get(menu->load.rom_path) : NULL);
-
-    /* Players: the count and how they play together, from the built-in
-       table (game_data.c), else the game's metadata. */
-    char players[40];
-    const char *together = game_data_players_text(data, false);
-    if (together[0]) {
-        snprintf(players, sizeof(players), "%s", together);
-    } else if (info->meta.num_players > 1) {
-        snprintf(players, sizeof(players), "1-%d", (int) info->meta.num_players);
+    if (game_info_tabs_current() != GAME_INFO_TAB_OVERVIEW) {
+        game_info_tabs_draw_rows(TEXT_X, BADGES_Y, X1, DESC_Y + DESC_HEIGHT, panel_color());
     } else {
-        snprintf(players, sizeof(players), "1");
-    }
-
-    draw_fact(2, "Players", players);
-
-    /* The review score, out of 10. A hack is not the game that was scored. */
-    if (fact_boxes == 4) {
-        bool hack = rom_path && games_filter_is_hack_path(menu, rom_path);
-        int review = hack ? 0 : game_data_review_score(info->game_code);
-        char score[8] = "None";
-        if (review > 0) {
-            snprintf(score, sizeof(score), "%d.%d", review / 10, review % 10);
+        /* What the game supports. */
+        int x = TEXT_X - 6;
+        if (info->features.expansion_pak == EXPANSION_PAK_REQUIRED) {
+            /* A warning only when the console has none. */
+            x = is_memory_expanded()
+                ? games_ui_badge(x, BADGES_Y, "Uses Expansion Pak", STL_GREEN, true)
+                : games_ui_badge(x, BADGES_Y, "Needs Expansion Pak", STL_ORANGE, true);
+        } else if (info->features.expansion_pak == EXPANSION_PAK_RECOMMENDED) {
+            x = games_ui_badge(x, BADGES_Y, "Expansion Pak", STL_GREEN, true);
         }
-        draw_fact_styled(3, "Review score", score, games_ui_review_style(review));
-    }
+        if (info->features.rumble_pak && x < X1 - 70) {
+            x = games_ui_badge(x, BADGES_Y, "Rumble", STL_DEFAULT, true);
+        }
+        if (info->features.controller_pak && x < X1 - 130) {
+            x = games_ui_badge(x, BADGES_Y, "Controller Pak", STL_DEFAULT, true);
+        }
+        if (info->features.transfer_pak && x < X1 - 120) {
+            x = games_ui_badge(x, BADGES_Y, "Transfer Pak", STL_DEFAULT, true);
+        }
 
-    /* Description. This game's own switches are only mentioned when one
-       of them is on, as badges along the bottom of the box. */
-    bool switches = view->cheats || view->patches || view->clear_rdram;
-    fill(X0, DESC_Y, X1, DESC_Y + DESC_HEIGHT, panel_color());
-    bool note = (dump == DUMP_UNVERIFIED || dump == DUMP_BAD);
-    draw_description(view->description, DESC_HEIGHT - 30 - (switches ? DESC_SWITCHES : 0) - (note ? DESC_NOTE : 0));
-    if (note) {
-        /* A quiet word, not a warning in the way: the mark says the rest. */
-        rdpq_text_printf(&(rdpq_textparms_t) {
-            .width = X1 - X0 - (PAD * 2),
-            .height = DESC_NOTE,
-            .wrap = WRAP_WORD,
-            .style_id = STL_GRAY,
-        }, FNT_DEFAULT, X0 + PAD, DESC_Y + DESC_HEIGHT - (switches ? DESC_SWITCHES : 0) - DESC_NOTE + 4, "%s",
-            (dump == DUMP_BAD)    /* each fits two lines; a third would be cut off */
-                ? "A bad dump: it may freeze or glitch. Find a copy that Card Prep or CRC32/SHA-1 verifies."
-                : "Not a known good dump. If it misbehaves, find a copy that Card Prep or CRC32/SHA-1 verifies.");
-    }
-    if (switches) {
-        int bx = X0 + PAD - 6;
-        int by = DESC_Y + DESC_HEIGHT - DESC_SWITCHES - 2;
-        if (view->cheats) bx = games_ui_badge(bx, by, "Cheats on", STL_ORANGE, true);
-        if (view->patches) bx = games_ui_badge(bx, by, "Patches on", STL_ORANGE, true);
-        if (view->clear_rdram) bx = games_ui_badge(bx, by, "Clears memory", STL_ORANGE, true);
+        /* Played: how often, how long, and when last. */
+        char played[24], last_played[24], line[56];
+        played_text(menu, rom_path, played, sizeof(played), last_played, sizeof(last_played));
+        if (strcmp(played, "Never") == 0) {
+            snprintf(line, sizeof(line), "Never");
+        } else {
+            snprintf(line, sizeof(line), "%s \xC2\xB7 %s", played, last_played);
+        }
+        draw_fact_line(0, "Played", line, STL_DEFAULT);
+
+        /* Players: the count and how they play together, from the built-in
+           table (game_data.c), else the game's metadata. Then the review
+           score out of 10 (a hack is not the game that was scored). */
+        char players[40];
+        const char *together = game_data_players_text(data, false);
+        if (together[0]) {
+            snprintf(players, sizeof(players), "%s", together);
+        } else if (info->meta.num_players > 1) {
+            snprintf(players, sizeof(players), "1-%d", (int) info->meta.num_players);
+        } else {
+            snprintf(players, sizeof(players), "1");
+        }
+        draw_fact_line(1, "Players", players, STL_DEFAULT);
+        if (game_data_review_scores_shown()) {
+            int review = hack ? 0 : game_data_review_score(info->game_code);
+            char score[24] = "Score: none";
+            if (review > 0) {
+                snprintf(score, sizeof(score), "Score %d.%d", review / 10, review % 10);
+            }
+            rdpq_text_printf(&(rdpq_textparms_t) {
+                .width = X1 - TEXT_X,
+                .align = ALIGN_RIGHT,
+                .wrap = WRAP_NONE,
+                .style_id = games_ui_review_style(review),
+            }, FNT_DEFAULT, TEXT_X, FACTS_LINE_Y + FACTS_LINE_STEP + 16, "%s", score);
+        }
+
+        /* Description. This game's own switches are only mentioned when one
+           of them is on, as badges along the bottom of the box. */
+        bool switches = view->cheats || view->patches || view->clear_rdram;
+        fill(DESC_X0, DESC_Y, DESC_X1, DESC_Y + DESC_HEIGHT, panel_color());
+        if (game_info_tabs_inside()) {
+            game_info_tabs_frame(DESC_X0, DESC_Y, DESC_X1, DESC_Y + DESC_HEIGHT);   /* ▲▼ scroll it */
+        }
+        bool note = (dump == DUMP_BAD);     /* an unverified copy: a row on Details, and the mark below */
+        draw_description(view->description, DESC_HEIGHT - 30 - (switches ? DESC_SWITCHES : 0) - (note ? DESC_NOTE : 0));
+        if (note) {
+            rdpq_text_printf(&(rdpq_textparms_t) {
+                .width = DESC_X1 - DESC_X0 - (PAD * 2),
+                .height = DESC_NOTE,
+                .wrap = WRAP_WORD,
+                .style_id = STL_GRAY,
+            }, FNT_DEFAULT, DESC_X0 + PAD, DESC_Y + DESC_HEIGHT - (switches ? DESC_SWITCHES : 0) - DESC_NOTE + 4, "%s",
+                "A bad dump: it may freeze or glitch. Find a copy that Card Prep verifies.");
+        }
+        if (switches) {
+            int bx = DESC_X0 + PAD - 6;
+            int by = DESC_Y + DESC_HEIGHT - DESC_SWITCHES - 2;
+            if (view->cheats) bx = games_ui_badge(bx, by, "Cheats on", STL_ORANGE, true);
+            if (view->patches) bx = games_ui_badge(bx, by, "Patches on", STL_ORANGE, true);
+            if (view->clear_rdram) bx = games_ui_badge(bx, by, "Clears memory", STL_ORANGE, true);
+        }
     }
 
     /* Button hints, in the same two rows as the Games screen, on the same
-       dark band so they can be read over bright art. */
+       dark band so they can be read over bright art. On the rail A opens
+       the tab; inside it, A does the picked row (Saves, Cheats). */
     games_ui_hints_backdrop_draw();
-    x = games_ui_hint_draw(GAMES_UI_HINTS_X, 0, "A", "Play");
-    games_ui_hint_draw(x, 0, "B", "Back");
-    x = games_ui_hint_draw(GAMES_UI_HINTS_X, 1, "R", "Options");
-    if (view->z_hint) {
-        x = games_ui_hint_draw(x, 1, "Z", view->z_hint);
+    const char *a_hint = game_info_tabs_a_hint();
+    int x = GAMES_UI_HINTS_X;
+    if (a_hint) {
+        x = games_ui_hint_draw(x, 0, "A", a_hint);
     }
-    if (view->l_hint) {
-        games_ui_hint_draw(x, 1, "L", view->l_hint);
-    }
-    games_ui_hint_right_draw(0, "START", "Details");
+    games_ui_hint_draw(x, 0, "B", game_info_tabs_b_hint());
+    x = games_ui_hint_draw(GAMES_UI_HINTS_X, 1, "▲▼", game_info_tabs_updown_hint());
+    games_ui_hint_draw(x, 1, "Z", "Options");
+    games_ui_hint_right_draw(0, "START", "Play");
     games_ui_hint_right_draw(1, "◀▶", "Pictures");
     if (dump != DUMP_NONE) {
-        /* Between the hints, out of the way of the badges and the cover; in
-           the top row (without its "Dump check" label) when Z's or L's hint
-           takes the room in the bottom one. */
-        games_ui_hint_mark_draw((view->z_hint || view->l_hint) ? 0 : 1, dump, dump_check_label(dump),
+        games_ui_hint_mark_draw(0, dump, dump_check_label(dump),
             (dump == DUMP_VERIFIED) ? STL_GREEN : (dump == DUMP_BAD) ? STL_RED : STL_ORANGE);
     }
 }
@@ -913,6 +976,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
 void game_info_ui_draw_page (menu_t *menu, component_boxart_t *art, const game_info_page_t *page) {
     surface_t *image = art_ready(art) ? art->image : NULL;
 
+    page_layout = &classic_layout;
     fly_begin(menu);
     fact_boxes = 3;     /* not a game: no review score */
     backdrop_update(page->path, image, page->front_picture);
@@ -926,7 +990,7 @@ void game_info_ui_draw_page (menu_t *menu, component_boxart_t *art, const game_i
             .width = TITLE_WIDTH,
             .wrap = WRAP_ELLIPSES,
             .style_id = STL_GRAY,
-        }, FNT_DEFAULT, X0, MAKER_Y + 14, "%s", page->above);
+        }, FNT_DEFAULT, TEXT_X, MAKER_Y + 14, "%s", page->above);
     }
     draw_title(page->name);
 

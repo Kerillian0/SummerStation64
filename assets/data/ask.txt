@@ -77,7 +77,7 @@ a The release's Covers, Logos and Clips zip has box art for most N64 games, in m
 a Settings > Games > Game Folders > Find Missing Metadata lists every N64 cartridge game lacking art or details in menu/missingart.txt. The Companion's Missing Metadata tab then fills them in from your computer, and finds 64DD and Retro games itself.
 q Where do covers go on the card?
 a In menu/metadata/ and the four letters of the game's code, one folder each: NSME goes in menu/metadata/N/S/M/E/. The front is boxart_front.png.
-a The game's code is in its info page's Details (START). NES, SNES and Game Boy games go in menu/metadata/nes/ (or snes, gb, gbc) and a folder named like the game's file.
+a The game's code is on its Game info's Details tab. NES, SNES and Game Boy games go in menu/metadata/nes/ (or snes, gb, gbc) and a folder named like the game's file.
 q My own picture doesn't show.
 a Check the name is all lower case and ends .png: the menu reads PNG only.
 a Covers in menu/art.pak come first, so a card picture only shows for games without one. For your own art everywhere, take art.pak off the card.
@@ -114,7 +114,7 @@ a In a saves folder beside your games, as before. Other players' saves sit in a 
 a Deleting a profile leaves its saves on the card.
 q I lost my save! Can I get it back?
 a Maybe! Before a game starts, the menu keeps a dated copy of its save in saves/backups/: five per game, never the same one twice.
-a On the game's info page, press R for Options and choose "Restore save". The save you have now is kept too.
+a On the game's Game info, go down to the Saves tab, press A and choose "Restore save...". The save you have now is kept too.
 q How is time played counted?
 a From starting a game until the menu comes back: by RESET, or by the power switch if the console is back on within 4 hours. It shows in the Played box on the info page.
 a Sort By > Time Played puts your most played games first.
@@ -145,7 +145,7 @@ a Put the .ndd files in a folder and add it to Games. They show under the 64DD f
 a A disk that adds to a cartridge game (F-Zero X's Expansion Kit) pairs with it by itself when the cartridge is in a Games folder. Z on the disk picks a cartridge by hand.
 q How do I use cheats?
 a They need the Expansion Pak. The Companion's Cheats tab writes a game's codes to a .datel file beside it.
-a Then press Z on the game's info page: a list of its cheats to switch on and off. They run from the start.
+a Then on the game's Game info, go down to the Cheats tab, press A and choose "Cheat list...": its cheats to switch on and off. They run from the start.
 q A cheat doesn't work.
 a Keep the list's enable code on ("Must be on"). Codes for another region or version usually don't work: pick the list matching your copy. Some homebrew can't take cheats at all.
 q Can I play NES, SNES, Game Boy?

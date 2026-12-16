@@ -34,6 +34,9 @@
 #include "../memory_note.h" // a title logo left out for want of memory
 #include "../video_preview.h" // the game's clip in the cover's place
 #include "../achievements_ui.h" // L: the game's achievements
+#include "../game_info_tabs.h" // the tabs: Overview, Details, Saves, Notes, Cheats
+#include "../game_data.h"
+#include "../dump_check.h"
 #include <string.h>
 #include <sys/stat.h>
 
@@ -606,6 +609,9 @@ static void options_menu_fill (menu_t *menu) {
         if (is_advanced && !advanced) {
             continue;
         }
+        if (row.submenu == &set_cheat_options_menu || row.submenu == &restore_save_context_menu) {
+            continue; // on the Cheats and Saves tabs now (game_info_tabs.h)
+        }
         if (row.action == status_row) {
             if (!features_enabled(FEATURE_GAME_STATUS)) {
                 continue;
@@ -790,6 +796,158 @@ static void compute_advanced_homebrew_info (menu_t *menu) {
     rom_info_read_libdragon_version(menu->load.rom_path, &advanced_homebrew_libdragon_version);
 }
 
+// SummerStation64: the Game info tabs (game_info_tabs.h). The shown tab's rows, filled when it is opened
+// and after one of its rows has opened something. Overview is drawn by game_info_ui.c itself.
+enum { ROW_CHEATS_SWITCH = 1, ROW_CHEAT_LIST, ROW_RESTORE_SAVE };
+static bool tab_rows_stale = false;
+
+static void tab_row (const char *label, const char *value) {
+    game_info_tabs_row(label, value, STL_DEFAULT, 0, NULL);
+}
+
+static void tab_rows_fill (menu_t *menu) {
+    rom_info_t *info = &menu->load.rom_info;
+    char text[96];
+    game_info_tabs_rows_clear();
+    switch (game_info_tabs_current()) {
+        case GAME_INFO_TAB_DETAILS: {
+            assistant_note_used(ASSISTANT_USED_DETAILS); // Vee's tip about the details is done
+            bool hack = games_filter_is_hack_path(menu, path_get(menu->load.rom_path));
+            const game_data_t *data = game_data_find(info->game_code);
+            if (info->meta.release_date && info->meta.release_date[0] && strcmp(info->meta.release_date, "Not specified") != 0) {
+                game_info_ui_format_date(text, sizeof(text), info->meta.release_date);
+                tab_row("Released", text);
+            }
+            if (info->meta.author && info->meta.author[0] && strcmp(info->meta.author, "Not specified") != 0) {
+                tab_row("Made by", info->meta.author);
+            }
+            if (data && data->genre[0]) {
+                tab_row("Genre", data->genre);
+            }
+            const char *together = game_data_players_text(data, false);
+            if (together[0]) {
+                tab_row("Players", together);
+            } else {
+                snprintf(text, sizeof(text), (info->meta.num_players > 1) ? "1-%d" : "1", (int) info->meta.num_players);
+                tab_row("Players", text);
+            }
+            tab_row("Save type", format_rom_save_type(rom_info_get_save_type(info), false));
+            tab_row("Controller Pak", format_rom_pak_feature_info(info->features.controller_pak));
+            tab_row("Expansion Pak", format_rom_expansion_pak_info(info->features.expansion_pak));
+            tab_row("Rumble Pak", format_rom_pak_feature_info(info->features.rumble_pak));
+            tab_row("Transfer Pak", format_rom_pak_feature_info(info->features.transfer_pak));
+            tab_row("TV region", format_rom_tv_type(rom_info_get_tv_type(info)));
+            dump_state_t dump = dump_check(path_get(menu->load.rom_path), -1, hack);
+            if (dump != DUMP_NONE) {
+                game_info_tabs_row("Dump check", dump_check_label(dump),
+                    (dump == DUMP_VERIFIED) ? STL_GREEN : (dump == DUMP_BAD) ? STL_RED : STL_ORANGE, 0, NULL);
+                if (dump == DUMP_UNVERIFIED) {
+                    game_info_tabs_row(NULL, "Not a known good dump: if it misbehaves,", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "find a copy that Card Prep verifies.", STL_GRAY, 0, NULL);
+                }
+            }
+            tab_row("File", rom_filename);
+            snprintf(text, sizeof(text), "%c%c%c%c", info->game_code[0], info->game_code[1], info->game_code[2], info->game_code[3]);
+            tab_row("Game code", text);
+            tab_row("Made for", format_rom_destination_market(info->destination_code));
+            snprintf(text, sizeof(text), "%d", (int) info->version);
+            tab_row("Version", text);
+            tab_row("Media", format_rom_media_type(info->category_code));
+            if (info->meta.age_rating > 0 && info->meta.age_rating < 100) {
+                tab_row("Age rating", format_age_rating(info->meta.age_rating));
+            }
+            if (info->meta.website && info->meta.website[0] && strcmp(info->meta.website, "Not specified") != 0) {
+                tab_row("Website", info->meta.website);
+            }
+            if (info->meta.osi_license && info->meta.osi_license[0] && strcmp(info->meta.osi_license, "Not specified") != 0) {
+                tab_row("License", info->meta.osi_license);
+            }
+            tab_row("CIC", format_cic_type(rom_info_get_cic_type(info)));
+            // Upstream #484: a libdragon homebrew game has no real SDK version, clock rate or check code.
+            bool libdragon = false;
+            if (rom_is_homebrew_id(menu)) {
+                compute_advanced_homebrew_info(menu);
+                libdragon = advanced_homebrew_libdragon_version.found;
+            }
+            if (libdragon) {
+                snprintf(text, sizeof(text), "libdragon %s%s (%s, %.7s)",
+                    advanced_homebrew_libdragon_version.branch,
+                    advanced_homebrew_libdragon_version.dirty ? "*" : "",
+                    advanced_homebrew_libdragon_version.commit_date,
+                    advanced_homebrew_libdragon_version.hash);
+                tab_row("SDK", text);
+            } else {
+                snprintf(text, sizeof(text), "%.1f%c", (info->libultra.version / 10.0f), info->libultra.revision);
+                tab_row("SDK", text);
+                snprintf(text, sizeof(text), "%.2f MHz", info->clock_rate);
+                tab_row("Clock rate", text);
+                snprintf(text, sizeof(text), "%016llX", info->check_code);
+                tab_row("Check code", text);
+            }
+            snprintf(text, sizeof(text), "0x%08lX", info->boot_address);
+            tab_row("Boot address", text);
+            tab_row("Byte order", format_rom_endianness(info->endianness));
+            break;
+        }
+        case GAME_INFO_TAB_SAVES: {
+            tab_row("Save type", format_rom_save_type(rom_info_get_save_type(info), info->features.controller_pak));
+            save_backup_menu_fill(menu, &restore_save_context_menu); // reads the game's kept saves from the card
+            int kept = 0;
+            for (int i = 0; restore_save_context_menu.list[i].text; i++) {
+                if ((intptr_t) restore_save_context_menu.list[i].arg >= 0) kept++;
+            }
+            if (kept > 0) {
+                snprintf(text, sizeof(text), "%d, newest %s", kept, restore_save_context_menu.list[0].text);
+                tab_row("Kept saves", text);
+                game_info_tabs_row(NULL, "Restore save...", STL_DEFAULT, ROW_RESTORE_SAVE, "Open");
+            } else {
+                tab_row("Kept saves", "None yet");
+            }
+            game_info_tabs_row(NULL, "The save is copied each time the game", STL_GRAY, 0, NULL);
+            game_info_tabs_row(NULL, "starts; the last 5 copies are kept.", STL_GRAY, 0, NULL);
+            break;
+        }
+        case GAME_INFO_TAB_NOTES:
+            game_info_tabs_row(NULL, "Your own notes on this game: soon.", STL_GRAY, 0, NULL);
+            break;
+        case GAME_INFO_TAB_CHEATS:
+            if (!is_memory_expanded()) {
+                game_info_tabs_row("Use cheats", "Needs the Expansion Pak", STL_GRAY, 0, NULL);
+            } else {
+                game_info_tabs_row("Use cheats", info->settings.cheats_enabled ? "On" : "Off",
+                    info->settings.cheats_enabled ? STL_ORANGE : STL_DEFAULT, ROW_CHEATS_SWITCH, "Switch");
+            }
+            if (has_cheat_file) {
+                game_info_tabs_row(NULL, "Cheat list...", STL_DEFAULT, ROW_CHEAT_LIST, "Open");
+            } else {
+                game_info_tabs_row(NULL, "No cheat list beside this game: make", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "one on the Companion's Cheats tab.", STL_GRAY, 0, NULL);
+            }
+            break;
+        default:
+            break;
+    }
+}
+
+static void tab_row_do (menu_t *menu, int action) {
+    switch (action) {
+        case ROW_CHEATS_SWITCH:
+            set_cheat_option(menu, (void *) (intptr_t) !menu->load.rom_info.settings.cheats_enabled);
+            sound_play_effect(SFX_SETTING);
+            break;
+        case ROW_CHEAT_LIST:
+            cheat_menu_open(menu); // the game's cheats, on and off
+            sound_play_effect(SFX_ENTER);
+            break;
+        case ROW_RESTORE_SAVE:
+            ui_components_context_menu_init(&restore_save_context_menu); // the dates, filled when the tab opened
+            ui_components_context_menu_show(&restore_save_context_menu);
+            sound_play_effect(SFX_ENTER);
+            break;
+    }
+    tab_rows_stale = true; // filled again once it has closed
+}
+
 static void process (menu_t *menu) {
     if (game_start_opening()) {
         return; // the game is starting (game_start.h)
@@ -798,6 +956,9 @@ static void process (menu_t *menu) {
         return;
     }
     if (ui_components_context_menu_process(menu, &options_context_menu)) {
+        return;
+    }
+    if (ui_components_context_menu_process(menu, &restore_save_context_menu)) { // Saves > Restore save...
         return;
     }
     if (save_backup_prompt_process(menu)) { // "Go back to the save from ...?" is up
@@ -818,16 +979,22 @@ static void process (menu_t *menu) {
         return;
     }
 
-    if (show_extra_info_message && menu->actions.back) { // B closes the details pop-up instead of leaving the screen
-        show_extra_info_message = false;
-        sound_play_effect(SFX_EXIT);
+    bool tab_used = game_info_tabs_process(menu); // on the rail up/down pick a tab and A goes in; inside, B comes back out
+    if (tab_rows_stale || game_info_tabs_wants_rows()) {
+        tab_rows_stale = false;
+        tab_rows_fill(menu);
+    }
+    if (tab_used) {
         return;
     }
     if (!show_extra_info_message && achievements_ui_process(menu)) { // L flips to the achievements page and back; it takes the D-Pad there
         return;
     }
 
-    if (menu->actions.enter) {
+    int row_action = menu->actions.enter ? game_info_tabs_action() : 0;
+    if (row_action) {
+        tab_row_do(menu, row_action); // A on a row of Saves or Cheats
+    } else if (menu->actions.settings) { // START: play, from any tab (A works inside the tabs)
         if (rom_requires_missing_expansion_pak(menu)) {
             show_expansion_pak_warning = true;
             sound_play_effect(SFX_ERROR);
@@ -837,17 +1004,9 @@ static void process (menu_t *menu) {
     } else if (menu->actions.back) {
         sound_play_effect(SFX_EXIT);
         menu->next_mode = games_ui_origin(); // back to the tab this was opened from
-    } else if (menu->actions.lz_context && has_cheat_file && z_pressed()) {
-        cheat_menu_open(menu); // Z: the game's cheats, on and off
-        sound_play_effect(SFX_ENTER);
-    } else if (menu->actions.options) {
-        save_backup_menu_fill(menu, &restore_save_context_menu); // the dates under "Restore save"
+    } else if (menu->actions.lz_context && z_pressed()) { // Z: Options (L and R are kept for later groups of tabs)
         options_menu_fill(menu); // the advanced rows only when Settings asks for them; the game's status
         ui_components_context_menu_show(&options_context_menu);
-        sound_play_effect(SFX_SETTING);
-    } else if (menu->actions.settings) { // START: details. One pop-up now; it was two, on L and on START.
-        show_extra_info_message = !show_extra_info_message;
-        assistant_note_used(ASSISTANT_USED_DETAILS);
         sound_play_effect(SFX_SETTING);
     } else if (menu->actions.go_right) {
         iterate_metadata_image(menu, 1);
@@ -882,8 +1041,6 @@ static void draw (menu_t *menu, surface_t *d) {
             .save = format_rom_save_type(rom_info_get_save_type(&menu->load.rom_info), menu->load.rom_info.features.controller_pak),
             .tv = format_rom_tv_type(rom_info_get_tv_type(&menu->load.rom_info)),
             .cheats = menu->load.rom_info.settings.cheats_enabled,
-            .z_hint = has_cheat_file ? "Cheats" : NULL,
-            .l_hint = achievements_ui_available() ? "Achievements" : NULL,
             .patches = menu->load.rom_info.settings.patches_enabled,
             .clear_rdram = menu->load.rom_info.settings.clear_rdram_enabled,
             .front_picture = (current_metadata_image_index == 0),
@@ -962,60 +1119,6 @@ static void draw (menu_t *menu, surface_t *d) {
         }
 #endif
 
-        // One details pop-up: the stock "extra" and "advanced" ones together,
-        // less what the page already shows (players, release date, author).
-        if (show_extra_info_message) {
-            // Upstream #484: a libdragon homebrew game (xEDx code with libdragon's
-            // version inside) has no real SDK version, clock rate or check code.
-            char sdk_lines[192];
-            bool show_libdragon_info = false;
-            if (rom_is_homebrew_id(menu)) {
-                compute_advanced_homebrew_info(menu);
-                show_libdragon_info = advanced_homebrew_libdragon_version.found;
-            }
-            if (show_libdragon_info) {
-                snprintf(sdk_lines, sizeof(sdk_lines), "SDK version: libdragon %s%s (%s, %.7s)\n",
-                    advanced_homebrew_libdragon_version.branch,
-                    advanced_homebrew_libdragon_version.dirty ? "*" : "",
-                    advanced_homebrew_libdragon_version.commit_date,
-                    advanced_homebrew_libdragon_version.hash);
-            } else {
-                snprintf(sdk_lines, sizeof(sdk_lines), "SDK version: %.1f%c\nClock Rate: %.2fMHz\nCheck code: 0x%016llX\n",
-                    (menu->load.rom_info.libultra.version / 10.0f), menu->load.rom_info.libultra.revision,
-                    menu->load.rom_info.clock_rate,
-                    menu->load.rom_info.check_code);
-            }
-            ui_components_messagebox_draw(
-                "GAME DETAILS\n"
-                "\n"
-                "Title: %.20s\n"
-                "Age Rating: %s\n"
-                "Website: %s\n"
-                "License: %s\n"
-                "Game code: %c%c%c%c\n"
-                "Media type: %s\n"
-                "Variant: %s\n"
-                "Version: %hhu\n"
-                "CIC: %s\n"
-                "Boot address: 0x%08lX\n"
-                "%s"
-                "Endianness: %s\n\n"
-                "START or B: Close\n",
-                menu->load.rom_info.title,
-                format_age_rating(menu->load.rom_info.meta.age_rating),
-                menu->load.rom_info.meta.website,
-                menu->load.rom_info.meta.osi_license,
-                menu->load.rom_info.game_code[0], menu->load.rom_info.game_code[1], menu->load.rom_info.game_code[2], menu->load.rom_info.game_code[3],
-                format_rom_media_type(menu->load.rom_info.category_code),
-                format_rom_destination_market(menu->load.rom_info.destination_code),
-                menu->load.rom_info.version,
-                format_cic_type(rom_info_get_cic_type(&menu->load.rom_info)),
-                menu->load.rom_info.boot_address,
-                sdk_lines,
-                format_rom_endianness(menu->load.rom_info.endianness)
-            );
-        }
-
         if (show_expansion_pak_warning) {
             ui_components_messagebox_draw(
                 "This ROM requires an Expansion Pak\n"
@@ -1028,6 +1131,7 @@ static void draw (menu_t *menu, surface_t *d) {
         save_backup_prompt_draw(); // restoring a save: the question, or how it went
         metadata_clear_prompt_draw(); // clearing its pictures or details: the question, or how it went
         ui_components_context_menu_draw(&options_context_menu);
+        ui_components_context_menu_draw(&restore_save_context_menu); // Saves > Restore save...
         cheat_menu_draw();
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     }
@@ -1241,6 +1345,11 @@ void view_load_rom_init (menu_t *menu) {
     }
 #endif
     has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
+    game_info_tabs_open(); // the rows filled again; the tab shown stays (game_info_tabs.h)
+    game_info_tabs_grey(GAME_INFO_TAB_NOTES, true); // notes come in a later step
+    game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !menu->load.rom_info.settings.cheats_enabled);
+    game_info_tabs_grey(GAME_INFO_TAB_SAVES, rom_info_get_save_type(&menu->load.rom_info) == SAVE_TYPE_NONE && !menu->load.rom_info.features.controller_pak);
+    ui_components_context_menu_init(&restore_save_context_menu); // shut
     achievements_ui_open(path_get(menu->load.rom_path)); // which achievements the card holds for it (achievements.h)
     logo_free(); // back from the cheat code editor, which doesn't close this screen
     bool own_art = own_code_art(menu);

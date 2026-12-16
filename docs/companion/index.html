@@ -877,7 +877,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <select id="chtSource" aria-label="Cheat list from libretro" style="width:auto;max-width:420px"></select>
         <span class="status" id="chtSourceStatus"></span>
       </div>
-      <p class="hint">Tick the cheats to put on the card; on the console, Game info's <b>Z</b> lists them to switch on and off. Keep any <b>enable code</b> ("Must be on", codes starting F1, FF, EE or DE)
+      <p class="hint">Tick the cheats to put on the card; on the console, Game info's <b>Cheats</b> tab lists them to switch on and off. Keep any <b>enable code</b> ("Must be on", codes starting F1, FF, EE or DE)
         ticked when a list has one. Codes that need a button held may not work yet. At most 64 code lines in all.</p>
       <div class="line" style="margin-top:8px">
         <input type="text" id="chtFilter" placeholder="Search codes" aria-label="Search codes" style="max-width:280px">
@@ -902,7 +902,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
     <section>
       <h2><span class="n">4</span>Save to the card</h2>
       <p>Writes each game's ticked codes beside it as <code>Game.datel</code>. Then on the console, the game's Game info:
-        <b>Z</b> lists its cheats; switching any on turns <b>Use Cheats</b> on. Cheats need the <b>Expansion Pak</b>.</p>
+        the <b>Cheats</b> tab lists its cheats; switching any on turns <b>Use Cheats</b> on. Cheats need the <b>Expansion Pak</b>.</p>
       <ul class="listed" id="chtListed"></ul>
       <div class="line">
         <button class="go" id="chtSave" disabled>Save to card</button>
@@ -956,7 +956,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
           or right on the console with <b>Settings &gt; Look &gt; Theme &gt; Edit Theme</b> (see <a href="#guide-themes-console">Making one on the console</a>).</li>
       </ol>
       <p class="note">Your saves stay where they are. Before each game starts, the menu also keeps a dated copy of its save in
-        <code>saves/backups/</code> (five per game); a game's Options menu has <b>Restore save</b>.</p>
+        <code>saves/backups/</code> (five per game); a game's Game info has <b>Restore save</b> on its <b>Saves</b> tab.</p>
     </section>
 
     <section id="guide-art">
@@ -1008,8 +1008,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       <h3>Where the files go (to do it by hand)</h3>
       <ul>
         <li><b>N64 games:</b> <code>menu/metadata/</code> and the four letters of the game's code, one folder each:
-          code <code>NSME</code> goes in <code>menu/metadata/N/S/M/E/</code>. A game's code is in its Game info, <b>START</b>
-          (Details).</li>
+          code <code>NSME</code> goes in <code>menu/metadata/N/S/M/E/</code>. A game's code is in its Game info, on the
+          <b>Details</b> tab.</li>
         <li><b>64DD disks:</b> the same, with the disk's ID (in its Details): <code>menu/metadata/E/F/Z/J/</code>.</li>
         <li><b>NES, SNES, Game Boy:</b> <code>menu/metadata/nes/</code> (or <code>snes</code>, <code>gb</code>,
           <code>gbc</code>) and a folder named like the game's file without its ending:
@@ -1070,7 +1070,7 @@ short-desc = Mario explores Princess Peach's castle.</code></pre>
           tick the ones you want (and any <b>enable code</b> the list has), or paste codes from elsewhere, such as
           <a href="https://gamehacking.org" target="_blank" rel="noopener">GameHacking.org</a>. <b>Save to card</b> writes
           <code>Game.datel</code> beside the game.</li>
-        <li><b>Switch them on.</b> On the console, open the game's Game info and press <b>Z</b> (Cheats): a list of the
+        <li><b>Switch them on.</b> On the console, open the game's Game info, go down to the <b>Cheats</b> tab, press <b>A</b> and pick <b>Cheat list</b>: a list of the
           game's cheats. <b>A</b> switches one on or off (✓), <b>B</b> closes the list and saves. Switching any cheat on
           turns <b>Use Cheats</b> on for the game; switching them all off turns it off. An orange <b>Cheats</b> badge
           shows on the page while they're on.</li>
@@ -1084,7 +1084,7 @@ short-desc = Mario explores Princess Peach's castle.</code></pre>
 8020770B 00C7</code></pre>
       <p>A line starting <code>:</code> is a code switched off (the console's list writes these); <code>#</code> starts a
         comment. To type codes in on the console, turn on <b>Settings &gt; Look &gt; Game Info &gt; Advanced Game Options</b>: Game
-        info's R menu then has the <b>Datel Code Editor</b>.</p>
+        info's Options (<b>Z</b>) then has the <b>Datel Code Editor</b>.</p>
       <div class="qa"><b>A cheat doesn't work</b>
         <p>Keep the list's enable code ticked ("Must be on", or codes starting F1, FF or EE). Codes that need a button held
           (starting D0 to D3) may not work yet, and codes starting DE are skipped. The menu reads up to 64 code lines per
@@ -6927,7 +6927,7 @@ function parseDatel(text, on) {
 // The .datel file for the ticked cheats: the name on each cheat's first line;
 // ": " in front of a cheat switched off on the console.
 function formatDatel(cheats) {
-  var lines = ['# Cheats for SummerStation64 (GameShark / Action Replay codes). On the console: Game info, Z.'];
+  var lines = ['# Cheats for SummerStation64 (GameShark / Action Replay codes). On the console: Game info, Cheats tab.'];
   cheats.forEach(function (c) {
     if (!c.on && !c.off) return;
     c.codes.forEach(function (code, i) {
@@ -7279,7 +7279,7 @@ $('chtSave').addEventListener('click', async function () {
         f.game.hasDatel = true;
       }
       edits.clear();
-      $('chtSaveStatus').textContent = 'Saved ' + out.length + ' cheat file' + (out.length === 1 ? '' : 's') + '. On the console: Game info, Z.';
+      $('chtSaveStatus').textContent = 'Saved ' + out.length + ' cheat file' + (out.length === 1 ? '' : 's') + '. On the console: Game info, Cheats tab.';
     } catch (e) {
       $('chtSaveStatus').innerHTML = '<span class="bad">Could not write to the card: ' + esc(e.message) + '</span>';
       return;

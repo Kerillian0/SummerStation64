@@ -1,8 +1,11 @@
 /**
  * @file game_info_ui.h
  * @brief The redesigned Game info screen: the cover art stretched and
- *        darkened as the background, a big title, badges, a few facts in
- *        boxes, the description and button hints.
+ *        darkened as the background, the cover and the tabs down the left
+ *        (game_info_tabs.h), the title or logo, and the shown tab: Overview
+ *        (badges, played, players, the description) or a list of rows.
+ *        The 64DD and Retro pages keep the earlier look: the cover top
+ *        right, a few facts in boxes and the description.
  *
  * Only the main page is drawn here. The pop-ups (extra info, advanced info,
  * the Expansion Pak warning, the options menu) stay with the stock screen.
@@ -25,8 +28,6 @@ typedef struct {
     bool patches;               /**< patches switched on for this game */
     bool clear_rdram;           /**< "clear memory before start" switched on */
     bool front_picture;         /**< the picture being shown is the front cover */
-    const char *z_hint;         /**< Z's hint ("Cheats"), or NULL */
-    const char *l_hint;         /**< L's hint ("Achievements"), or NULL */
     sprite_t *logo;             /**< the game's title logo, drawn in the name's place, or NULL */
     const char *clip;           /**< the game's preview clip (video_preview.h), or NULL */
 } game_info_view_t;
