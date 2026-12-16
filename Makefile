@@ -94,6 +94,7 @@ SRCS = \
 	menu/retro_compat.c \
 	menu/retro_compat_parse.c \
 	menu/folder_index.c \
+	menu/folder_hint.c \
 	menu/theme_browse.c \
 	menu/wallpaper.c \
 	menu/day_night.c \

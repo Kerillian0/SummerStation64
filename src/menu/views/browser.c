@@ -32,6 +32,7 @@
 #include "../animations.h"
 #include "../art_tint.h"
 #include "../games_folders.h"
+#include "../folder_hint.h"
 #include "../games_filter.h"
 #include "../game_index.h"
 #include "../game_data.h"
@@ -3002,6 +3003,7 @@ static void draw (menu_t *menu, surface_t *d) {
     ui_components_context_menu_draw(&settings_context_menu);
 
     note_draw(); // "Added..." after a folder is added to Games
+    folder_hint_draw(); // "Other folders on the card have games not shown here..."
     avatar_crop_draw();     // framing a profile picture on a cover
     letter_wheel_draw();    // Z held: the letter dial over the covers, or a name being spelled (a collection, a file's new name)
     ui_components_context_menu_draw(&card_menu);
@@ -3120,6 +3122,7 @@ void view_browser_display (menu_t *menu, surface_t *display) {
     if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER) carousel_art_update(menu, features_enabled(FEATURE_SIDE_COVERS));
     if (cards_showing() && menu->next_mode == MENU_MODE_BROWSER) collections_ui_after_draw(menu); // the selected card's covers
     if (!folders_tab && menu->next_mode == MENU_MODE_BROWSER) game_learn_update(menu); // while idle, read the headers of games not known yet
+    if (!folders_tab && menu->next_mode == MENU_MODE_BROWSER) folder_hint_update(menu); // then, once: other folders with games the Games tab doesn't show?
     if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER) dd_pair_after_draw(menu, menu->browser.entry); // a disk's ID, for "With ..." on its panel
 
     if (menu->next_mode != MENU_MODE_BROWSER) carousel_art_reset(); // free the cover before another screen loads its own

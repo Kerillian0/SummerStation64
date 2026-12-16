@@ -66,6 +66,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_TITLE_BOX] = { "title_box", 9 },   /* 85%, as before */
     [OPTION_VEE_BOX] = { "vee_box", 10 },      /* solid, as before */
     [OPTION_PLAYER_SHOWN] = { "player_shown", 0 },    /* picture and name */
+    [OPTION_FOLDER_HINT] = { "folder_hint", 0 },      /* none pointed out yet */
     [OPTION_RING_TINT] = { "ring_tint", 1 },    /* on the Game info screen */
     [OPTION_PERF_OVERLAY] = { "perf_overlay", 0 },
     [OPTION_PAK_BADGES] = { "pak_badges", 2 },  /* colored */
@@ -125,6 +126,7 @@ static bool shared (int option) {
         || option == OPTION_CONSOLE_TYPE /* one console, whoever plays (setup_wizard.h) */
         || option == OPTION_WHATS_NEW_SEEN
         || option == OPTION_BACKUP_VERSION   /* settings_backup.h: one console, one backup per new version */
+        || option == OPTION_FOLDER_HINT      /* folder_hint.h: the card's folders, whoever plays */
         || option == OPTION_RA_TEST;      /* an experiment for the console, not a player */
 }
 
