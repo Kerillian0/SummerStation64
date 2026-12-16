@@ -91,6 +91,8 @@ SRCS = \
 	menu/rom_info.c \
 	menu/settings.c \
 	menu/sound.c \
+	menu/retro_compat.c \
+	menu/retro_compat_parse.c \
 	menu/theme_browse.c \
 	menu/wallpaper.c \
 	menu/day_night.c \
@@ -356,6 +358,14 @@ $(BUILD_DIR)/$(PROJECT_NAME).dfs: $(wildcard $(FILESYSTEM_DIR)/meta)
 # Genre, players and play modes per game code (assets/data/make_game_data.py).
 $(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/gamedata.txt
 $(FILESYSTEM_DIR)/gamedata.txt: $(ASSETS_DIR)/data/gamedata.txt
+	@echo "    [DATA] $@"
+	@cp "$<" $@
+
+# How well retro games play, one list per system (retro_compat.h); an SD card copy replaces each.
+COMPAT_LISTS = $(addprefix $(FILESYSTEM_DIR)/compat/,nes.txt snes.txt gb.txt gbc.txt)
+$(BUILD_DIR)/$(PROJECT_NAME).dfs: $(COMPAT_LISTS)
+$(FILESYSTEM_DIR)/compat/%.txt: $(ASSETS_DIR)/data/compat/%.txt
+	@mkdir -p $(dir $@)
 	@echo "    [DATA] $@"
 	@cp "$<" $@
 

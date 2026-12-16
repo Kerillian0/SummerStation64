@@ -41,6 +41,7 @@
 # Ignore macOS filesystem cruft
 .DS_Store
 /filesystem/gamedata.txt
+/filesystem/compat/
 /filesystem/series.txt
 /filesystem/ask.txt
 /filesystem/whatsnew.txt

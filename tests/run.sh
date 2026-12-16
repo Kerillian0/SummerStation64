@@ -18,6 +18,12 @@ gcc -std=gnu11 -Wall -Werror -I"$here/stubs" -I"$here/../src/menu" \
 "$out/theme_parse_test" || status=1
 
 echo
+echo "== retro compatibility lists =="
+gcc -std=gnu11 -Wall -Wextra -Werror -I"$here/../src/menu" \
+    -o "$out/retro_compat_test" "$here/retro_compat_test.c" "$here/../src/menu/retro_compat_parse.c"
+"$out/retro_compat_test" || status=1
+
+echo
 echo "== hacks told from originals =="
 gcc -std=gnu11 -Wall -Werror -I"$here/../src/menu" \
     -o "$out/rom_hacks_test" "$here/rom_hacks_test.c" "$here/../src/menu/rom_hacks.c"

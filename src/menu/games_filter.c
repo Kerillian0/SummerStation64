@@ -27,6 +27,7 @@
 #include "game_status.h"
 #include "menu_features.h"
 #include "retro.h"
+#include "retro_compat.h"
 #include "rom_hacks.h"
 #include "sort_order.h"
 
@@ -628,6 +629,7 @@ void games_filter_forget (void) {
     rgroup = NULL;
     free(players);
     players = NULL;
+    retro_compat_forget();
     collections_forget();
     marks_count = 0;
     total = 0;
@@ -660,6 +662,7 @@ void games_filter_after_load (menu_t *menu, int (*compare) (const void *, const 
     note_players(menu);
     note_never_played(menu);
     note_status(menu);
+    retro_compat_build(menu);   /* how well each retro game plays (retro_compat.h) */
     party = party_players();
     debugf("games filter: %d homebrew games known\n", count_for(menu, FILTER_HOMEBREW));
     if (!shelf && current != FILTER_ALL && count_for(menu, current) == 0) {

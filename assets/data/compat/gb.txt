@@ -1,0 +1,20 @@
+# SummerStation64 retro compatibility: Game Boy (gb64 (gb.v64))
+#
+# How well each game plays in the menu's Game Boy emulator, as tested on real
+# consoles. Built into the menu; a newer copy of this file in the SD card's
+# menu/compat folder replaces it. Games not listed show as untested.
+#
+# One game a line, fields split by |, blank fields allowed:
+#   title | status | note | region | tested with | tested on | by
+# title:       the No-Intro name without its tags ("Super Mario World")
+# status:      works (plays as far as tested, no notable problems),
+#              issues (playable, with problems: sound, speed, graphics) or
+#              broken (doesn't start, crashes, or can't be played)
+# note:        what's wrong, short ("no sound", "slow in battles")
+# region:      blank for every region, else USA, Europe or Japan
+# tested with: the emulator and its version or date ("gb64 (gb.v64) 2026-12")
+# tested on:   N64 NTSC, N64 PAL, A3D (Analogue 3D) or M64 (ModRetro M64)
+# by:          who tested it
+#
+# Reports: the SummerStation64 Discord or a GitHub issue.
+
