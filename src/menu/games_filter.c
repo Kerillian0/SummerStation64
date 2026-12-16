@@ -28,6 +28,7 @@
 #include "menu_features.h"
 #include "retro.h"
 #include "retro_compat.h"
+#include "folder_index.h"
 #include "rom_hacks.h"
 #include "sort_order.h"
 
@@ -630,6 +631,7 @@ void games_filter_forget (void) {
     free(players);
     players = NULL;
     retro_compat_forget();
+    folder_index_forget();     /* the list is read again: files may have moved (folder_index.h) */
     collections_forget();
     marks_count = 0;
     total = 0;

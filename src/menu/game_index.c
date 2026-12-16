@@ -11,6 +11,7 @@
 #include <libdragon.h>
 
 #include "game_index.h"
+#include "folder_index.h"
 #include "hack_games.h"
 #include "safe_file.h"
 
@@ -414,14 +415,16 @@ static void fix_header_byte_order (uint8_t *h) {
 
 bool game_index_read_header (const char *path, char *code, char *title) {
     uint8_t header[ROM_HEADER_SIZE];
-    FILE *f = fopen(path, "rb");
-    if (!f) {
-        return false;
-    }
-    size_t read = fread(header, 1, sizeof(header), f);
-    fclose(f);
-    if (read != sizeof(header)) {
-        return false;
+    if (!folder_index_read(path, header, sizeof(header))) {    /* without searching a big folder (folder_index.h) */
+        FILE *f = fopen(path, "rb");
+        if (!f) {
+            return false;
+        }
+        size_t read = fread(header, 1, sizeof(header), f);
+        fclose(f);
+        if (read != sizeof(header)) {
+            return false;
+        }
     }
     fix_header_byte_order(header);
     memcpy(title, &header[ROM_TITLE_OFFSET], GAME_INDEX_TITLE_LENGTH);

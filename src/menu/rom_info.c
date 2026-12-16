@@ -13,6 +13,7 @@
 #include <miniz.h>
 
 #include "baked_meta.h"
+#include "folder_index.h" // SummerStation64
 #include "hack_games.h"
 #include "ini_parser.h"
 
@@ -1731,6 +1732,7 @@ rom_err_t rom_info_load_basic (path_t *path, rom_info_t *rom_info) {
     FILE *f;
     rom_header_t rom_header;
 
+    if (!folder_index_read(path_get(path), &rom_header, sizeof(rom_header))) { // SummerStation64: without searching a big folder (folder_index.h)
     if ((f = fopen(path_get(path), "rb")) == NULL) {
         return ROM_ERR_NO_FILE;
     }
@@ -1741,6 +1743,7 @@ rom_err_t rom_info_load_basic (path_t *path, rom_info_t *rom_info) {
     }
     if (fclose(f)) {
         return ROM_ERR_LOAD_IO;
+    }
     }
 
     fix_rom_header_endianness(&rom_header, rom_info);
