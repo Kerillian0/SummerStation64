@@ -21,7 +21,7 @@
 #define SHOW_MS         (9000)
 #define MOST_FOLDERS    (32)        /* top folders looked through */
 #define MOST_INSIDE     (16)        /* folders looked into inside each, one level down */
-#define NAME_LENGTH     (64)
+#define NAME_LENGTH     FOLDER_HINT_NAME
 
 /* The files the Games tab shows: browser.c's ROM, disk and emulator extensions. */
 static const char *game_extensions[] = { "z64", "n64", "v64", "rom", "ndd", "nes", "sfc", "smc", "gb", "gbc",
@@ -47,8 +47,7 @@ static uint32_t hash_more (uint32_t h, const char *s) {
     return (h ^ '/') * 16777619u;
 }
 
-/* A folder ("/SNES") the Games tab reads already: the start folder, an added one or a folder tab. */
-static bool shown_already (menu_t *menu, const char *folder) {
+bool folder_hint_shown (menu_t *menu, const char *folder) {
     const char *listed[GAMES_FOLDERS_MAX + 1];
     int count = games_folders_list(menu, listed);
     for (int i = 0; i < count; i++) {
@@ -66,60 +65,73 @@ static bool shown_already (menu_t *menu, const char *folder) {
     return false;
 }
 
+static bool shown_already (menu_t *menu, const char *folder) {
+    return folder_hint_shown(menu, folder);
+}
+
 static bool left_out (const char *name) {
     return name[0] == '.' || name[0] == '$' || !strcasecmp(name, "menu") || !strcasecmp(name, "saves")
         || !strcasecmp(name, "System Volume Information");
 }
 
-/* The card's top folders not on the Games tab already. */
-static void list_top (menu_t *menu) {
-    folder_count = 0;
+int folder_hint_top_folders (menu_t *menu, char (*out)[FOLDER_HINT_NAME], int most) {
+    int count = 0;
     dir_t info;
     int result = dir_findfirst("sd:/", &info);
-    while (result == 0 && folder_count < MOST_FOLDERS) {
-        if (info.d_type == DT_DIR && !left_out(info.d_name) && strlen(info.d_name) + 2 < NAME_LENGTH) {
-            snprintf(folders[folder_count], NAME_LENGTH, "/%s", info.d_name);
-            if (!shown_already(menu, folders[folder_count])) {
-                folder_count++;
+    while (result == 0 && count < most) {
+        if (info.d_type == DT_DIR && !left_out(info.d_name) && strlen(info.d_name) + 2 < FOLDER_HINT_NAME) {
+            snprintf(out[count], FOLDER_HINT_NAME, "/%s", info.d_name);
+            if (!shown_already(menu, out[count])) {
+                count++;
             }
         }
         result = dir_findnext("sd:/", &info);
     }
+    return count;
 }
 
-/* Whether a folder ("/SNES") holds a game, in it or one folder down (what adding it would show). */
-static bool has_games (menu_t *menu, const char *folder) {
+/* The card's top folders not on the Games tab already. */
+static void list_top (menu_t *menu) {
+    folder_count = folder_hint_top_folders(menu, folders, MOST_FOLDERS);
+}
+
+int folder_hint_games_in (menu_t *menu, const char *folder, bool inside_too, int most) {
     char path[NAME_LENGTH + 8];
     snprintf(path, sizeof(path), "sd:%s", folder);
     char inside[MOST_INSIDE][NAME_LENGTH];
-    int inside_count = 0;
+    int inside_count = 0, games = 0;
     dir_t info;
     int result = dir_findfirst(path, &info);
-    while (result == 0) {
+    while (result == 0 && games < most) {
         if (info.d_type == DT_DIR) {
-            if (inside_count < MOST_INSIDE && !left_out(info.d_name) && strlen(folder) + strlen(info.d_name) + 2 < NAME_LENGTH) {
-                snprintf(inside[inside_count], NAME_LENGTH, "%s/%s", folder, info.d_name);
+            if (inside_too && inside_count < MOST_INSIDE && !left_out(info.d_name) && strlen(folder) + strlen(info.d_name) + 2 < NAME_LENGTH) {
+                snprintf(inside[inside_count], NAME_LENGTH, "%s%s%s", folder, (folder[1] ? "/" : ""), info.d_name);
                 if (!shown_already(menu, inside[inside_count])) {
                     inside_count++;     /* a folder the Games tab reads already isn't counted twice */
                 }
             }
         } else if (file_has_extensions(info.d_name, game_extensions)) {
-            return true;
+            games++;
         }
         result = dir_findnext(path, &info);
     }
-    for (int i = 0; i < inside_count; i++) {
+    for (int i = 0; i < inside_count && games < most; i++) {
         char sub[NAME_LENGTH + 8];
         snprintf(sub, sizeof(sub), "sd:%s", inside[i]);
         result = dir_findfirst(sub, &info);
-        while (result == 0) {
+        while (result == 0 && games < most) {
             if (info.d_type != DT_DIR && file_has_extensions(info.d_name, game_extensions)) {
-                return true;
+                games++;
             }
             result = dir_findnext(sub, &info);
         }
     }
-    return false;
+    return games;
+}
+
+/* Whether a folder ("/SNES") holds a game, in it or one folder down (what adding it would show). */
+static bool has_games (menu_t *menu, const char *folder) {
+    return folder_hint_games_in(menu, folder, true, 1) > 0;
 }
 
 static void show_note (void) {

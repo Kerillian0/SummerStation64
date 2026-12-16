@@ -1,11 +1,16 @@
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 #include <libdragon.h>
 
 #include "animations.h"
 #include "assistant.h"
 #include "builtin_themes.h"
 #include "card_themes.h"
+#include "dump_check.h"
+#include "folder_hint.h"
+#include "games_folders.h"
 #include "fonts.h"
 #include "games_ui.h"
 #include "intro.h"
@@ -43,6 +48,7 @@ typedef enum {
     STEP_WELCOME,
     STEP_CONSOLE,
     STEP_VIDEO,
+    STEP_GAMES,
     STEP_REGION,
     STEP_TAGS,
     STEP_COPIES,
@@ -67,6 +73,8 @@ static const char *const asks[STEP_COUNT][2] = {
                        "Let's get going. What are you playing on?" },
     [STEP_VIDEO] = { "Which picture? I'd pick 240p for you.",
                      "240p or 480i? Take 240p. Trust me." },
+    [STEP_GAMES] = { "Where are your games? Tick the folders the Games tab should show.",
+                     "Where did you put your games? Tick the folders. I'll do the rest." },
     [STEP_REGION] = { "Where are most of your games from?",
                       "Where are most of your games from? Be honest." },
     [STEP_TAGS] = { "Game names often carry tags like (U) or [!]. Shall I hide them?",
@@ -109,6 +117,98 @@ static uint64_t moved_at = 0;
 static char keep_name[48];
 static char keep_theme[48];
 static bool started = false;        /* its first frame on the start-up screen: a press that skipped the intro isn't for it */
+
+/* "Where are your games?": the start folder, the folders added to the Games
+   tab and the card's top folders holding games, with how many each
+   (folder_hint.h), ticked if the Games tab shows them. Found when the page
+   first opens in a run (up to a second on a big card); ticks kept while
+   going back and forth, applied on Next or START. */
+#define PLACES          (6)
+#define CANDIDATES      (24)
+
+static struct {
+    char path[FOLDER_HINT_NAME];    /* "/SNES" */
+    int games;
+    bool start, was, ticked;
+} places[PLACES];
+static int place_count = 0;
+static bool places_found = false;
+static char place_label[PLACES][96];
+static char place_about[PLACES][160];
+
+static int by_games (const void *a, const void *b) {
+    const typeof(places[0]) *x = a, *y = b;
+    if (x->start != y->start) {
+        return x->start ? -1 : 1;
+    }
+    return y->games - x->games;
+}
+
+static void places_find (menu_t *menu) {
+    if (places_found) {
+        return;
+    }
+    places_found = true;
+    uint64_t began = get_ticks_ms();
+    static typeof(places[0]) found[CANDIDATES];
+    int count = 0;
+    const char *listed[GAMES_FOLDERS_MAX + 1];
+    int listed_count = games_folders_list(menu, listed);   /* the start folder, then the added ones */
+    for (int i = 0; i < listed_count && count < CANDIDATES; i++) {
+        snprintf(found[count].path, FOLDER_HINT_NAME, "%s", listed[i]);
+        found[count].start = (i == 0);
+        found[count].was = found[count].ticked = true;
+        found[count].games = folder_hint_games_in(menu, listed[i], i > 0, 9999);    /* the start folder: only its own games */
+        count++;
+    }
+    char top[CANDIDATES][FOLDER_HINT_NAME];
+    int tops = folder_hint_top_folders(menu, top, CANDIDATES);
+    for (int i = 0; i < tops && count < CANDIDATES; i++) {
+        int games = folder_hint_games_in(menu, top[i], true, 9999);
+        if (games == 0) {
+            continue;
+        }
+        snprintf(found[count].path, FOLDER_HINT_NAME, "%s", top[i]);
+        found[count].start = false;
+        found[count].was = false;
+        found[count].ticked = menu->settings.first_run;    /* the first time, every folder with games is offered ticked */
+        found[count].games = games;
+        count++;
+    }
+    qsort(found, count, sizeof(found[0]), by_games);
+    place_count = (count < PLACES) ? count : PLACES;
+    memcpy(places, found, sizeof(places[0]) * place_count);
+    debugf("setup wizard: %d folders with games found (%d shown) in %d ms\n", count, place_count, (int) (get_ticks_ms() - began));
+}
+
+static void places_word (int i) {
+    const char *name = places[i].path[1] ? places[i].path + 1 : "Top of the card";
+    snprintf(place_label[i], sizeof(place_label[i]), "%s: %d game%s", name, places[i].games, (places[i].games == 1) ? "" : "s");
+    if (places[i].start) {
+        snprintf(place_about[i], sizeof(place_about[i]), "Your start folder: the Games tab always shows it.");
+    } else {
+        snprintf(place_about[i], sizeof(place_about[i]), "%s A %s it. Counted with the folders inside it, which show too.",
+            places[i].ticked ? "On the Games tab." : "Only on the Folders tab.", places[i].ticked ? "unticks" : "ticks");
+    }
+}
+
+/* The ticks, made so: folders ticked are added to the Games tab, folders unticked taken off it. */
+static void places_apply (menu_t *menu) {
+    bool changed = false;
+    for (int i = 0; i < place_count; i++) {
+        if (places[i].start || places[i].ticked == places[i].was) {
+            continue;
+        }
+        char full[FOLDER_HINT_NAME + 4];
+        snprintf(full, sizeof(full), "sd:%s", places[i].path);
+        changed |= places[i].ticked ? games_folders_add(full) : games_folders_remove(full);
+        places[i].was = places[i].ticked;
+    }
+    if (changed) {
+        menu->browser.reload = true;
+        debugf("setup wizard: Games tab folders changed\n");
+    }
+}
 
 static void apply_theme (int value) {
     if (value == theme_shown) {
@@ -160,6 +260,17 @@ static void fill (menu_t *menu) {
             add("240p", "Steady, with no flicker: what CRTs, upscalers and HDMI mods handle best.", 1);
             add("480i", "Twice the lines, for sharper text, but it can flicker on a CRT and look softer through an upscaler.", 0);
             selected = 0;   /* 240p is suggested whatever the console */
+            break;
+        case STEP_GAMES:
+            places_find(menu);
+            for (int i = 0; i < place_count; i++) {
+                places_word(i);
+                add(place_label[i], place_about[i], i);
+            }
+            add("Next", place_count
+                ? "Ticked folders show on the Games tab. Later, on the Folders tab: Z on a folder, Add this folder to Games."
+                : "No games on the card yet. Put them in a folder, then run this again: Settings > Console > About > Setup Wizard.", -1);
+            selected = row_count - 1;
             break;
         case STEP_REGION:
             add("USA", "Your covers and names lean to USA copies. With one cover per game, coming up, the USA copy gives it.", PREFERRED_USA);
@@ -242,6 +353,7 @@ static void fill (menu_t *menu) {
 
 static void begin (menu_t *menu) {
     step = STEP_WELCOME;
+    places_found = false;
     video_was = menu->settings.force_progressive_scan;
     fill(menu);
 }
@@ -304,6 +416,9 @@ static void answer (menu_t *menu, int value) {
             break;
         case STEP_VIDEO:
             menu->settings.force_progressive_scan = (value != 0);
+            break;
+        case STEP_GAMES:
+            places_apply(menu);
             break;
         case STEP_REGION:
             if (value != options_get(OPTION_PREFERRED_REGION)) {
@@ -381,6 +496,9 @@ void setup_wizard_process (menu_t *menu) {
         if (step == STEP_THEME) {
             apply_theme(rows[selected].value);
         }
+        if (step == STEP_GAMES) {
+            places_apply(menu);     /* the ticks on show count */
+        }
         step = STEP_DONE;   /* START: the rest stays as it is */
         fill(menu);
         sound_play_effect(SFX_ENTER);
@@ -390,6 +508,11 @@ void setup_wizard_process (menu_t *menu) {
         if (step == STEP_WELCOME && value == 0) {
             step = STEP_DONE;   /* Skip setup */
             fill(menu);
+        } else if (step == STEP_GAMES && value >= 0) {
+            if (!places[value].start) {
+                places[value].ticked = !places[value].ticked;   /* stays on the page */
+                places_word(value);
+            }
         } else if (step == STEP_NAME && value == 1) {
             letter_wheel_name_begin("My new name", NULL, name_given);
         } else if (step == STEP_DONE) {
@@ -483,8 +606,15 @@ void setup_wizard_draw (void) {
     int bar_y = animations_glide(&glide, ROWS_Y + selected * ROW_H);
     games_ui_round_fill(ROWS_X0 - 4, bar_y, ROWS_X1 + 4, bar_y + ROW_H, FILE_LIST_HIGHLIGHT_COLOR);
     for (int i = 0; i < row_count; i++) {
-        rdpq_text_printf(&(rdpq_textparms_t) { .width = ROWS_X1 - ROWS_X0 - 20, .height = ROW_H, .valign = VALIGN_CENTER,
-            .wrap = WRAP_ELLIPSES, .style_id = STL_DEFAULT }, FNT_DEFAULT, ROWS_X0 + 16, ROWS_Y + i * ROW_H, "%s", rows[i].label);
+        int indent = 0;
+        if (step == STEP_GAMES && rows[i].value >= 0) {
+            indent = 28;    /* a green check for a folder the Games tab shows */
+            if (places[rows[i].value].ticked) {
+                games_ui_dump_mark_draw(ROWS_X0 + 12, ROWS_Y + i * ROW_H + 3, DUMP_VERIFIED);
+            }
+        }
+        rdpq_text_printf(&(rdpq_textparms_t) { .width = ROWS_X1 - ROWS_X0 - 20 - indent, .height = ROW_H, .valign = VALIGN_CENTER,
+            .wrap = WRAP_ELLIPSES, .style_id = STL_DEFAULT }, FNT_DEFAULT, ROWS_X0 + 16 + indent, ROWS_Y + i * ROW_H, "%s", rows[i].label);
     }
 
     /* The picture only changes at the next start: a soft warning under the answers. */

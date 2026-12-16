@@ -982,7 +982,7 @@ static const char *save_log_info (menu_t *menu) {
 
 static const item_t information_items[] = {
     ACTION("What's New", open_whats_new, "What came with this version of the menu, with Vee: A on an item goes straight to its setting, and B comes back."),
-    ACTION("Setup Wizard", open_setup_wizard, "Vee asks her setup questions again: your console and TV, the picture, regions and names, the look, the start-up, and how she talks. Each starts on what you have now."),
+    ACTION("Setup Wizard", open_setup_wizard, "Vee asks her setup questions again: your console and TV, the picture, where your games are, regions and names, the look, the start-up, and how she talks. Each starts on what you have now."),
     ACTION("Menu Information", open_credits, "The menu's version, the people and projects it is built on, and the music and sound credits."),
     ACTION("Flashcart Information", open_flashcart_info, "The SummerCart64's firmware version and what it supports."),
     ACTION("N64 Information", open_system_info, "The console: Expansion Pak or not, region, the controllers plugged in and whether a 64DD drive is attached."),

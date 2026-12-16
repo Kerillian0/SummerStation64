@@ -29,4 +29,20 @@ void folder_hint_update (menu_t *menu);
 /** The note, while it shows (browser.c, over the covers). */
 void folder_hint_draw (void);
 
+/** Longest folder path kept ("/N64(US)"), with its end. */
+#define FOLDER_HINT_NAME    (64)
+
+/** Whether the Games tab reads a folder ("/SNES") already: the start folder, an added one or a folder tab. */
+bool folder_hint_shown (menu_t *menu, const char *folder);
+
+/** The card's top folders ("/SNES") the Games tab doesn't read, at most `most`, skipping the menu's, hidden and system ones. @return how many. */
+int folder_hint_top_folders (menu_t *menu, char (*out)[FOLDER_HINT_NAME], int most);
+
+/**
+ * The games in a folder ("/SNES"), counting up to `most`; `inside_too` also
+ * counts the folders one level down that the Games tab doesn't read already
+ * (what adding the folder would show).
+ */
+int folder_hint_games_in (menu_t *menu, const char *folder, bool inside_too, int most);
+
 #endif /* FOLDER_HINT_H__ */

@@ -7,6 +7,7 @@
  * One question a page, Vee large on the left with the question in her
  * speech panel and what the highlighted answer does under it: the console
  * and TV (kept as option `console_type`), Video Output (240p suggested),
+ * where the games are (folders ticked for the Games tab, folder_hint.h),
  * Preferred Region, Hide Region Tags, Region Copies, the theme (shown as it
  * is highlighted), Animations, the intro and fade-in, how often Vee talks,
  * her mood and her name. Each page starts on the present value. A answers
