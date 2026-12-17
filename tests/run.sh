@@ -30,6 +30,12 @@ gcc -Wall -Wextra -Werror -std=gnu11 \
 "$out/game_notes_test" || status=1
 
 echo
+echo "== save peek: Ocarina of Time =="
+gcc -Wall -Wextra -Werror -std=gnu11 \
+    -o "$out/save_peek_oot_test" "$here/save_peek_oot_test.c" "$here/../src/menu/save_peek_oot.c"
+"$out/save_peek_oot_test" || status=1
+
+echo
 echo "== hacks told from originals =="
 gcc -std=gnu11 -Wall -Werror -I"$here/../src/menu" \
     -o "$out/rom_hacks_test" "$here/rom_hacks_test.c" "$here/../src/menu/rom_hacks.c"

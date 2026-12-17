@@ -35,6 +35,9 @@ void save_backup_before_launch (menu_t *menu);
  */
 void save_backup_menu_fill (menu_t *menu, component_context_menu_t *list);
 
+/** The game's save file on the card ("sd:/N64/saves/Zelda.sav"); false if it can't be worked out. */
+bool save_backup_save_file (menu_t *menu, char *out, size_t size);
+
 /**
  * After a row of that submenu is chosen, the game info screen calls these
  * every frame: _process() returns true while the question or its answer

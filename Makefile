@@ -68,6 +68,8 @@ SRCS = \
 	menu/game_info_tabs.c \
 	menu/game_notes.c \
 	menu/game_notes_parse.c \
+	menu/save_peek.c \
+	menu/save_peek_oot.c \
 	menu/game_facts.c \
 	menu/font_choice.c \
 	menu/display_name.c \

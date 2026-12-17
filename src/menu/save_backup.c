@@ -290,6 +290,14 @@ static void ask (menu_t *menu, void *row) {
     prompt = PROMPT_ASK;
 }
 
+bool save_backup_save_file (menu_t *menu, char *out, size_t size) {
+    if (!locate(menu)) {
+        return false;
+    }
+    snprintf(out, size, "%s", save);
+    return true;
+}
+
 void save_backup_menu_fill (menu_t *menu, component_context_menu_t *list) {
     offered_count = 0;
     if (locate(menu) && directory_exists(folder)) {

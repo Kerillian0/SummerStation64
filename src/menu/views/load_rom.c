@@ -22,6 +22,7 @@
 #include "../region_pick.h"
 #include "../play_stats.h"
 #include "../save_backup.h"
+#include "../save_peek.h" // what's in the save's files, on the Saves tab
 #include "../game_status.h"
 #include "../baked_art.h" // the cover comes from art baked into the menu when there is some
 #include "../metadata_clear.h" // Options > "Clear Metadata...": the game's own pictures and details to the trash
@@ -911,6 +912,7 @@ static void tab_rows_fill (menu_t *menu) {
         }
         case GAME_INFO_TAB_SAVES: {
             tab_row("Save type", format_rom_save_type(rom_info_get_save_type(info), info->features.controller_pak));
+            save_peek_fill(menu); // what's in the save's files (Ocarina of Time)
             save_backup_menu_fill(menu, &restore_save_context_menu); // reads the game's kept saves from the card
             int kept = 0;
             for (int i = 0; restore_save_context_menu.list[i].text; i++) {
