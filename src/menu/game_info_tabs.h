@@ -34,6 +34,9 @@ typedef enum {
 /** A game's page opens, on the rail: its rows are to be filled again, its tabs not greyed. The tab shown stays. */
 void game_info_tabs_open (void);
 
+/** Leaving the screen: the rows' and the text's memory given back. */
+void game_info_tabs_close (void);
+
 game_info_tab_t game_info_tabs_current (void);
 
 /** Show a tab greyed in the rail (it has nothing for this game). It can still be looked at. */
@@ -52,6 +55,9 @@ void game_info_tabs_rows_clear (void);
  * `verb` is A's hint for it ("Open").
  */
 void game_info_tabs_row (const char *label, const char *value, menu_font_style_t style, int action, const char *verb);
+
+/** A row that switches something (a cheat): its name on the left, On or Off at the right; A ("Switch") does `action`. */
+void game_info_tabs_switch_row (const char *name, bool on, int action);
 
 /** A text at the top of the shown tab, wrapped to its width, above its rows (a note); "" for none. Cleared with the rows. */
 void game_info_tabs_text (const char *text);

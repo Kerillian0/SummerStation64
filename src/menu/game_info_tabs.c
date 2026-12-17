@@ -4,6 +4,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #include <libdragon.h>
@@ -12,7 +13,8 @@
 #include "sound.h"
 #include "theme.h"
 
-#define ROWS_MAX        (32)
+#define ROWS_FEW        (32)    /* kept ready; a long cheat list takes up to ROWS_MOST, allocated while shown */
+#define ROWS_MOST       (160)
 #define LABEL_LENGTH    (24)
 #define VALUE_LENGTH    (80)
 
@@ -31,14 +33,28 @@ static bool greyed[GAME_INFO_TABS];
 static bool rows_wanted = true;
 static bool inside = false;     /* in the shown tab, not on the rail */
 
-static struct {
+typedef struct {
     char label[LABEL_LENGTH];   /* "" = a line of its own */
     char value[VALUE_LENGTH];
     menu_font_style_t style;
     int action;
     const char *verb;
-} rows[ROWS_MAX];
+    int8_t toggle;              /* a switch row: 0 not one, 1 off, 2 on (game_info_tabs_switch_row()) */
+} row_t;
+static row_t few[ROWS_FEW];
+static row_t *rows = few;
+static int rows_room = ROWS_FEW;
 static int row_count = 0;
+
+/* Back to the few rows kept ready, the long list's memory given back. */
+static void rows_shrink (void) {
+    if (rows != few) {
+        free(rows);
+        rows = few;
+        rows_room = ROWS_FEW;
+    }
+    row_count = 0;
+}
 static char block[256];                     /* game_info_tabs_text() */
 static rdpq_paragraph_t *block_layout = NULL;   /* laid out once, at the width it was drawn at */
 static int block_width = 0;
@@ -76,12 +92,18 @@ void game_info_tabs_text (const char *text) {
 
 void game_info_tabs_open (void) {
     block_forget();
+    rows_shrink();
     memset(greyed, 0, sizeof(greyed));
     inside = false;
     row_count = 0;
     picked = -1;
     first = 0;
     rows_wanted = true;
+}
+
+void game_info_tabs_close (void) {
+    block_forget();
+    rows_shrink();
 }
 
 game_info_tab_t game_info_tabs_current (void) {
@@ -106,15 +128,30 @@ void game_info_tabs_rows_clear (void) {
 }
 
 void game_info_tabs_row (const char *label, const char *value, menu_font_style_t style, int action, const char *verb) {
-    if (row_count >= ROWS_MAX) {
-        return;
+    if (row_count >= rows_room) {
+        row_t *more = (rows == few) ? malloc(sizeof(row_t) * ROWS_MOST) : NULL;
+        if (!more) {
+            return;     /* full (or no memory): the rest are left out */
+        }
+        memcpy(more, few, sizeof(few));
+        rows = more;
+        rows_room = ROWS_MOST;
     }
     snprintf(rows[row_count].label, LABEL_LENGTH, "%s", label ? label : "");
     snprintf(rows[row_count].value, VALUE_LENGTH, "%s", value ? value : "");
     rows[row_count].style = style;
     rows[row_count].action = action;
     rows[row_count].verb = verb;
+    rows[row_count].toggle = 0;
     row_count++;
+}
+
+void game_info_tabs_switch_row (const char *name, bool on, int action) {
+    int at = row_count;
+    game_info_tabs_row(NULL, name, on ? STL_GREEN : STL_DEFAULT, action, "Switch");
+    if (row_count > at) {
+        rows[at].toggle = on ? 2 : 1;
+    }
 }
 
 static bool any_action (void) {
@@ -150,7 +187,7 @@ static void show_tab (int step) {
         return;     /* the rail ends at Overview and Cheats */
     }
     shown = (game_info_tab_t) to;
-    row_count = 0;
+    rows_shrink();
     block_forget();
     picked = -1;
     first = 0;
@@ -334,6 +371,26 @@ void game_info_tabs_draw_rows (int x0, int y0, int x1, int y1, color_t panel) {
             fill(x0 + 4, y + ROW_HEIGHT - 2, x1 - 4, y + ROW_HEIGHT, accent);
             fill(x0 + 4, y, x0 + 6, y + ROW_HEIGHT - 2, accent);
             fill(x1 - 6, y, x1 - 4, y + ROW_HEIGHT - 2, accent);
+        }
+        if (rows[i].toggle) {
+            /* A switch: its name, and On or Off at the right. */
+            bool on = (rows[i].toggle == 2);
+            rdpq_text_printf(&(rdpq_textparms_t) {
+                .width = right - (x0 + PAD) - 44,
+                .height = ROW_HEIGHT - 2,
+                .valign = VALIGN_CENTER,
+                .wrap = WRAP_ELLIPSES,
+                .style_id = rows[i].style,
+            }, FNT_DEFAULT, x0 + PAD, y, "%s", rows[i].value);
+            rdpq_text_printf(&(rdpq_textparms_t) {
+                .width = 40,
+                .height = ROW_HEIGHT - 2,
+                .align = ALIGN_RIGHT,
+                .valign = VALIGN_CENTER,
+                .wrap = WRAP_NONE,
+                .style_id = on ? STL_GREEN : STL_GRAY,
+            }, FNT_DEFAULT, right - 40, y, "%s", on ? "On" : "Off");
+            continue;
         }
         if (!rows[i].label[0]) {
             rdpq_text_printf(&(rdpq_textparms_t) {

@@ -800,7 +800,7 @@ static void compute_advanced_homebrew_info (menu_t *menu) {
 
 // SummerStation64: the Game info tabs (game_info_tabs.h). The shown tab's rows, filled when it is opened
 // and after one of its rows has opened something. Overview is drawn by game_info_ui.c itself.
-enum { ROW_CHEATS_SWITCH = 1, ROW_CHEAT_LIST, ROW_RESTORE_SAVE, ROW_NOTE_EDIT, ROW_NOTE_CLEAR };
+enum { ROW_CHEATS_SWITCH = 1, ROW_RESTORE_SAVE, ROW_NOTE_EDIT, ROW_NOTE_CLEAR, ROW_CHEAT_FIRST = 100 }; // ROW_CHEAT_FIRST + n: cheat n
 static bool tab_rows_stale = false;
 static bool note_clear_asking = false;  // "Clear your note on this game?" is up
 
@@ -825,6 +825,9 @@ static void tab_rows_fill (menu_t *menu) {
     rom_info_t *info = &menu->load.rom_info;
     char text[96];
     game_info_tabs_rows_clear();
+    if (game_info_tabs_current() != GAME_INFO_TAB_CHEATS) {
+        cheat_menu_tab_close(menu); // left the Cheats tab: its changes written, the list let go
+    }
     switch (game_info_tabs_current()) {
         case GAME_INFO_TAB_DETAILS: {
             assistant_note_used(ASSISTANT_USED_DETAILS); // Vee's tip about the details is done
@@ -948,7 +951,22 @@ static void tab_rows_fill (menu_t *menu) {
             }
             break;
         }
-        case GAME_INFO_TAB_CHEATS:
+        case GAME_INFO_TAB_CHEATS: {
+            // The game's cheat file: each cheat a row, read once and kept while the tab shows (cheat_menu.h).
+            int count = has_cheat_file ? cheat_menu_tab_open(menu) : 0;
+            if (count > 0) {
+                if (!is_memory_expanded()) {
+                    game_info_tabs_row(NULL, "Cheats need the Expansion Pak;", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "choices are kept for one.", STL_GRAY, 0, NULL);
+                } else {
+                    snprintf(text, sizeof(text), "%d of %d", cheat_menu_tab_on_count(), count);
+                    tab_row("Cheats on", text);
+                }
+                for (int i = 0; i < count; i++) {
+                    game_info_tabs_switch_row(cheat_menu_tab_name(i), cheat_menu_tab_on(i), ROW_CHEAT_FIRST + i);
+                }
+                break;
+            }
             if (!is_memory_expanded()) {
                 game_info_tabs_row("Use cheats", "Needs the Expansion Pak", STL_GRAY, 0, NULL);
             } else {
@@ -956,12 +974,14 @@ static void tab_rows_fill (menu_t *menu) {
                     info->settings.cheats_enabled ? STL_ORANGE : STL_DEFAULT, ROW_CHEATS_SWITCH, "Switch");
             }
             if (has_cheat_file) {
-                game_info_tabs_row(NULL, "Cheat list...", STL_DEFAULT, ROW_CHEAT_LIST, "Open");
+                game_info_tabs_row(NULL, "This game's cheat file couldn't", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "be read, or holds no cheats.", STL_GRAY, 0, NULL);
             } else {
                 game_info_tabs_row(NULL, "No cheat list beside this game:", STL_GRAY, 0, NULL);
                 game_info_tabs_row(NULL, "make one on the Companion.", STL_GRAY, 0, NULL);
             }
             break;
+        }
         default:
             break;
     }
@@ -973,9 +993,11 @@ static void tab_row_do (menu_t *menu, int action) {
             set_cheat_option(menu, (void *) (intptr_t) !menu->load.rom_info.settings.cheats_enabled);
             sound_play_effect(SFX_SETTING);
             break;
-        case ROW_CHEAT_LIST:
-            cheat_menu_open(menu); // the game's cheats, on and off
-            sound_play_effect(SFX_ENTER);
+        default:
+            if (action >= ROW_CHEAT_FIRST) {
+                cheat_menu_tab_switch(action - ROW_CHEAT_FIRST); // written when the tab is left
+                sound_play_effect(SFX_SETTING);
+            }
             break;
         case ROW_RESTORE_SAVE:
             ui_components_context_menu_init(&restore_save_context_menu); // the dates, filled when the tab opened
@@ -1015,9 +1037,6 @@ static void process (menu_t *menu) {
             note_clear_asking = false;
             sound_play_effect(SFX_EXIT);
         }
-        return;
-    }
-    if (cheat_menu_process(menu)) { // the game's cheats list is open
         return;
     }
     if (ui_components_context_menu_process(menu, &options_context_menu)) {
@@ -1060,6 +1079,7 @@ static void process (menu_t *menu) {
     if (row_action) {
         tab_row_do(menu, row_action); // A on a row of Saves or Cheats
     } else if (menu->actions.settings) { // START: play, from any tab (A works inside the tabs)
+        cheat_menu_tab_close(menu); // the Cheats tab's changes written before the game reads them
         if (rom_requires_missing_expansion_pak(menu)) {
             show_expansion_pak_warning = true;
             sound_play_effect(SFX_ERROR);
@@ -1201,7 +1221,6 @@ static void draw (menu_t *menu, surface_t *d) {
             ui_components_messagebox_draw("Clear your note on this game?\n\n^%02XA: Clear^00    ^%02XB: Keep^00", STL_RED, STL_GREEN);
         }
         letter_wheel_draw(); // writing a note: the keyboard (or the dial) over the page
-        cheat_menu_draw();
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     }
 #endif
@@ -1448,6 +1467,10 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
         load(menu);
     }
 
+    if (menu->next_mode != MENU_MODE_LOAD_ROM) {
+        cheat_menu_tab_close(menu); // leaving Game info: the Cheats tab's changes written
+        game_info_tabs_close();
+    }
     if (menu->next_mode != MENU_MODE_LOAD_ROM && menu->next_mode != MENU_MODE_DATEL_CODE_EDITOR) {
         menu->load.load_history_id = -1;
         menu->load.load_favorite_id = -1;

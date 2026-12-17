@@ -148,7 +148,7 @@ a Put the .ndd files in a folder and add it to Games. They show under the 64DD f
 a A disk that adds to a cartridge game (F-Zero X's Expansion Kit) pairs with it by itself when the cartridge is in a Games folder. Z on the disk picks a cartridge by hand.
 q How do I use cheats?
 a They need the Expansion Pak. The Companion's Cheats tab writes a game's codes to a .datel file beside it.
-a Then on the game's Game info, go down to the Cheats tab, press A and choose "Cheat list...": its cheats to switch on and off. They run from the start.
+a Then on the game's Game info, go down to the Cheats tab and press A: each cheat is a row, and A switches it on or off. They run from the start.
 q A cheat doesn't work.
 a Keep the list's enable code on ("Must be on"). Codes for another region or version usually don't work: pick the list matching your copy. Some homebrew can't take cheats at all.
 q Can I play NES, SNES, Game Boy?
