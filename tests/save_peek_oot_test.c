@@ -2,6 +2,7 @@
  * Any .sav in tests/local-saves/ (the owner's own, never committed) is read
  * too, and its files printed. */
 #include <dirent.h>
+#include <stdlib.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -37,6 +38,141 @@ static void make_file (uint8_t *f, const uint8_t name[8]) {
         sum += ((unsigned int) f[at] << 8) | f[at + 1];
     }
     put16(f + 0x1352, sum & 0xFFFF);
+}
+
+/* ---- The icons from a ROM ---- */
+
+typedef struct { const uint8_t *bytes; uint32_t size; } rom_t;
+
+static uint32_t rom_read (void *context, uint32_t at, uint8_t *into, uint32_t size) {
+    rom_t *rom = context;
+    if (at >= rom->size) return 0;
+    if (size > rom->size - at) size = rom->size - at;
+    memcpy(into, rom->bytes + at, size);
+    return size;
+}
+
+static uint8_t fake[0x40000];
+static uint8_t icons[OOT_ICONS_BYTES];
+static uint8_t plain[0xB400];
+
+static void put_entry (uint8_t *at, uint32_t a, uint32_t b, uint32_t c, uint32_t d) {
+    put32(at, a); put32(at + 4, b); put32(at + 8, c); put32(at + 12, d);
+}
+
+/* Yaz0 that the game would unpack: literal bytes, with a run copied back now and then
+   (both the 2-byte and the 3-byte form). Returns its length. */
+static uint32_t pack (const uint8_t *in, uint32_t size, uint8_t *out) {
+    memcpy(out, "Yaz0", 4);
+    put32(out + 4, size);
+    memset(out + 8, 0, 8);
+    uint32_t o = 16, i = 0;
+    while (i < size) {
+        uint32_t flag_at = o++;
+        uint8_t flags = 0;
+        for (int bit = 0; bit < 8 && i < size; bit++) {
+            /* a copy of the 4 bytes 4 back (2-byte form) or 0x40 bytes 0x900 back (3-byte form) */
+            if (i >= 0x900 && i + 0x40 <= size && memcmp(in + i, in + i - 0x900, 0x40) == 0) {
+                uint32_t back = 0x900 - 1;
+                out[o++] = (uint8_t) (back >> 8);
+                out[o++] = (uint8_t) back;
+                out[o++] = (uint8_t) (0x40 - 0x12);
+                i += 0x40;
+            } else if (i >= 4 && i + 4 <= size && memcmp(in + i, in + i - 4, 4) == 0) {
+                uint32_t back = 4 - 1;
+                out[o++] = (uint8_t) (((4 - 2) << 4) | (back >> 8));
+                out[o++] = (uint8_t) back;
+                i += 4;
+            } else {
+                flags |= (uint8_t) (0x80 >> bit);
+                out[o++] = in[i++];
+            }
+        }
+        out[flag_at] = flags;
+    }
+    return o - 16 + 16;
+}
+
+static void fake_rom (bool packed, uint32_t table_at, int icons_index) {
+    memset(fake, 0, sizeof(fake));
+    put_entry(fake + table_at, 0, 0x1060, 0, 0);
+    put_entry(fake + table_at + 16, 0x1060, 0x7430, 0x1060, 0);
+    for (int i = 2; i < icons_index; i++) {
+        put_entry(fake + table_at + i * 16, 0x10000 * i, 0x10000 * i + 0x2000, 0, 0);
+    }
+    uint32_t rom_at = 0x20000;
+    if (packed) {
+        uint32_t length = pack(plain, sizeof(plain), fake + rom_at);
+        put_entry(fake + table_at + icons_index * 16, 0x100000, 0x100000 + 0xB400, rom_at, rom_at + length);
+    } else {
+        memcpy(fake + rom_at, plain, sizeof(plain));
+        put_entry(fake + table_at + icons_index * 16, 0x100000, 0x100000 + 0xB400, rom_at, 0);
+    }
+}
+
+static void write_ppm (const char *path) {
+    /* the 13 icons side by side over grey, for looking at */
+    FILE *f = fopen(path, "wb");
+    if (!f) return;
+    int count = OOT_ICONS_BYTES / OOT_ICON_BYTES;
+    fprintf(f, "P6 %d %d 255\n", OOT_ICON_SIZE * count, OOT_ICON_SIZE);
+    for (int y = 0; y < OOT_ICON_SIZE; y++) {
+        for (int n = 0; n < count; n++) {
+            for (int x = 0; x < OOT_ICON_SIZE; x++) {
+                const uint8_t *px = icons + n * OOT_ICON_BYTES + (y * OOT_ICON_SIZE + x) * 4;
+                for (int c = 0; c < 3; c++) fputc((px[c] * px[3] + 0x60 * (255 - px[3])) / 255, f);
+            }
+        }
+    }
+    fclose(f);
+}
+
+static void rom_icons_tests (void) {
+    for (uint32_t i = 0; i < sizeof(plain); i++) {
+        plain[i] = (uint8_t) ((i % 0x900) * 7 + (i / 0x900 == 3 ? 0 : i / 0x900));   /* icons that repeat */
+    }
+    rom_t rom = { fake, sizeof(fake) };
+    fake_rom(false, 0x7430, 9);
+    check(save_peek_oot_icons(rom_read, &rom, icons) && memcmp(icons, plain, OOT_ICONS_BYTES) == 0, "unpacked icon file (NTSC 1.0 table)");
+    fake_rom(true, 0x7960, 9);
+    check(save_peek_oot_icons(rom_read, &rom, icons) && memcmp(icons, plain, OOT_ICONS_BYTES) == 0, "Yaz0 icon file (NTSC 1.2 table)");
+    fake_rom(true, 0x7950, 8);
+    check(save_peek_oot_icons(rom_read, &rom, icons) && memcmp(icons, plain, OOT_ICONS_BYTES) == 0, "Yaz0 icon file (PAL table, file 8)");
+    fake_rom(true, 0x7430, 9);
+    fake[0x20000] = 'X';
+    check(!save_peek_oot_icons(rom_read, &rom, icons), "not Yaz0: refused");
+    memset(fake, 0, sizeof(fake));
+    check(!save_peek_oot_icons(rom_read, &rom, icons), "no table: refused");
+}
+
+/* The owner's own ROM in tests/local-saves/, if there: big-endian (.z64) only. */
+static void read_card_rom (void) {
+    DIR *dir = opendir("tests/local-saves");
+    if (!dir) return;
+    struct dirent *e;
+    while ((e = readdir(dir))) {
+        size_t n = strlen(e->d_name);
+        if (n < 4 || strcmp(e->d_name + n - 4, ".z64") != 0) continue;
+        char path[512];
+        snprintf(path, sizeof(path), "tests/local-saves/%s", e->d_name);
+        FILE *f = fopen(path, "rb");
+        if (!f) continue;
+        fseek(f, 0, SEEK_END);
+        long size = ftell(f);
+        fseek(f, 0, SEEK_SET);
+        static uint8_t *bytes;
+        bytes = malloc((size_t) size);
+        if (bytes && fread(bytes, 1, (size_t) size, f) == (size_t) size) {
+            rom_t rom = { bytes, (uint32_t) size };
+            bool ok = save_peek_oot_icons(rom_read, &rom, icons);
+            printf("  %s: icons %s\n", e->d_name, ok ? "read" : "NOT found");
+            const char *dump = getenv("OOT_ICONS_PPM");
+            if (ok && dump) write_ppm(dump);
+        }
+        free(bytes);
+        fclose(f);
+    }
+    closedir(dir);
 }
 
 static void read_card_saves (void) {
@@ -115,7 +251,9 @@ int main (void) {
     memset(f, 0, sizeof(f));
     check(!save_peek_oot_file(f, false, &o), "empty file");
 
+    rom_icons_tests();
     read_card_saves();
+    read_card_rom();
     printf("%d of %d checks passed\n", checks - failed, checks);
     return failed ? 1 : 0;
 }

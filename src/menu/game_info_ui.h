@@ -76,6 +76,12 @@ void game_info_ui_draw_page (menu_t *menu, component_boxart_t *art, const game_i
 /** "1998-10-26" -> "Oct 26, 1998" (or as it was, if it isn't a date). */
 void game_info_ui_format_date (char *out, size_t size, const char *text);
 
+/** Played ("12 times") and Last played ("Nov 13, 2026"), as Overview shows them; Details shows them when the save panel takes their place. */
+void game_info_ui_played (menu_t *menu, char *played, size_t played_size, char *last_played, size_t last_size);
+
+/** The review score's text ("8.5", "None") and its style; -1 if scores aren't shown. */
+int game_info_ui_score (menu_t *menu, char *out, size_t size);
+
 /** Where the cover was last drawn (x0, y0, x1, y1). @return false if it hasn't been. */
 bool game_info_ui_cover_rect (int rect[4]);
 

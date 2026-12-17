@@ -36,6 +36,7 @@ typedef struct {
     int medallions;     /* 0-6 */
     int stones;         /* spiritual stones, 0-3 */
     int skulltulas;     /* Gold Skulltula tokens */
+    uint32_t quest;     /* questItems: bit n = QuestItem n (medallions 0-5, stones 18-20) */
 } oot_file_t;
 
 /**
@@ -44,5 +45,33 @@ typedef struct {
  * @return false if the file is empty or its check number is wrong
  */
 bool save_peek_oot_file (const uint8_t *bytes, bool pal, oot_file_t *out);
+
+/*
+ * The game's own icons, read from the player's copy of the game (nothing of
+ * the game's is in the menu). The ROM's file table (dmadata, near 0x7000;
+ * 16 bytes a file: where it unpacks to, its end, where it is in the ROM, its
+ * end there or 0 if not packed) leads to icon_item_24_static, the only file
+ * near the table's top 0xB400 bytes long: 24x24 icons, 4 bytes a pixel
+ * (red, green, blue, alpha), 0x900 bytes each (assets/xml/textures/
+ * icon_item_24_static.xml). Packed files are Yaz0 (src/boot/yaz0.c).
+ */
+#define OOT_ICON_SIZE       (24)
+#define OOT_ICON_BYTES      (0x900)
+#define OOT_ICONS_BYTES     (0x7500)    /* the file up to the heart container's end */
+
+typedef enum {
+    OOT_ICON_MEDALLION_FOREST = 0,      /* ...fire, water, spirit, shadow, light: 0-5 */
+    OOT_ICON_KOKIRI_EMERALD = 6,
+    OOT_ICON_GORON_RUBY = 7,
+    OOT_ICON_ZORA_SAPPHIRE = 8,
+    OOT_ICON_GOLD_SKULLTULA = 11,
+    OOT_ICON_HEART_CONTAINER = 12,
+} oot_icon_t;
+
+/** Reads `size` bytes of the ROM at `at` (a multiple of 4), in the N64's byte order; returns how many it got. */
+typedef uint32_t (*oot_rom_read_t) (void *context, uint32_t at, uint8_t *into, uint32_t size);
+
+/** Fill `out` (OOT_ICONS_BYTES) with the icons; false if this ROM isn't laid out as expected. */
+bool save_peek_oot_icons (oot_rom_read_t read, void *context, uint8_t *out);
 
 #endif /* SAVE_PEEK_OOT_H__ */

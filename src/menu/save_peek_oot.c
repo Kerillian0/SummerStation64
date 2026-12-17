@@ -3,6 +3,7 @@
  * @brief Reads Ocarina of Time's save files (see save_peek_oot.h for the source).
  */
 
+#include <stdlib.h>
 #include <string.h>
 
 #include "save_peek_oot.h"
@@ -112,9 +113,140 @@ bool save_peek_oot_file (const uint8_t *bytes, bool pal, oot_file_t *out) {
     out->hearts = (health > 0) ? health / 16 : 0;
     out->deaths = (int) read16(bytes + AT_DEATHS);
     uint32_t quest = read32(bytes + AT_QUEST_ITEMS);
+    out->quest = quest;
     out->medallions = bits_set(quest & MEDALLION_BITS);
     out->stones = bits_set(quest & STONE_BITS);
     int tokens = (int16_t) read16(bytes + AT_GS_TOKENS);
     out->skulltulas = (tokens > 0) ? tokens : 0;
     return true;
+}
+
+/* ---- The icons, from the player's ROM ---- */
+
+#define ICONS_FILE_SIZE (0xB400)    /* icon_item_24_static unpacked */
+#define SCAN_FROM       (0x1000)
+#define SCAN_TO         (0x20000)
+#define SCAN_STEP       (0x1000)
+#define FIRST_FILES     (24)        /* icon_item_24_static is file 9 (8 in PAL copies) */
+#define CHUNK           (1024)
+
+/* The table starts with the first two files: makerom at 0-0x1060, boot from 0x1060. */
+static bool table_start (const uint8_t *p) {
+    static const uint8_t start[20] = { 0, 0, 0, 0, 0, 0, 0x10, 0x60, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x10, 0x60 };
+    return memcmp(p, start, sizeof(start)) == 0;
+}
+
+/* Memory borrowed only while reading (none kept on the console). */
+static uint32_t find_table (oot_rom_read_t read, void *context) {
+    uint8_t *block = malloc(SCAN_STEP + 32);
+    uint32_t found = 0;
+    for (uint32_t at = SCAN_FROM; block && !found && at < SCAN_TO; at += SCAN_STEP) {
+        uint32_t got = read(context, at, block, SCAN_STEP + 32);
+        for (uint32_t i = 0; i + 20 <= got; i += 16) {
+            if (table_start(block + i)) {
+                found = at + i;
+                break;
+            }
+        }
+    }
+    free(block);
+    return found;
+}
+
+typedef struct {
+    oot_rom_read_t read;
+    void *context;
+    uint32_t next, end;     /* the packed bytes still to read */
+    uint8_t buffer[CHUNK];
+    uint32_t have, used;
+    bool short_read;
+} packed_t;
+
+static int next_byte (packed_t *p) {
+    if (p->used == p->have) {
+        if (p->next >= p->end) {
+            p->short_read = true;
+            return 0;
+        }
+        uint32_t want = p->end - p->next;
+        if (want > CHUNK) want = CHUNK;
+        want = (want + 3) & ~3u;
+        if (want > CHUNK) want = CHUNK;
+        p->have = p->read(p->context, p->next, p->buffer, want);
+        p->next += want;
+        p->used = 0;
+        if (p->have == 0) {
+            p->short_read = true;
+            return 0;
+        }
+    }
+    return p->buffer[p->used++];
+}
+
+/* Yaz0, as src/boot/yaz0.c unpacks it, stopped once `size` bytes are out. */
+static bool unpack (packed_t *p, uint8_t *out, uint32_t size) {
+    uint8_t magic[4];
+    for (int i = 0; i < 4; i++) magic[i] = (uint8_t) next_byte(p);
+    uint32_t total = 0;
+    for (int i = 0; i < 4; i++) total = (total << 8) | (uint32_t) next_byte(p);
+    for (int i = 0; i < 8; i++) next_byte(p);
+    if (memcmp(magic, "Yaz0", 4) != 0 || total < size) {
+        return false;
+    }
+    uint32_t done = 0;
+    while (done < size && !p->short_read) {
+        int flags = next_byte(p);
+        for (int bit = 0; bit < 8 && done < size; bit++, flags <<= 1) {
+            if (flags & 0x80) {
+                out[done++] = (uint8_t) next_byte(p);
+                continue;
+            }
+            int a = next_byte(p), b = next_byte(p);
+            uint32_t back = (uint32_t) (((a & 0xF) << 8) | b) + 1;
+            uint32_t count = (a >> 4) ? (uint32_t) (a >> 4) + 2 : (uint32_t) next_byte(p) + 0x12;
+            if (back > done) {
+                return false;
+            }
+            for (; count > 0 && done < size; count--, done++) {
+                out[done] = out[done - back];
+            }
+        }
+    }
+    return done == size && !p->short_read;
+}
+
+bool save_peek_oot_icons (oot_rom_read_t read, void *context, uint8_t *out) {
+    uint32_t table = find_table(read, context);
+    if (!table) {
+        return false;
+    }
+    uint8_t entry[16];
+    for (int i = 3; i < FIRST_FILES; i++) {
+        if (read(context, table + (uint32_t) i * 16, entry, 16) != 16) {
+            return false;
+        }
+        uint32_t start = read32(entry), end = read32(entry + 4);
+        uint32_t rom_start = read32(entry + 8), rom_end = read32(entry + 12);
+        if (end == 0) {
+            return false;   /* the table's end */
+        }
+        if (end - start != ICONS_FILE_SIZE || rom_start == 0xFFFFFFFFUL) {
+            continue;
+        }
+        if (rom_end == 0) {     /* not packed */
+            return read(context, rom_start, out, OOT_ICONS_BYTES) == OOT_ICONS_BYTES;
+        }
+        packed_t *packed = calloc(1, sizeof(packed_t));
+        if (!packed) {
+            return false;
+        }
+        packed->read = read;
+        packed->context = context;
+        packed->next = rom_start;
+        packed->end = rom_end;
+        bool ok = unpack(packed, out, OOT_ICONS_BYTES);
+        free(packed);
+        return ok;
+    }
+    return false;
 }

@@ -22,7 +22,7 @@
 #include "../region_pick.h"
 #include "../play_stats.h"
 #include "../save_backup.h"
-#include "../save_peek.h" // what's in the save's files, on the Saves tab
+#include "../save_peek.h" // what's in the save's files, in a panel on Overview
 #include "../game_status.h"
 #include "../baked_art.h" // the cover comes from art baked into the menu when there is some
 #include "../metadata_clear.h" // Options > "Clear Metadata...": the game's own pictures and details to the trash
@@ -851,6 +851,18 @@ static void tab_rows_fill (menu_t *menu) {
                 snprintf(text, sizeof(text), (info->meta.num_players > 1) ? "1-%d" : "1", (int) info->meta.num_players);
                 tab_row("Players", text);
             }
+            if (save_peek_shown()) { // the save panel is where Overview showed these
+                char last[24];
+                game_info_ui_played(menu, text, sizeof(text), last, sizeof(last));
+                tab_row("Played", text);
+                if (strcmp(text, "Never") != 0) {
+                    tab_row("Last played", last);
+                }
+                int style = game_info_ui_score(menu, text, sizeof(text));
+                if (style >= 0) {
+                    game_info_tabs_row("Score", text, (menu_font_style_t) style, 0, NULL);
+                }
+            }
             tab_row("Save type", format_rom_save_type(rom_info_get_save_type(info), false));
             tab_row("Controller Pak", format_rom_pak_feature_info(info->features.controller_pak));
             tab_row("Expansion Pak", format_rom_expansion_pak_info(info->features.expansion_pak));
@@ -912,7 +924,6 @@ static void tab_rows_fill (menu_t *menu) {
         }
         case GAME_INFO_TAB_SAVES: {
             tab_row("Save type", format_rom_save_type(rom_info_get_save_type(info), info->features.controller_pak));
-            save_peek_fill(menu); // what's in the save's files (Ocarina of Time)
             save_backup_menu_fill(menu, &restore_save_context_menu); // reads the game's kept saves from the card
             int kept = 0;
             for (int i = 0; restore_save_context_menu.list[i].text; i++) {
@@ -1436,6 +1447,7 @@ void view_load_rom_init (menu_t *menu) {
 #endif
     has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
     game_info_tabs_open(); // the rows filled again; the tab shown stays (game_info_tabs.h)
+    save_peek_open(menu); // the save panel: read once this page shows (save_peek.h)
     game_info_tabs_grey(GAME_INFO_TAB_NOTES, !game_notes_get(path_get(menu->load.rom_path), NULL, 0, NULL)); // a note: not greyed
     note_clear_asking = false;
     game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !menu->load.rom_info.settings.cheats_enabled);
@@ -1459,6 +1471,7 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
     process(menu);
 
     draw(menu, display);
+    save_peek_poll(menu); // the save and the game's icons, after the first frame is up
 
     if (menu->load_pending.rom_file) {
         menu->load_pending.rom_file = false;
@@ -1472,6 +1485,7 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
     if (menu->next_mode != MENU_MODE_LOAD_ROM) {
         cheat_menu_tab_close(menu); // leaving Game info: the Cheats tab's changes written
         game_info_tabs_close();
+        save_peek_close();
     }
     if (menu->next_mode != MENU_MODE_LOAD_ROM && menu->next_mode != MENU_MODE_DATEL_CODE_EDITOR) {
         menu->load.load_history_id = -1;

@@ -18,6 +18,7 @@
 #include "menu_features.h"
 #include "path.h"
 #include "play_stats.h"
+#include "save_peek.h"
 #include "theme.h"
 #include "title_font.h"
 #include "ui_components/constants.h"
@@ -819,6 +820,32 @@ static void draw_fact_line (int line, const char *label, const char *value, menu
     }, FNT_DEFAULT, TEXT_X + FACTS_LABEL, y + 16, "%s", value);
 }
 
+void game_info_ui_played (menu_t *menu, char *played, size_t played_size, char *last_played, size_t last_size) {
+    played_text(menu, menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, played, played_size, last_played, last_size);
+}
+
+int game_info_ui_score (menu_t *menu, char *out, size_t size) {
+    if (!game_data_review_scores_shown()) {
+        return -1;
+    }
+    const char *rom_path = menu->load.rom_path ? path_get(menu->load.rom_path) : NULL;
+    bool hack = rom_path && games_filter_is_hack_path(menu, rom_path);
+    int review = hack ? 0 : game_data_review_score(menu->load.rom_info.game_code);   /* a hack is not the game that was scored */
+    if (review > 0) {
+        snprintf(out, size, "%d.%d", review / 10, review % 10);
+    } else {
+        snprintf(out, size, "None");
+    }
+    return games_ui_review_style(review);
+}
+
+/* The save panel (save_peek.h) sits where the facts are, and the description
+   starts under it; a description left with less than this isn't shown. */
+#define PEEK_Y          (FACTS_LINE_Y - 2)
+#define PEEK_GAP        (6)
+#define DESC_LEAST      (60)
+static page_layout_t peek_layout;
+
 void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_view_t *view) {
     rom_info_t *info = &menu->load.rom_info;
     surface_t *image = art_ready(art) ? art->image : NULL;
@@ -889,68 +916,83 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
             x = games_ui_badge(x, BADGES_Y, "Transfer Pak", STL_DEFAULT, true);
         }
 
-        /* Played: how often, how long, and when last. */
-        char played[24], last_played[24], line[56];
-        played_text(menu, rom_path, played, sizeof(played), last_played, sizeof(last_played));
-        if (strcmp(played, "Never") == 0) {
-            snprintf(line, sizeof(line), "Never");
+        int peek = save_peek_height();
+        bool description_shown = true;
+        if (peek > 0) {
+            /* The save's files in the facts' place (Played and Players go to Details). */
+            save_peek_draw(TEXT_X, PEEK_Y, X1, panel_color());
+            peek_layout = tabbed_layout;
+            peek_layout.desc_y = PEEK_Y + peek + PEEK_GAP;
+            peek_layout.desc_h = tabbed_layout.desc_y + tabbed_layout.desc_h - peek_layout.desc_y;
+            page_layout = &peek_layout;
+            description_shown = peek_layout.desc_h >= DESC_LEAST;
         } else {
-            snprintf(line, sizeof(line), "%s \xC2\xB7 %s", played, last_played);
-        }
-        draw_fact_line(0, "Played", line, STL_DEFAULT);
-
-        /* Players: the count and how they play together, from the built-in
-           table (game_data.c), else the game's metadata. Then the review
-           score out of 10 (a hack is not the game that was scored). */
-        char players[40];
-        const char *together = game_data_players_text(data, false);
-        if (together[0]) {
-            snprintf(players, sizeof(players), "%s", together);
-        } else if (info->meta.num_players > 1) {
-            snprintf(players, sizeof(players), "1-%d", (int) info->meta.num_players);
-        } else {
-            snprintf(players, sizeof(players), "1");
-        }
-        draw_fact_line(1, "Players", players, STL_DEFAULT);
-        if (game_data_review_scores_shown()) {
-            int review = hack ? 0 : game_data_review_score(info->game_code);
-            char score[24] = "Score: none";
-            if (review > 0) {
-                snprintf(score, sizeof(score), "Score %d.%d", review / 10, review % 10);
+            /* Played: how often, how long, and when last. */
+            char played[24], last_played[24], line[56];
+            played_text(menu, rom_path, played, sizeof(played), last_played, sizeof(last_played));
+            if (strcmp(played, "Never") == 0) {
+                snprintf(line, sizeof(line), "Never");
+            } else {
+                snprintf(line, sizeof(line), "%s \xC2\xB7 %s", played, last_played);
             }
-            rdpq_text_printf(&(rdpq_textparms_t) {
-                .width = X1 - TEXT_X,
-                .align = ALIGN_RIGHT,
-                .wrap = WRAP_NONE,
-                .style_id = games_ui_review_style(review),
-            }, FNT_DEFAULT, TEXT_X, FACTS_LINE_Y + FACTS_LINE_STEP + 16, "%s", score);
+            draw_fact_line(0, "Played", line, STL_DEFAULT);
+
+            /* Players: the count and how they play together, from the built-in
+               table (game_data.c), else the game's metadata. Then the review
+               score out of 10 (a hack is not the game that was scored). */
+            char players[40];
+            const char *together = game_data_players_text(data, false);
+            if (together[0]) {
+                snprintf(players, sizeof(players), "%s", together);
+            } else if (info->meta.num_players > 1) {
+                snprintf(players, sizeof(players), "1-%d", (int) info->meta.num_players);
+            } else {
+                snprintf(players, sizeof(players), "1");
+            }
+            draw_fact_line(1, "Players", players, STL_DEFAULT);
+            if (game_data_review_scores_shown()) {
+                int review = hack ? 0 : game_data_review_score(info->game_code);
+                char score[24] = "Score: none";
+                if (review > 0) {
+                    snprintf(score, sizeof(score), "Score %d.%d", review / 10, review % 10);
+                }
+                rdpq_text_printf(&(rdpq_textparms_t) {
+                    .width = X1 - TEXT_X,
+                    .align = ALIGN_RIGHT,
+                    .wrap = WRAP_NONE,
+                    .style_id = games_ui_review_style(review),
+                }, FNT_DEFAULT, TEXT_X, FACTS_LINE_Y + FACTS_LINE_STEP + 16, "%s", score);
+            }
         }
 
-        /* Description. This game's own switches are only mentioned when one
-           of them is on, as badges along the bottom of the box. */
-        bool switches = view->cheats || view->patches || view->clear_rdram;
-        fill(DESC_X0, DESC_Y, DESC_X1, DESC_Y + DESC_HEIGHT, panel_color());
-        if (game_info_tabs_inside()) {
-            game_info_tabs_frame(DESC_X0, DESC_Y, DESC_X1, DESC_Y + DESC_HEIGHT);   /* ▲▼ scroll it */
+        if (description_shown) {
+            /* Description. This game's own switches are only mentioned when one
+               of them is on, as badges along the bottom of the box. */
+            bool switches = view->cheats || view->patches || view->clear_rdram;
+            fill(DESC_X0, DESC_Y, DESC_X1, DESC_Y + DESC_HEIGHT, panel_color());
+            if (game_info_tabs_inside()) {
+                game_info_tabs_frame(DESC_X0, DESC_Y, DESC_X1, DESC_Y + DESC_HEIGHT);   /* ▲▼ scroll it */
+            }
+            bool note = (dump == DUMP_BAD) && DESC_HEIGHT >= 130;  /* an unverified copy: a row on Details, and the mark below (the mark only, under a tall save panel) */
+            draw_description(view->description, DESC_HEIGHT - 30 - (switches ? DESC_SWITCHES : 0) - (note ? DESC_NOTE : 0));
+            if (note) {
+                rdpq_text_printf(&(rdpq_textparms_t) {
+                    .width = DESC_X1 - DESC_X0 - (PAD * 2),
+                    .height = DESC_NOTE,
+                    .wrap = WRAP_WORD,
+                    .style_id = STL_GRAY,
+                }, FNT_DEFAULT, DESC_X0 + PAD, DESC_Y + DESC_HEIGHT - (switches ? DESC_SWITCHES : 0) - DESC_NOTE + 4, "%s",
+                    "A bad dump: it may freeze or glitch. Find a copy that Card Prep verifies.");
+            }
+            if (switches) {
+                int bx = DESC_X0 + PAD - 6;
+                int by = DESC_Y + DESC_HEIGHT - DESC_SWITCHES - 2;
+                if (view->cheats) bx = games_ui_badge(bx, by, "Cheats on", STL_ORANGE, true);
+                if (view->patches) bx = games_ui_badge(bx, by, "Patches on", STL_ORANGE, true);
+                if (view->clear_rdram) bx = games_ui_badge(bx, by, "Clears memory", STL_ORANGE, true);
+            }
         }
-        bool note = (dump == DUMP_BAD);     /* an unverified copy: a row on Details, and the mark below */
-        draw_description(view->description, DESC_HEIGHT - 30 - (switches ? DESC_SWITCHES : 0) - (note ? DESC_NOTE : 0));
-        if (note) {
-            rdpq_text_printf(&(rdpq_textparms_t) {
-                .width = DESC_X1 - DESC_X0 - (PAD * 2),
-                .height = DESC_NOTE,
-                .wrap = WRAP_WORD,
-                .style_id = STL_GRAY,
-            }, FNT_DEFAULT, DESC_X0 + PAD, DESC_Y + DESC_HEIGHT - (switches ? DESC_SWITCHES : 0) - DESC_NOTE + 4, "%s",
-                "A bad dump: it may freeze or glitch. Find a copy that Card Prep verifies.");
-        }
-        if (switches) {
-            int bx = DESC_X0 + PAD - 6;
-            int by = DESC_Y + DESC_HEIGHT - DESC_SWITCHES - 2;
-            if (view->cheats) bx = games_ui_badge(bx, by, "Cheats on", STL_ORANGE, true);
-            if (view->patches) bx = games_ui_badge(bx, by, "Patches on", STL_ORANGE, true);
-            if (view->clear_rdram) bx = games_ui_badge(bx, by, "Clears memory", STL_ORANGE, true);
-        }
+        page_layout = &tabbed_layout;
     }
 
     /* Button hints, in the same two rows as the Games screen, on the same
