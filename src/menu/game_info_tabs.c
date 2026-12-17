@@ -10,6 +10,7 @@
 #include <libdragon.h>
 
 #include "game_info_tabs.h"
+#include "games_ui.h"
 #include "sound.h"
 #include "theme.h"
 
@@ -18,8 +19,8 @@
 #define LABEL_LENGTH    (24)
 #define VALUE_LENGTH    (80)
 
-#define TAB_HEIGHT      (32)
-#define TAB_GAP         (4)
+#define RAIL_TAB_HEIGHT      (32)
+#define BUTTON_GAP      (6)     /* between the rail's buttons */
 #define TAB_EDGE        (4)     /* the shown tab's accent edge on its left */
 #define ROW_HEIGHT      (26)
 #define ROWS_TOP        (10)    /* room above the first row, inside the panel */
@@ -302,23 +303,30 @@ void game_info_tabs_frame (int x0, int y0, int x1, int y1) {
     fill(x1 - 2, y0 + 2, x1, y1 - 2, accent);
 }
 
+/* Each tab its own rounded button, apart from the others: the shown one in
+   the tab colour with an accent bar, ringed in the accent while ▲▼ work the
+   tabs; the rest on the panel colour. */
 void game_info_tabs_draw_rail (int x0, int y0, int x1, int y1) {
     const theme_t *t = theme_get();
     color_t panel = RGBA32(t->panel.r, t->panel.g, t->panel.b, 0xD8);
-    int tab_height = (y1 - y0 + TAB_GAP) / GAME_INFO_TABS - TAB_GAP;
-    if (tab_height > TAB_HEIGHT) {
-        tab_height = TAB_HEIGHT;
+    color_t lit = RGBA32(t->tab_active.r, t->tab_active.g, t->tab_active.b, 0xFF);
+    color_t accent = RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF);
+    int tab_height = (y1 - y0 + BUTTON_GAP) / GAME_INFO_TABS - BUTTON_GAP;
+    if (tab_height > RAIL_TAB_HEIGHT) {
+        tab_height = RAIL_TAB_HEIGHT;
     }
     tab_height &= ~1;   /* even, so the names don't shimmer on 240p */
-    fill(x0, y0, x1, y0 + GAME_INFO_TABS * (tab_height + TAB_GAP) - TAB_GAP, panel);
     for (int i = 0; i < GAME_INFO_TABS; i++) {
-        int y = y0 + i * (tab_height + TAB_GAP);
-        if (i == (int) shown) {
-            fill(x0, y, x1, y + tab_height, RGBA32(t->tab_active.r, t->tab_active.g, t->tab_active.b, 0xFF));
-            fill(x0, y, x0 + TAB_EDGE, y + tab_height, RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF));
+        int y = y0 + i * (tab_height + BUTTON_GAP);
+        if (i != (int) shown) {
+            games_ui_round_fill(x0, y, x1, y + tab_height, panel);
+        } else {
             if (!inside) {
-                game_info_tabs_frame(x0, y, x1, y + tab_height);   /* where ▲▼ are working */
+                games_ui_edged_fill(x0, y, x1, y + tab_height, lit, accent);   /* where ▲▼ are working */
+            } else {
+                games_ui_round_fill(x0, y, x1, y + tab_height, lit);
             }
+            fill(x0 + 4, y + 6, x0 + 4 + TAB_EDGE, y + tab_height - 6, accent);
         }
         rdpq_text_printf(&(rdpq_textparms_t) {
             .width = x1 - x0 - TAB_EDGE - PAD - 4,
