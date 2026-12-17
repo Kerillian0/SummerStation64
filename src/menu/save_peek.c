@@ -24,7 +24,7 @@
 #define ICON            (OOT_ICON_SIZE)
 /* Line 1 across a 270 px panel: the name (8 letters), the heart and its count, the token and its count, the deaths. */
 #define HEART_X         (78)
-#define TOKEN_X         (126)
+#define TOKEN_X         (132)
 #define DEATHS_X        (186)
 
 static struct {
@@ -156,11 +156,13 @@ int save_peek_height (void) {
     return (peek.count > 0) ? TOP + peek.count * FILE_HEIGHT + BOTTOM : 0;
 }
 
+/* Counts and names are never cut short (WRAP_NONE: the "..." check counts a
+   glyph's ink past its advance, and cut a heart count of "10" that fit). */
 static void text (int x, int y, int width, rdpq_align_t align, menu_font_style_t style, const char *string) {
     rdpq_text_printf(&(rdpq_textparms_t) {
         .width = width,
         .align = align,
-        .wrap = WRAP_ELLIPSES,
+        .wrap = WRAP_NONE,
         .style_id = style,
     }, FNT_DEFAULT, x, y, "%s", string);
 }
