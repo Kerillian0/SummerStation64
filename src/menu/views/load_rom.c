@@ -19,6 +19,7 @@
 #include "../controls.h"
 #include "../display_name.h"
 #include "../game_info_ui.h"
+#include "../game_info_box.h" // the game's box, floating in the cover's place
 #include "../region_pick.h"
 #include "../play_stats.h"
 #include "../save_backup.h"
@@ -697,6 +698,13 @@ static bool rom_requires_missing_expansion_pak (menu_t *menu) {
 }
 
 static char clip_path[256];             // the game's preview clip, or "" (found once, when the screen opens)
+static uint32_t clip_rest_from;         // the last button press: the clip takes the box's place only after a rest
+#define CLIP_REST_MS    (1500)
+
+/* The clip shows on the rail, on the front picture, once no button has been pressed for a moment. */
+static bool clip_rested (void) {
+    return !game_info_tabs_inside() && (get_ticks_ms() - clip_rest_from) >= CLIP_REST_MS;
+}
 
 /* A hack carries its original's game code, so the original's logo and clip
    would show for it (plain Mario 64 for a hack that looks nothing like it). A
@@ -1037,6 +1045,10 @@ static void process (menu_t *menu) {
     if (game_start_opening()) {
         return; // the game is starting (game_start.h)
     }
+    if (menu->actions.go_up || menu->actions.go_down || menu->actions.go_left || menu->actions.go_right
+        || menu->actions.enter || menu->actions.back || menu->actions.options || menu->actions.settings || menu->actions.lz_context) {
+        clip_rest_from = get_ticks_ms(); // a button: the box comes back, the clip waits
+    }
     if (letter_wheel_naming()) { // writing a note (Notes tab)
         letter_wheel_name_process(menu);
         return;
@@ -1143,7 +1155,7 @@ static void draw (menu_t *menu, surface_t *d) {
             .clear_rdram = menu->load.rom_info.settings.clear_rdram_enabled,
             .front_picture = (current_metadata_image_index == 0),
             .logo = logo,
-            .clip = clip_path[0] ? clip_path : NULL,
+            .clip = (clip_path[0] && clip_rested()) ? clip_path : NULL,
         });
 #else
         ui_components_layout_draw();
@@ -1448,6 +1460,7 @@ void view_load_rom_init (menu_t *menu) {
     has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
     game_info_tabs_open(); // the rows filled again; the tab shown stays (game_info_tabs.h)
     save_peek_open(menu); // the save panel: read once this page shows (save_peek.h)
+    game_info_box_open(menu); // the box's side pictures or cartridge, after the first frame
     game_info_tabs_grey(GAME_INFO_TAB_NOTES, !game_notes_get(path_get(menu->load.rom_path), NULL, 0, NULL)); // a note: not greyed
     note_clear_asking = false;
     game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !menu->load.rom_info.settings.cheats_enabled);
@@ -1463,6 +1476,7 @@ void view_load_rom_init (menu_t *menu) {
         clip_path[0] = '\0';   // no clip: the cover stays, as it always did
     }
     video_preview_carry_on(clip_path); // the clip its cover was playing goes on from where it was (cover_clip.h)
+    clip_rest_from = get_ticks_ms(); // the box first
 
     if (controls_consume_launch_request() && !rom_requires_missing_expansion_pak(menu)) menu->load_pending.rom_file = true; // quick launch
 }
@@ -1472,6 +1486,7 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
 
     draw(menu, display);
     save_peek_poll(menu); // the save and the game's icons, after the first frame is up
+    game_info_box_poll(); // the box's pictures, one a frame
 
     if (menu->load_pending.rom_file) {
         menu->load_pending.rom_file = false;
@@ -1486,6 +1501,7 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
         cheat_menu_tab_close(menu); // leaving Game info: the Cheats tab's changes written
         game_info_tabs_close();
         save_peek_close();
+        game_info_box_close();
     }
     if (menu->next_mode != MENU_MODE_LOAD_ROM && menu->next_mode != MENU_MODE_DATEL_CODE_EDITOR) {
         menu->load.load_history_id = -1;

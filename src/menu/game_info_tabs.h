@@ -79,8 +79,8 @@ const char *game_info_tabs_a_hint (void);
 const char *game_info_tabs_b_hint (void);
 const char *game_info_tabs_updown_hint (void);
 
-/** The rail of tabs, from (x0, y0) for the width x1 - x0. */
-void game_info_tabs_draw_rail (int x0, int y0, int x1);
+/** The rail of tabs in the box (x0, y0, x1, y1): the tabs share its height. */
+void game_info_tabs_draw_rail (int x0, int y0, int x1, int y1);
 
 /** The shown tab's rows in the box (x0, y0, x1, y1), on a panel of `panel`; framed in the accent color while inside it. */
 void game_info_tabs_draw_rows (int x0, int y0, int x1, int y1, color_t panel);

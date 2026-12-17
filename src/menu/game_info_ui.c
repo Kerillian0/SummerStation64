@@ -18,6 +18,7 @@
 #include "menu_features.h"
 #include "path.h"
 #include "play_stats.h"
+#include "game_info_box.h"
 #include "save_peek.h"
 #include "theme.h"
 #include "title_font.h"
@@ -40,8 +41,9 @@ typedef struct {
 
 #define RAIL_WIDTH      (146)
 #define RAIL_GAP        (14)
-#define RAIL_TABS_Y     (160)
 #define TABBED_TEXT_X   (X0 + RAIL_WIDTH + RAIL_GAP)
+#define BOX_COVER_H     (168)   /* tall enough for the box (game_info_box.c) */
+#define RAIL_TABS_Y     (44 + BOX_COVER_H + 8)
 
 static const page_layout_t classic_layout = {
     .cover_x = X1 - 176, .cover_y = 44, .cover_w = 176, .cover_h = 126,
@@ -49,7 +51,7 @@ static const page_layout_t classic_layout = {
     .desc_x0 = X0, .desc_x1 = X1, .desc_y = 182 + 46 + 8, .desc_h = 140,
 };
 static const page_layout_t tabbed_layout = {
-    .cover_x = X0, .cover_y = 44, .cover_w = RAIL_WIDTH, .cover_h = 104,
+    .cover_x = X0, .cover_y = 44, .cover_w = RAIL_WIDTH, .cover_h = BOX_COVER_H,
     .text_x = TABBED_TEXT_X, .text_w = X1 - TABBED_TEXT_X,
     .desc_x0 = TABBED_TEXT_X, .desc_x1 = X1, .desc_y = 222, .desc_h = 154,   /* down to just above the button hints */
 };
@@ -342,6 +344,62 @@ static void draw_cover (surface_t *image) {
 /* The game's clip in the cover's place, once it has started (video_preview.c):
    the ring takes the clip's shape, and the cover fades out over it. Until
    then, and for games without one, the cover. */
+/* Box layout: the game's box in the cover's place, turning (game_info_box.c).
+   It flies in from the row as the flat cover and becomes a box as it lands;
+   it stands still while a tab is open. False if there's nothing to draw. */
+static bool draw_box (surface_t *image, float settled) {
+    /* The front's own place in the middle, for B (back to the row) and the game start. */
+    int fw = COVER_WIDTH * 3 / 4, fh = COVER_HEIGHT * 3 / 4;
+    if (image) {
+        float sx = (float) fw / image->width, sy = (float) fh / image->height;
+        float scale = (sx < sy) ? sx : sy;
+        fw = (int) (image->width * scale);
+        fh = (int) (image->height * scale);
+    }
+    int fx = COVER_X + (COVER_WIDTH - fw) / 2, fy = COVER_Y + (COVER_HEIGHT - fh) / 2;
+    animations_cover_note(fly_screen, fx, fy, fx + fw, fy + fh);
+    cover_note(fx, fy, fx + fw, fy + fh);
+    if (cover_hidden) {
+        return true;    /* the game is starting: the box has left this place */
+    }
+    int x = COVER_X, y = COVER_Y, w = COVER_WIDTH, h = COVER_HEIGHT;
+    float amount = 1.0f;
+    float fly = fly_progress();
+    if (fly < 1.0f) {
+        float e = animations_ease_out(fly);
+        int from_w = fly_from[2] - fly_from[0], from_h = fly_from[3] - fly_from[1];
+        x = fly_from[0] + (int) ((x - fly_from[0]) * e);
+        y = fly_from[1] + (int) ((y - fly_from[1]) * e);
+        w = from_w + (int) ((w - from_w) * e);
+        h = from_h + (int) ((h - from_h) * e);
+        amount = e;
+    }
+    color_t side = ring_tint_ready ? ring_tint : theme_get()->panel;
+    return game_info_box_draw(image, x, y, w, h, amount * (1.0f - settled), side, game_info_tabs_inside());
+}
+
+static void draw_cover_or_clip (surface_t *image, const char *clip);
+
+/* The box, then the clip: once the player rests (load_rom.c hands the clip
+   over only then), the box settles flat and the clip fades in over the
+   cover; a button takes the clip away and the box comes back. */
+static void draw_box_or_clip (surface_t *image, const char *clip) {
+    bool ready = false;
+    if (clip && fly_progress() >= 1.0f) {
+        if (game_info_box_settled() >= 1.0f) {
+            draw_cover_or_clip(image, clip);    /* it keeps the clip going itself */
+            return;
+        }
+        int w, h;
+        video_preview_update(clip);
+        ready = video_preview_fit(COVER_WIDTH, COVER_HEIGHT, &w, &h);
+    }
+    float settled = game_info_box_settle(ready);
+    if (!draw_box(image, settled)) {
+        draw_cover(image);
+    }
+}
+
 static void draw_cover_or_clip (surface_t *image, const char *clip) {
     int w, h;
     /* Showy, the clip carried on from its cover: the clip itself flies in,
@@ -658,7 +716,7 @@ static bool draw_description_scrolling (const char *text, int height) {
     }
 
     /* A game's page: moved by hand only inside the Overview tab (on the rail ▲▼ pick tabs). */
-    float hand = (page_layout == &tabbed_layout && !game_info_tabs_inside()) ? 0.0f : scroll_input();
+    float hand = (page_layout != &classic_layout && !game_info_tabs_inside()) ? 0.0f : scroll_input();
     if (hand != 0.0f) {
         scroll_offset -= hand * SCROLL_HAND_SPEED * seconds;
         scroll_still_since = now;
@@ -850,7 +908,8 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     rom_info_t *info = &menu->load.rom_info;
     surface_t *image = art_ready(art) ? art->image : NULL;
 
-    page_layout = &tabbed_layout;
+    const page_layout_t *base = &tabbed_layout;
+    page_layout = base;
     fly_begin(menu);
     backdrop_update(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, image, view->front_picture);
     if (backdrop.buffer) {
@@ -858,8 +917,12 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     }
     /* The clip goes with the front cover: on the game's other pictures it
        waits, and carries on when the front comes back. */
-    draw_cover_or_clip(image, (view->front_picture && (fly_progress() >= 1.0f || video_preview_playing(view->clip))) ? view->clip : NULL);   /* a new clip waits for the landing; one carried on flies in */
-    game_info_tabs_draw_rail(X0, RAIL_TABS_Y, X0 + RAIL_WIDTH);
+    if (view->front_picture) {
+        draw_box_or_clip(image, view->clip);
+    } else {
+        draw_cover(image);  /* the game's other pictures, flat (◀▶) */
+    }
+    game_info_tabs_draw_rail(X0, RAIL_TABS_Y, X0 + RAIL_WIDTH, base->desc_y + base->desc_h);
 
     /* The genre, when it came out and who made it, above the title: the
        developer last, so a long name is what gets cut short, not the date. */
@@ -921,9 +984,9 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
         if (peek > 0) {
             /* The save's files in the facts' place (Played and Players go to Details). */
             save_peek_draw(TEXT_X, PEEK_Y, X1, panel_color());
-            peek_layout = tabbed_layout;
+            peek_layout = *base;
             peek_layout.desc_y = PEEK_Y + peek + PEEK_GAP;
-            peek_layout.desc_h = tabbed_layout.desc_y + tabbed_layout.desc_h - peek_layout.desc_y;
+            peek_layout.desc_h = base->desc_y + base->desc_h - peek_layout.desc_y;
             page_layout = &peek_layout;
             description_shown = peek_layout.desc_h >= DESC_LEAST;
         } else {
@@ -992,7 +1055,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
                 if (view->clear_rdram) bx = games_ui_badge(bx, by, "Clears memory", STL_ORANGE, true);
             }
         }
-        page_layout = &tabbed_layout;
+        page_layout = base;
     }
 
     /* Button hints, in the same two rows as the Games screen, on the same
