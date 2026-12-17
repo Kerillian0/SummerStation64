@@ -39,7 +39,7 @@ typedef struct {
     int desc_x0, desc_x1, desc_y, desc_h;
 } page_layout_t;
 
-#define RAIL_WIDTH      (146)
+#define RAIL_WIDTH      (176)   /* the box and the clip: N64 boxes are wider than tall, so this sets their size */
 #define RAIL_GAP        (14)
 #define TABBED_TEXT_X   (X0 + RAIL_WIDTH + RAIL_GAP)
 #define BOX_COVER_H     (168)   /* tall enough for the box (game_info_box.c) */

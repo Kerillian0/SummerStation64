@@ -22,6 +22,10 @@
 #define LINE            (26)    /* one icon line */
 #define FILE_HEIGHT     (LINE * 2)
 #define ICON            (OOT_ICON_SIZE)
+/* Line 1 across a 270 px panel: the name (8 letters), the heart and its count, the token and its count, the deaths. */
+#define HEART_X         (78)
+#define TOKEN_X         (126)
+#define DEATHS_X        (186)
 
 static struct {
     bool wanted;                    /* opened; the save not read yet */
@@ -190,8 +194,8 @@ void save_peek_draw (int x0, int y0, int x1, color_t panel) {
             for (int i = 0; i < peek.count; i++) {
                 const oot_file_t *f = &peek.files[i];
                 int y = y0 + TOP + i * FILE_HEIGHT;
-                icon(OOT_ICON_HEART_CONTAINER, x + 92, y, true);
-                icon(OOT_ICON_GOLD_SKULLTULA, x + 152, y, true);
+                icon(OOT_ICON_HEART_CONTAINER, x + HEART_X, y, true);
+                icon(OOT_ICON_GOLD_SKULLTULA, x + TOKEN_X, y, true);
                 for (int m = 0; m < 6; m++) {
                     icon(OOT_ICON_MEDALLION_FOREST + m, x + m * ICON, y + LINE, (f->quest >> m) & 1);
                 }
@@ -207,21 +211,21 @@ void save_peek_draw (int x0, int y0, int x1, color_t panel) {
         int y = y0 + TOP + i * FILE_HEIGHT;
         char buffer[32];
         if (f->name[0]) {
-            text(x, y + 18, 86, ALIGN_LEFT, STL_DEFAULT, f->name);
+            text(x, y + 18, HEART_X - 4, ALIGN_LEFT, STL_DEFAULT, f->name);
         } else {
             snprintf(buffer, sizeof(buffer), "File %d", peek.number[i]);
-            text(x, y + 18, 86, ALIGN_LEFT, STL_DEFAULT, buffer);
+            text(x, y + 18, HEART_X - 4, ALIGN_LEFT, STL_DEFAULT, buffer);
         }
         snprintf(buffer, sizeof(buffer), "%d death%s", f->deaths, f->deaths == 1 ? "" : "s");
-        text(x + 208, y + 18, x1 - PAD - (x + 208), ALIGN_RIGHT, STL_GRAY, buffer);
+        text(x + DEATHS_X, y + 18, x1 - PAD - (x + DEATHS_X), ALIGN_RIGHT, STL_GRAY, buffer);
         if (peek.icons) {
             snprintf(buffer, sizeof(buffer), "%d", f->hearts);
-            text(x + 92 + ICON + 2, y + 18, 30, ALIGN_LEFT, STL_DEFAULT, buffer);
+            text(x + HEART_X + ICON + 2, y + 18, TOKEN_X - HEART_X - ICON - 4, ALIGN_LEFT, STL_DEFAULT, buffer);
             snprintf(buffer, sizeof(buffer), "%d", f->skulltulas);
-            text(x + 152 + ICON + 2, y + 18, 36, ALIGN_LEFT, STL_DEFAULT, buffer);
+            text(x + TOKEN_X + ICON + 2, y + 18, DEATHS_X - TOKEN_X - ICON - 4, ALIGN_LEFT, STL_DEFAULT, buffer);
         } else {    /* no icons: the same in words */
             snprintf(buffer, sizeof(buffer), "%d hearts", f->hearts);
-            text(x + 92, y + 18, 110 - 4, ALIGN_LEFT, STL_DEFAULT, buffer);
+            text(x + HEART_X, y + 18, DEATHS_X - HEART_X - 4, ALIGN_LEFT, STL_DEFAULT, buffer);
             snprintf(buffer, sizeof(buffer), "Medallions %d/6, Stones %d/3", f->medallions, f->stones);
             text(x, y + LINE + 18, x1 - PAD - x, ALIGN_LEFT, STL_GRAY, buffer);
         }

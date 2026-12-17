@@ -119,7 +119,7 @@ bool game_info_box_draw (surface_t *front, int x, int y, int w, int h, float amo
         .yaw = yaw,
         .pitch = REST_PITCH + TIP_PITCH * sinf(tau * t / TIP_PITCH_MS),
         .amount = amount,
-        .fit_yaw = REST_YAW + ROCK_YAW, .fit_pitch = REST_PITCH + TIP_PITCH,    /* one size as it moves */
+        .fit_yaw = REST_YAW, .fit_pitch = REST_PITCH,   /* sized at rest: rocking it reaches a little into the gaps */
         .lift = BOB_PX * sinf(tau * t / BOB_MS) * amount,
     };
     if (box.cartridge && cart_model_ready()) {

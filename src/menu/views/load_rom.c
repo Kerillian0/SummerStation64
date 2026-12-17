@@ -945,7 +945,7 @@ static void tab_rows_fill (menu_t *menu) {
             } else {
                 tab_row("Kept saves", "None yet");
             }
-            game_info_tabs_row(NULL, "A copy is kept at each start;", STL_GRAY, 0, NULL);
+            game_info_tabs_row(NULL, "A copy is kept every start;", STL_GRAY, 0, NULL);
             game_info_tabs_row(NULL, "the last 5 copies stay.", STL_GRAY, 0, NULL);
             break;
         }
@@ -966,8 +966,8 @@ static void tab_rows_fill (menu_t *menu) {
                 game_info_tabs_row(NULL, "Edit note...", STL_DEFAULT, ROW_NOTE_EDIT, "Edit");
                 game_info_tabs_row(NULL, "Clear note...", STL_DEFAULT, ROW_NOTE_CLEAR, "Clear");
             } else {
-                game_info_tabs_row(NULL, "Keep hints, codes or where you", STL_GRAY, 0, NULL);
-                game_info_tabs_row(NULL, "stopped here, just for you.", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "Keep hints, codes or where", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "you stopped, just for you.", STL_GRAY, 0, NULL);
                 game_info_tabs_row(NULL, "Write a note...", STL_DEFAULT, ROW_NOTE_EDIT, "Write");
             }
             break;
@@ -977,8 +977,8 @@ static void tab_rows_fill (menu_t *menu) {
             int count = has_cheat_file ? cheat_menu_tab_open(menu) : 0;
             if (count > 0) {
                 if (!is_memory_expanded()) {
-                    game_info_tabs_row(NULL, "Cheats need the Expansion Pak;", STL_GRAY, 0, NULL);
-                    game_info_tabs_row(NULL, "choices are kept for one.", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "No Expansion Pak, no cheats;", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "your choices are kept.", STL_GRAY, 0, NULL);
                 } else {
                     snprintf(text, sizeof(text), "%d of %d", cheat_menu_tab_on_count(), count);
                     tab_row("Cheats on", text);
@@ -995,10 +995,10 @@ static void tab_rows_fill (menu_t *menu) {
                     info->settings.cheats_enabled ? STL_ORANGE : STL_DEFAULT, ROW_CHEATS_SWITCH, "Switch");
             }
             if (has_cheat_file) {
-                game_info_tabs_row(NULL, "This game's cheat file couldn't", STL_GRAY, 0, NULL);
-                game_info_tabs_row(NULL, "be read, or holds no cheats.", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "Its cheat file couldn't be", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "read, or holds no cheats.", STL_GRAY, 0, NULL);
             } else {
-                game_info_tabs_row(NULL, "No cheat list beside this game:", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "No cheat list for it yet:", STL_GRAY, 0, NULL);
                 game_info_tabs_row(NULL, "make one on the Companion.", STL_GRAY, 0, NULL);
             }
             break;
