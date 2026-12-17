@@ -39,6 +39,10 @@ static struct {
     const char *verb;
 } rows[ROWS_MAX];
 static int row_count = 0;
+static char block[256];                     /* game_info_tabs_text() */
+static rdpq_paragraph_t *block_layout = NULL;   /* laid out once, at the width it was drawn at */
+static int block_width = 0;
+static int block_height = 0;                /* room it takes above the rows, from the last draw */
 static int picked = -1;         /* the picked row (one with an action), or -1 */
 static int first = 0;           /* the top row in view */
 
@@ -56,7 +60,22 @@ static void fill (int x0, int y0, int x1, int y1, color_t color) {
     rdpq_mode_pop();
 }
 
+static void block_forget (void) {
+    block[0] = '\0';
+    if (block_layout) {
+        rdpq_paragraph_free(block_layout);
+        block_layout = NULL;
+    }
+    block_height = 0;
+}
+
+void game_info_tabs_text (const char *text) {
+    block_forget();
+    snprintf(block, sizeof(block), "%s", text ? text : "");
+}
+
 void game_info_tabs_open (void) {
+    block_forget();
     memset(greyed, 0, sizeof(greyed));
     inside = false;
     row_count = 0;
@@ -83,6 +102,7 @@ bool game_info_tabs_wants_rows (void) {
 
 void game_info_tabs_rows_clear (void) {
     row_count = 0;
+    block_forget();
 }
 
 void game_info_tabs_row (const char *label, const char *value, menu_font_style_t style, int action, const char *verb) {
@@ -118,7 +138,7 @@ static void pick_fix (void) {
 }
 
 static int rows_in_view (int height) {
-    int n = (height - ROWS_TOP) / ROW_HEIGHT;
+    int n = (height - ROWS_TOP - block_height) / ROW_HEIGHT;
     return (n < 1) ? 1 : n;
 }
 
@@ -131,6 +151,7 @@ static void show_tab (int step) {
     }
     shown = (game_info_tab_t) to;
     row_count = 0;
+    block_forget();
     picked = -1;
     first = 0;
     rows_wanted = true;
@@ -269,7 +290,27 @@ void game_info_tabs_draw_rail (int x0, int y0, int x1) {
 
 void game_info_tabs_draw_rows (int x0, int y0, int x1, int y1, color_t panel) {
     view_height = y1 - y0;
+    int top = y0;
     fill(x0, y0, x1, y1, panel);
+    if (block[0]) {
+        /* The text first, wrapped; the rows under it. */
+        int width = x1 - x0 - (PAD * 2);
+        if (!block_layout || block_width != width) {
+            if (block_layout) rdpq_paragraph_free(block_layout);
+            int nbytes = (int) strlen(block);
+            block_layout = rdpq_paragraph_build(&(rdpq_textparms_t) {
+                .width = width,
+                .height = 400,      /* no real limit; a height puts the origin at the box's top */
+                .wrap = WRAP_WORD,
+            }, FNT_DEFAULT, block, &nbytes);
+            block_width = width;
+        }
+        if (block_layout) {
+            rdpq_paragraph_render(block_layout, x0 + PAD, y0 + ROWS_TOP + 2);
+            block_height = (int) block_layout->bbox.y1 + 10;
+        }
+        y0 += block_height;
+    }
     if (row_count == 0) {
         return;
     }
@@ -281,7 +322,7 @@ void game_info_tabs_draw_rows (int x0, int y0, int x1, int y1, color_t panel) {
     const theme_t *t = theme_get();
     color_t accent = RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF);
     if (inside && picked < 0) {
-        game_info_tabs_frame(x0, y0, x1, y1);  /* nothing to pick: the list itself scrolls */
+        game_info_tabs_frame(x0, top, x1, y1);  /* nothing to pick: the list itself scrolls */
     }
     bool scrolls = row_count > in_view;
     int right = x1 - PAD - (scrolls ? 8 : 0);

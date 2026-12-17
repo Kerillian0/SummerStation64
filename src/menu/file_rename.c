@@ -19,6 +19,7 @@
 #include "game_status.h"
 #include "game_index.h"
 #include "hidden_games.h"
+#include "game_notes.h"
 #include "game_marks.h"
 #include "letter_wheel.h"
 #include "my_collections.h"
@@ -76,6 +77,7 @@ static void update_lists (menu_t *menu, const char *new_path) {
     play_stats_rename(old_path, new_path);
     game_index_rename(old_path, new_path, file_size);
     hidden_games_rename(old_path, new_path);
+    game_notes_rename(old_path, new_path);
     game_marks_rename(old_path, new_path);
     my_collections_rename_game(old_path, new_path);
     dd_pair_rename(old_path, new_path);

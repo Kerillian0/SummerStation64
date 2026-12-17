@@ -37,6 +37,8 @@
 #include "../game_info_tabs.h" // the tabs: Overview, Details, Saves, Notes, Cheats
 #include "../game_data.h"
 #include "../dump_check.h"
+#include "../game_notes.h" // the Notes tab: the player's own note on the game
+#include "../letter_wheel.h"
 #include <string.h>
 #include <sys/stat.h>
 
@@ -798,8 +800,22 @@ static void compute_advanced_homebrew_info (menu_t *menu) {
 
 // SummerStation64: the Game info tabs (game_info_tabs.h). The shown tab's rows, filled when it is opened
 // and after one of its rows has opened something. Overview is drawn by game_info_ui.c itself.
-enum { ROW_CHEATS_SWITCH = 1, ROW_CHEAT_LIST, ROW_RESTORE_SAVE };
+enum { ROW_CHEATS_SWITCH = 1, ROW_CHEAT_LIST, ROW_RESTORE_SAVE, ROW_NOTE_EDIT, ROW_NOTE_CLEAR };
 static bool tab_rows_stale = false;
+static bool note_clear_asking = false;  // "Clear your note on this game?" is up
+
+// The note typed on the keyboard (NULL: given up). An empty one takes the note away.
+static void note_typed (menu_t *menu, const char *note) {
+    if (!note) {
+        return;
+    }
+    const char *path = path_get(menu->load.rom_path);
+    if (!game_notes_set(path, note, menu->current_time)) {
+        menu_show_error(menu, "Couldn't save the note");
+    }
+    game_info_tabs_grey(GAME_INFO_TAB_NOTES, !game_notes_get(path, NULL, 0, NULL));
+    tab_rows_stale = true;
+}
 
 static void tab_row (const char *label, const char *value) {
     game_info_tabs_row(label, value, STL_DEFAULT, 0, NULL);
@@ -842,8 +858,9 @@ static void tab_rows_fill (menu_t *menu) {
                 game_info_tabs_row("Dump check", dump_check_label(dump),
                     (dump == DUMP_VERIFIED) ? STL_GREEN : (dump == DUMP_BAD) ? STL_RED : STL_ORANGE, 0, NULL);
                 if (dump == DUMP_UNVERIFIED) {
-                    game_info_tabs_row(NULL, "Not a known good dump: if it misbehaves,", STL_GRAY, 0, NULL);
-                    game_info_tabs_row(NULL, "find a copy that Card Prep verifies.", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "Not a known good dump. If it", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "misbehaves, find a copy that", STL_GRAY, 0, NULL);
+                    game_info_tabs_row(NULL, "Card Prep verifies.", STL_GRAY, 0, NULL);
                 }
             }
             tab_row("File", rom_filename);
@@ -897,19 +914,40 @@ static void tab_rows_fill (menu_t *menu) {
                 if ((intptr_t) restore_save_context_menu.list[i].arg >= 0) kept++;
             }
             if (kept > 0) {
-                snprintf(text, sizeof(text), "%d, newest %s", kept, restore_save_context_menu.list[0].text);
+                snprintf(text, sizeof(text), "%d", kept);
                 tab_row("Kept saves", text);
+                tab_row("Newest", restore_save_context_menu.list[0].text);
                 game_info_tabs_row(NULL, "Restore save...", STL_DEFAULT, ROW_RESTORE_SAVE, "Open");
             } else {
                 tab_row("Kept saves", "None yet");
             }
-            game_info_tabs_row(NULL, "The save is copied each time the game", STL_GRAY, 0, NULL);
-            game_info_tabs_row(NULL, "starts; the last 5 copies are kept.", STL_GRAY, 0, NULL);
+            game_info_tabs_row(NULL, "A copy is kept at each start;", STL_GRAY, 0, NULL);
+            game_info_tabs_row(NULL, "the last 5 copies stay.", STL_GRAY, 0, NULL);
             break;
         }
-        case GAME_INFO_TAB_NOTES:
-            game_info_tabs_row(NULL, "Your own notes on this game: soon.", STL_GRAY, 0, NULL);
+        case GAME_INFO_TAB_NOTES: {
+            char note[GAME_NOTES_MAX + 1];
+            time_t saved = 0;
+            if (game_notes_get(path_get(menu->load.rom_path), note, sizeof(note), &saved)) {
+                game_info_tabs_text(note); // the note itself, wrapped, above the rows
+                struct tm *when = (saved > 0) ? localtime(&saved) : NULL;
+                static const char *months[12] = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec" };
+                if (when) {
+                    snprintf(text, sizeof(text), "Saved %s %d, %d \xC2\xB7 %d/%d", months[when->tm_mon % 12], when->tm_mday,
+                        when->tm_year + 1900, (int) strlen(note), GAME_NOTES_MAX);
+                } else {
+                    snprintf(text, sizeof(text), "%d/%d characters", (int) strlen(note), GAME_NOTES_MAX);
+                }
+                game_info_tabs_row(NULL, text, STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "Edit note...", STL_DEFAULT, ROW_NOTE_EDIT, "Edit");
+                game_info_tabs_row(NULL, "Clear note...", STL_DEFAULT, ROW_NOTE_CLEAR, "Clear");
+            } else {
+                game_info_tabs_row(NULL, "Keep hints, codes or where you", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "stopped here, just for you.", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "Write a note...", STL_DEFAULT, ROW_NOTE_EDIT, "Write");
+            }
             break;
+        }
         case GAME_INFO_TAB_CHEATS:
             if (!is_memory_expanded()) {
                 game_info_tabs_row("Use cheats", "Needs the Expansion Pak", STL_GRAY, 0, NULL);
@@ -920,8 +958,8 @@ static void tab_rows_fill (menu_t *menu) {
             if (has_cheat_file) {
                 game_info_tabs_row(NULL, "Cheat list...", STL_DEFAULT, ROW_CHEAT_LIST, "Open");
             } else {
-                game_info_tabs_row(NULL, "No cheat list beside this game: make", STL_GRAY, 0, NULL);
-                game_info_tabs_row(NULL, "one on the Companion's Cheats tab.", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "No cheat list beside this game:", STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "make one on the Companion.", STL_GRAY, 0, NULL);
             }
             break;
         default:
@@ -944,6 +982,18 @@ static void tab_row_do (menu_t *menu, int action) {
             ui_components_context_menu_show(&restore_save_context_menu);
             sound_play_effect(SFX_ENTER);
             break;
+        case ROW_NOTE_EDIT: {
+            char note[GAME_NOTES_MAX + 1];
+            game_notes_get(path_get(menu->load.rom_path), note, sizeof(note), NULL);
+            letter_wheel_note_begin("Your note on this game", note, note_typed);
+            letter_wheel_name_allow_empty(); // keeping it empty takes the note away
+            sound_play_effect(SFX_ENTER);
+            break;
+        }
+        case ROW_NOTE_CLEAR:
+            note_clear_asking = true;
+            sound_play_effect(SFX_SETTING);
+            break;
     }
     tab_rows_stale = true; // filled again once it has closed
 }
@@ -951,6 +1001,21 @@ static void tab_row_do (menu_t *menu, int action) {
 static void process (menu_t *menu) {
     if (game_start_opening()) {
         return; // the game is starting (game_start.h)
+    }
+    if (letter_wheel_naming()) { // writing a note (Notes tab)
+        letter_wheel_name_process(menu);
+        return;
+    }
+    if (note_clear_asking) {
+        if (menu->actions.enter) {
+            note_clear_asking = false;
+            note_typed(menu, ""); // an empty note takes it away
+            sound_play_effect(SFX_SETTING);
+        } else if (menu->actions.back) {
+            note_clear_asking = false;
+            sound_play_effect(SFX_EXIT);
+        }
+        return;
     }
     if (cheat_menu_process(menu)) { // the game's cheats list is open
         return;
@@ -1132,6 +1197,10 @@ static void draw (menu_t *menu, surface_t *d) {
         metadata_clear_prompt_draw(); // clearing its pictures or details: the question, or how it went
         ui_components_context_menu_draw(&options_context_menu);
         ui_components_context_menu_draw(&restore_save_context_menu); // Saves > Restore save...
+        if (note_clear_asking) {
+            ui_components_messagebox_draw("Clear your note on this game?\n\n^%02XA: Clear^00    ^%02XB: Keep^00", STL_RED, STL_GREEN);
+        }
+        letter_wheel_draw(); // writing a note: the keyboard (or the dial) over the page
         cheat_menu_draw();
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     }
@@ -1346,7 +1415,8 @@ void view_load_rom_init (menu_t *menu) {
 #endif
     has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
     game_info_tabs_open(); // the rows filled again; the tab shown stays (game_info_tabs.h)
-    game_info_tabs_grey(GAME_INFO_TAB_NOTES, true); // notes come in a later step
+    game_info_tabs_grey(GAME_INFO_TAB_NOTES, !game_notes_get(path_get(menu->load.rom_path), NULL, 0, NULL)); // a note: not greyed
+    note_clear_asking = false;
     game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !menu->load.rom_info.settings.cheats_enabled);
     game_info_tabs_grey(GAME_INFO_TAB_SAVES, rom_info_get_save_type(&menu->load.rom_info) == SAVE_TYPE_NONE && !menu->load.rom_info.features.controller_pak);
     ui_components_context_menu_init(&restore_save_context_menu); // shut

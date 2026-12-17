@@ -115,6 +115,9 @@ a Deleting a profile leaves its saves on the card.
 q I lost my save! Can I get it back?
 a Maybe! Before a game starts, the menu keeps a dated copy of its save in saves/backups/: five per game, never the same one twice.
 a On the game's Game info, go down to the Saves tab, press A and choose "Restore save...". The save you have now is kept too.
+q Can I keep notes on a game?
+a Yes! On the game's Game info, go down to the Notes tab, press A and choose "Write a note...": up to 200 characters, for a hint, a code or where you stopped.
+a Each player has their own notes. Keeping a note empty takes it away.
 q How is time played counted?
 a From starting a game until the menu comes back: by RESET, or by the power switch if the console is back on within 4 hours. It shows in the Played box on the info page.
 a Sort By > Time Played puts your most played games first.

@@ -53,6 +53,9 @@ void game_info_tabs_rows_clear (void);
  */
 void game_info_tabs_row (const char *label, const char *value, menu_font_style_t style, int action, const char *verb);
 
+/** A text at the top of the shown tab, wrapped to its width, above its rows (a note); "" for none. Cleared with the rows. */
+void game_info_tabs_text (const char *text);
+
 /**
  * ▲▼, A on the rail and B inside a tab, each frame before the screen's own buttons.
  * @return true if it used the press.

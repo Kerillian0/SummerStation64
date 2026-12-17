@@ -58,6 +58,9 @@ void letter_wheel_short_name_begin (const char *prompt, const char *start, int l
 /** The same for a file name (file_rename.h): up to 100 characters. */
 void letter_wheel_file_name_begin (const char *prompt, const char *start, void (*done) (menu_t *menu, const char *name));
 
+/** The same for a game's note (game_notes.h): up to 200 characters; the keyboard adds : ? /. */
+void letter_wheel_note_begin (const char *prompt, const char *start, void (*done) (menu_t *menu, const char *note));
+
 /** Right after a *_name_begin(): START may keep an empty name (for names where empty means "the usual one"). */
 void letter_wheel_name_allow_empty (void);
 

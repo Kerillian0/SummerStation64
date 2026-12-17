@@ -51,4 +51,7 @@ void name_keyboard_end (void);
 /** After name_keyboard_begin(): keeping an empty name is allowed (it gives a thing back its usual name). */
 void name_keyboard_allow_empty (void);
 
+/** After name_keyboard_begin(): typing a note, not a name: the bottom row adds : ? / (which a file name can't hold). */
+void name_keyboard_note_keys (void);
+
 #endif /* NAME_KEYBOARD_H__ */

@@ -20,14 +20,16 @@
 #define COLS        (11)
 #define ROWS        (5)
 #define RIGHT_COL   (COLS)
-#define SPACE_COL   (4)     /* the Space key runs from here to the last column */
-static const char *const KEYS[ROWS] = {
+#define NAME_LAST_ROW "()[]"        /* the Space key runs from the next column to the last */
+#define NOTE_LAST_ROW "()[]:?/"     /* a note (name_keyboard_note_keys()) may hold what a file name can't */
+static const char *KEYS[ROWS] = {
     "1234567890-",
     "qwertyuiop_",
     "asdfghjkl'+",
     "zxcvbnm,.!&",
-    "()[]",
+    NAME_LAST_ROW,
 };
+static int space_col = 4;   /* the Space key's first column: the bottom row's length */
 
 typedef enum { SHIFT_OFF, SHIFT_ONCE, SHIFT_CAPS } shift_t;
 
@@ -46,7 +48,7 @@ static int step_way = 0;            /* -1 left, 1 right */
 
 
 static bool on_space (void) {
-    return row == ROWS - 1 && col >= SPACE_COL && col < RIGHT_COL;
+    return row == ROWS - 1 && col >= space_col && col < RIGHT_COL;
 }
 
 /* The right column's key for a row: 0 Erase, 1 Shift, 2 OK. */
@@ -153,6 +155,9 @@ static sprite_t *corner = NULL;     /* rom:/corner.sprite: a 16x16 disc, for the
 static bool empty_ok = false;       /* name_keyboard_allow_empty(): an empty name may be kept */
 
 void name_keyboard_begin (const char *text) {
+    KEYS[ROWS - 1] = NAME_LAST_ROW;
+    space_col = (int) strlen(KEYS[ROWS - 1]);
+    labels_free();      /* the keys may have changed */
     empty_ok = false;
     erase_next = 0;
     row = 1;
@@ -248,6 +253,12 @@ void name_keyboard_allow_empty (void) {
     empty_ok = true;
 }
 
+void name_keyboard_note_keys (void) {
+    KEYS[ROWS - 1] = NOTE_LAST_ROW;
+    space_col = (int) strlen(KEYS[ROWS - 1]);
+    labels_free();
+}
+
 static name_keyboard_result_t finish (const char *text) {
     if (!text[0] && !empty_ok) {
         sound_play_effect(SFX_ERROR);   /* nothing typed yet */
@@ -259,9 +270,9 @@ static name_keyboard_result_t finish (const char *text) {
 static void move (menu_t *menu) {
     if (menu->actions.go_left) {
         if (col == RIGHT_COL) {
-            col = (row == ROWS - 1) ? SPACE_COL : COLS - 1;
+            col = (row == ROWS - 1) ? space_col : COLS - 1;
         } else if (on_space()) {
-            col = SPACE_COL - 1;
+            col = space_col - 1;
         } else if (col > 0) {
             col--;
         } else {
@@ -468,7 +479,7 @@ void name_keyboard_draw (const char *prompt, const char *text, int cursor, int l
     text_at(FIELD_X0, COUNT_Y, FIELD_X1 - FIELD_X0, 26, ALIGN_RIGHT, STL_GRAY, count);
 
     int sy = KB_Y0 + (ROWS - 1) * KEY_H;
-    int sx0 = KB_X0 + SPACE_COL * KEY_W;
+    int sx0 = KB_X0 + space_col * KEY_W;
     int sx1 = KB_X0 + COLS * KEY_W - KEY_GAP;
     int rx0 = KB_X0 + COLS * KEY_W;
     int rx1 = rx0 + RIGHT_W;

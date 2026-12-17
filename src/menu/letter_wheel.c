@@ -46,6 +46,7 @@ static sprite_t *disc = NULL;
    0-9, symbols), kept as typed, with a cursor that L and R move. */
 #define NAME_MAX        (27)
 #define FILE_NAME_MAX   (100)
+#define NOTE_MAX        (200)   /* a game's note (game_notes.h) */
 #define DIGIT_SLOTS     (10)
 #define SYMBOLS         "()[]-_'.,&!+"
 #define SYMBOL_SLOTS    ((int) sizeof(SYMBOLS) - 1)
@@ -53,7 +54,7 @@ typedef enum { PAGE_UPPER, PAGE_LOWER, PAGE_DIGITS, PAGE_SYMBOLS, PAGE_COUNT } p
 static bool naming = false;
 static int name_limit = NAME_MAX;   /* longest name allowed: NAME_MAX, or FILE_NAME_MAX for a file */
 static page_t page = PAGE_UPPER;
-static char name_text[FILE_NAME_MAX + 1];
+static char name_text[NOTE_MAX + 1];
 static int cursor = 0;              /* where A puts the next character (file names; otherwise the end) */
 static const char *name_prompt = "";
 static void (*name_done) (menu_t *menu, const char *name) = NULL;
@@ -345,6 +346,8 @@ static void disc_draw (int x, int y, int radius, color_t color) {
 static bool keyboard = false;       /* naming with the keyboard (option `name_entry`), not the dial */
 static bool name_empty_ok = false;  /* letter_wheel_name_allow_empty() */
 
+static bool note_keys = false;      /* letter_wheel_note_begin(): the keyboard adds : ? / */
+
 static void name_begin (const char *prompt, const char *start, int limit, void (*done) (menu_t *menu, const char *name)) {
     name_limit = limit;
     snprintf(name_text, (size_t) limit + 1, "%s", start ? start : "");
@@ -358,6 +361,9 @@ static void name_begin (const char *prompt, const char *start, int limit, void (
     keyboard = (options_get(OPTION_NAME_ENTRY) == NAME_ENTRY_KEYBOARD);
     if (keyboard) {
         name_keyboard_begin(name_text);
+        if (note_keys) {
+            name_keyboard_note_keys();
+        }
     } else if (!disc) {
         disc = sprite_load("rom:/menu/sprites/corner.sprite");
     }
@@ -369,7 +375,7 @@ static void name_finish (menu_t *menu) {
     while (n > 0 && name_text[n - 1] == ' ') {
         name_text[--n] = '\0';
     }
-    char name[FILE_NAME_MAX + 1];
+    char name[NOTE_MAX + 1];
     snprintf(name, sizeof(name), "%s", name_text);     /* as typed */
     naming = false;
     name_keyboard_end();
@@ -387,6 +393,12 @@ void letter_wheel_short_name_begin (const char *prompt, const char *start, int l
 
 void letter_wheel_file_name_begin (const char *prompt, const char *start, void (*done) (menu_t *menu, const char *name)) {
     name_begin(prompt, start, FILE_NAME_MAX, done);
+}
+
+void letter_wheel_note_begin (const char *prompt, const char *start, void (*done) (menu_t *menu, const char *note)) {
+    note_keys = true;
+    name_begin(prompt, start, NOTE_MAX, done);
+    note_keys = false;
 }
 
 void letter_wheel_name_allow_empty (void) {
