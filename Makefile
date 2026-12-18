@@ -268,6 +268,7 @@ IMAGES = \
 	sparkle.png \
 	glow.png \
 	settings_icons.png \
+	accessory_icons.png \
 	overlay_snow.png \
 	overlay_leaf.png \
 	overlay_petal.png \
@@ -287,6 +288,7 @@ $(FILESYSTEM_DIR)/menu/sprites/mark_question.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/corner.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/edge_corner.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/settings_icons.sprite: MKSPRITE_FLAGS=--format I4
+$(FILESYSTEM_DIR)/menu/sprites/accessory_icons.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/avatar_disc.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/logo_holo.sprite: MKSPRITE_FLAGS=--format RGBA16
 $(FILESYSTEM_DIR)/menu/sprites/logo_stripes.sprite: MKSPRITE_FLAGS=--format RGBA16

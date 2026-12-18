@@ -859,6 +859,99 @@ static bool known (const char *text) {
     return text && text[0] != '\0' && strcmp(text, "Not specified") != 0;
 }
 
+/* Overview's accessory row, as on the back of a game's box: badges with a
+   small icon and one word each (rom:/accessory_icons.sprite, 16 x 16 icons
+   side by side in this order, made by make_icons.py; 640 bytes, kept). */
+enum { ACC_PLAYERS, ACC_RUMBLE, ACC_CONTROLLER_PAK, ACC_EXPANSION, ACC_TRANSFER, ACC_COUNT };
+#define ACC_ICON        (16)
+#define ACC_HEIGHT      (20)    /* as tall as the other badges */
+#define ACC_PAD         (6)
+#define ACC_ICON_GAP    (4)
+#define ACC_SPACING     (6)
+
+static color_t accessory_color (menu_font_style_t style) {
+    switch (style) {
+        case STL_GREEN: return RGBA32(0x70, 0xFF, 0x70, 0xFF);
+        case STL_ORANGE: return RGBA32(0xFF, 0x99, 0x00, 0xFF);
+        default: return theme_get()->text;
+    }
+}
+
+static void draw_accessories (rom_info_t *info, const game_data_t *data, int x, int y, int x1) {
+    static sprite_t *icons = NULL;
+    if (!icons) {
+        icons = sprite_load("rom:/menu/sprites/accessory_icons.sprite");
+    }
+
+    struct { int icon; const char *word; menu_font_style_t style; rdpq_paragraph_t *layout; int width; } chips[ACC_COUNT];
+    int count = 0;
+
+    char players[8];
+    int how_many = (data && data->players > 0) ? data->players : (int) info->meta.num_players;
+    snprintf(players, sizeof(players), (how_many > 1) ? "1-%d" : "1", how_many);
+    chips[count++] = (typeof(chips[0])) { ACC_PLAYERS, players, STL_DEFAULT };
+    if (info->features.expansion_pak == EXPANSION_PAK_REQUIRED) {
+        /* A warning only when the console has none. */
+        chips[count++] = is_memory_expanded()
+            ? (typeof(chips[0])) { ACC_EXPANSION, "Expansion", STL_GREEN }
+            : (typeof(chips[0])) { ACC_EXPANSION, "Needed", STL_ORANGE };
+    } else if (info->features.expansion_pak == EXPANSION_PAK_RECOMMENDED) {
+        chips[count++] = (typeof(chips[0])) { ACC_EXPANSION, "Expansion", STL_GREEN };
+    }
+    if (info->features.rumble_pak) {
+        chips[count++] = (typeof(chips[0])) { ACC_RUMBLE, "Rumble", STL_DEFAULT };
+    }
+    if (info->features.controller_pak) {
+        chips[count++] = (typeof(chips[0])) { ACC_CONTROLLER_PAK, "Controller", STL_DEFAULT };
+    }
+    if (info->features.transfer_pak) {
+        chips[count++] = (typeof(chips[0])) { ACC_TRANSFER, "Transfer", STL_DEFAULT };
+    }
+
+    /* Lay out each word; while the row is too wide, the last badges show
+       only their icon (never the orange warning). */
+    int total = 0;
+    for (int i = 0; i < count; i++) {
+        int nbytes = strlen(chips[i].word);
+        chips[i].layout = rdpq_paragraph_build(&(rdpq_textparms_t) {
+            .height = ACC_HEIGHT,
+            .valign = VALIGN_CENTER,
+            .wrap = WRAP_NONE,
+            .style_id = chips[i].style,
+        }, FNT_DEFAULT, chips[i].word, &nbytes);
+        chips[i].width = ACC_PAD + ACC_ICON + ACC_ICON_GAP + (int) (chips[i].layout->bbox.x1 - chips[i].layout->bbox.x0) + ACC_PAD;
+        total += chips[i].width + (i ? ACC_SPACING : 0);
+    }
+    for (int i = count - 1; i >= 0 && total > x1 - x; i--) {
+        if (chips[i].style != STL_ORANGE) {
+            total -= chips[i].width - (ACC_PAD + ACC_ICON + ACC_PAD);
+            chips[i].width = ACC_PAD + ACC_ICON + ACC_PAD;
+            rdpq_paragraph_free(chips[i].layout);
+            chips[i].layout = NULL;
+        }
+    }
+
+    color_t back = theme_get()->tab_inactive;
+    for (int i = 0; i < count; i++) {
+        games_ui_round_fill(x, y, x + chips[i].width, y + ACC_HEIGHT, back);
+        if (icons) {
+            rdpq_mode_push();
+                rdpq_set_mode_standard();
+                rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,PRIM), (0,0,0,TEX0)));
+                rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+                rdpq_set_prim_color(accessory_color(chips[i].style));
+                rdpq_sprite_blit(icons, x + ACC_PAD, y + (ACC_HEIGHT - ACC_ICON) / 2,
+                    &(rdpq_blitparms_t) { .s0 = chips[i].icon * ACC_ICON, .width = ACC_ICON });
+            rdpq_mode_pop();
+        }
+        if (chips[i].layout) {
+            rdpq_paragraph_render(chips[i].layout, x + ACC_PAD + ACC_ICON + ACC_ICON_GAP, y);
+            rdpq_paragraph_free(chips[i].layout);
+        }
+        x += chips[i].width + ACC_SPACING;
+    }
+}
+
 /* Overview's two lines of facts, under the badges. */
 #define FACTS_LINE_Y    (176)
 #define FACTS_LINE_STEP (22)
@@ -959,25 +1052,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     if (game_info_tabs_current() != GAME_INFO_TAB_OVERVIEW) {
         game_info_tabs_draw_rows(TEXT_X, BADGES_Y, X1, DESC_Y + DESC_HEIGHT, panel_color());
     } else {
-        /* What the game supports. */
-        int x = TEXT_X - 6;
-        if (info->features.expansion_pak == EXPANSION_PAK_REQUIRED) {
-            /* A warning only when the console has none. */
-            x = is_memory_expanded()
-                ? games_ui_badge(x, BADGES_Y, "Uses Expansion Pak", STL_GREEN, true)
-                : games_ui_badge(x, BADGES_Y, "Needs Expansion Pak", STL_ORANGE, true);
-        } else if (info->features.expansion_pak == EXPANSION_PAK_RECOMMENDED) {
-            x = games_ui_badge(x, BADGES_Y, "Expansion Pak", STL_GREEN, true);
-        }
-        if (info->features.rumble_pak && x < X1 - 70) {
-            x = games_ui_badge(x, BADGES_Y, "Rumble", STL_DEFAULT, true);
-        }
-        if (info->features.controller_pak && x < X1 - 130) {
-            x = games_ui_badge(x, BADGES_Y, "Controller Pak", STL_DEFAULT, true);
-        }
-        if (info->features.transfer_pak && x < X1 - 120) {
-            x = games_ui_badge(x, BADGES_Y, "Transfer Pak", STL_DEFAULT, true);
-        }
+        draw_accessories(info, data, TEXT_X - 6, BADGES_Y, X1);
 
         int peek = save_peek_height();
         bool description_shown = true;

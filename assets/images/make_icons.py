@@ -485,3 +485,51 @@ for i, draw in enumerate(PAGE_ICONS):
     strip.paste(page_icon(draw), (i * ICON, 0))
 strip.save("settings_icons.png")
 print(f"settings_icons.png: {len(PAGE_ICONS)} icons of {ICON} x {ICON}")
+
+# Game info's accessory row (Overview): what a game works with, each icon
+# beside a short word in a badge, as on the back of a game's box. 16 x 16
+# each, side by side in the order of game_info_ui.c's ACC_ list, white in
+# 16 shades (4 bits a pixel: 640 bytes), tinted by the menu like the text.
+ACC = 16
+def acc_players(d, k):      # two people, one behind the other: the players count goes beside them
+    d.ellipse(p(k, 8.6, 1, 13.4, 5.8), fill=150)            # the one behind, dimmer
+    d.chord(p(k, 6.6, 7, 15.4, 19), start=180, end=360, fill=150)
+    d.ellipse(p(k, 2.6, 2.6, 8.4, 8.4), fill=0)             # a gap round the one in front
+    d.chord(p(k, -0.4, 9, 11.4, 21.6), start=180, end=360, fill=0)
+    d.ellipse(p(k, 3.2, 3.2, 7.8, 7.8), fill=W)             # the one in front
+    d.chord(p(k, 0.4, 9.8, 10.6, 21), start=180, end=360, fill=W)
+def acc_rumble(d, k):       # a pak shaking: a block with two bold marks either side
+    d.rounded_rectangle(p(k, 4, 2, 12, 14), radius=1.4 * k, fill=W)
+    d.rectangle(p(k, 5.6, 3.8, 10.4, 5.2), fill=0)
+    for x in (0.4, 13.6):
+        d.rounded_rectangle(p(k, x, 3.5, x + 2, 7), radius=0.8 * k, fill=W)
+        d.rounded_rectangle(p(k, x, 9, x + 2, 12.5), radius=0.8 * k, fill=W)
+def acc_controller_pak(d, k):   # a memory card: a flat block, its contacts along the top
+    d.rounded_rectangle(p(k, 2, 1.5, 14, 14.5), radius=1.5 * k, fill=W)
+    for x in (4, 6.4, 8.8, 11.2):
+        d.rectangle(p(k, x, 1.5, x + 1.2, 4.4), fill=0)
+    d.rounded_rectangle(p(k, 4.2, 7, 11.8, 12.4), radius=1 * k, fill=0)
+    d.rectangle(p(k, 5.4, 8.4, 10.6, 9.2), fill=W)
+def acc_expansion(d, k):    # the Expansion Pak's lid from the front, with its air holes
+    d.rounded_rectangle(p(k, 1.5, 2.5, 14.5, 13.5), radius=1.5 * k, fill=W)
+    for row in range(3):
+        for col in range(4):
+            x = 4.0 + col * 2.7
+            y = 5.2 + row * 2.8
+            d.ellipse(p(k, x - 0.8, y - 0.8, x + 0.8, y + 0.8), fill=0)
+def acc_transfer(d, k):     # a pak with a Game Boy cartridge standing in its slot
+    d.rounded_rectangle(p(k, 1, 8, 15, 15.5), radius=1.5 * k, fill=W)
+    d.rectangle(p(k, 3.5, 7, 12.5, 9.4), fill=0)            # the slot
+    d.polygon([(x * k, y * k) for x, y in [(4.5, 0.5), (11.5, 0.5), (11.5, 7.5), (4.5, 7.5)]], fill=W)
+    d.polygon([(x * k, y * k) for x, y in [(10, 0.5), (11.5, 0.5), (11.5, 2)]], fill=0)   # the cartridge's cut corner
+    d.rectangle(p(k, 5.8, 2.2, 10.2, 5.8), fill=0)          # its label
+ACC_ICONS = [acc_players, acc_rumble, acc_controller_pak, acc_expansion, acc_transfer]
+def acc_icon(draw):
+    big = Image.new("L", (ACC * SCALE, ACC * SCALE), 0)
+    draw(ImageDraw.Draw(big), SCALE)
+    return shrink(big, ACC, ACC).point(lambda v: (v // 17) * 17)
+acc_strip = Image.new("L", (ACC * len(ACC_ICONS), ACC), 0)
+for i, draw in enumerate(ACC_ICONS):
+    acc_strip.paste(acc_icon(draw), (i * ACC, 0))
+acc_strip.save("accessory_icons.png")
+print(f"accessory_icons.png: {len(ACC_ICONS)} icons of {ACC} x {ACC}")
