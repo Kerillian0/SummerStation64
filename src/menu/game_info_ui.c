@@ -46,6 +46,10 @@ typedef struct {
     int facts_y;                /* Overview's two lines of facts, or the save panel */
     int rail_w, rail_y;         /* the tab buttons */
     bool poster;                /* the cover with no ring, its edges fading into the backdrop */
+    int title_shift;            /* the title or logo moved up (-) from its usual place */
+    int maker_y;                /* the genre line's baseline */
+    bool maker_short;           /* the genre line without the developer (on Details) */
+    int badges_y;               /* the accessory badges */
 } page_layout_t;
 
 #define RAIL_WIDTH      (176)   /* the box and the clip: N64 boxes are wider than tall, so this sets their size */
@@ -59,6 +63,7 @@ static const page_layout_t classic_layout = {
     .text_x = X0, .text_w = (X1 - 176) - X0 - 16,
     .desc_x0 = X0, .desc_x1 = X1, .desc_y = 182 + 46 + 8, .desc_h = 140,
     .content_x = X0, .rows_y = 182, .facts_y = 182,
+    .maker_y = 58, .badges_y = 146,
 };
 static const page_layout_t tabbed_layout = {
     .cover_x = X0, .cover_y = 44, .cover_w = RAIL_WIDTH, .cover_h = BOX_COVER_H,
@@ -66,12 +71,17 @@ static const page_layout_t tabbed_layout = {
     .desc_x0 = TABBED_TEXT_X, .desc_x1 = X1, .desc_y = 222, .desc_h = 154,   /* down to just above the button hints */
     .content_x = TABBED_TEXT_X, .rows_y = 146, .facts_y = 176,  /* the rows from the badges' place down */
     .rail_w = RAIL_WIDTH, .rail_y = RAIL_TABS_Y,
+    .maker_y = 58, .badges_y = 146,     /* the genre line above the title, the badges under it */
 };
 
 /* Hero: the cover up to 256 x 176 (about 1.6 times its size), well inside
    the edges a CRT shows (300 x 216 reaching past them looked edge to edge on
    the owner's TV), its right edge 16 px past the text's; from the top line
-   down to the tabs and the shown tab, its fading bottom edge just above them. */
+   down to the tabs and the shown tab, its fading bottom edge just above them.
+   The title or logo, the genre line and the badges in a column left of it
+   (228 px, logos shrink to fit), so nothing lies over the cover or the clip:
+   the title from the top line, then the genre line (no developer: it's on
+   Details), then the badges. */
 #define HERO_COVER_W    (256)
 #define HERO_COVER_H    (176)
 #define HERO_RAIL_W     (106)   /* the tab buttons, "Overview" with room */
@@ -79,11 +89,12 @@ static const page_layout_t tabbed_layout = {
 #define HERO_CONTENT_X  (X0 + HERO_RAIL_W + 10)
 static const page_layout_t hero_layout = {
     .cover_x = X1 + 16 - HERO_COVER_W, .cover_y = HERO_TOP - HERO_COVER_H, .cover_w = HERO_COVER_W, .cover_h = HERO_COVER_H,
-    .text_x = X0, .text_w = 288,    /* logos are made to fit 288 */
+    .text_x = X0, .text_w = (X1 + 16 - HERO_COVER_W) - 12 - X0,
     .desc_x0 = HERO_CONTENT_X, .desc_x1 = X1, .desc_y = HERO_TOP + 46, .desc_h = 376 - (HERO_TOP + 46),
     .content_x = HERO_CONTENT_X, .rows_y = HERO_TOP, .facts_y = HERO_TOP,
     .rail_w = HERO_RAIL_W, .rail_y = HERO_TOP,
     .poster = true,
+    .title_shift = -20, .maker_y = 146, .maker_short = true, .badges_y = 164,
 };
 static const page_layout_t *page_layout = &classic_layout;
 
@@ -97,14 +108,14 @@ static const page_layout_t *page_layout = &classic_layout;
 #define CONTENT_X       (page_layout->content_x)
 #define TITLE_WIDTH     (page_layout->text_w)
 #define MAKER_Y         (44)
-#define TITLE_Y         (66)
+#define TITLE_Y         (66 + page_layout->title_shift)
 #define TITLE_HEIGHT    (72)    /* two lines of the big font */
 #define TITLE_MAIN_HEIGHT   (36)    /* a "Series - Subtitle" name: the series on one big line... */
 #define SUBTITLE_Y      (TITLE_Y + 34)
 #define SUBTITLE_HEIGHT (40)        /* ...and the subtitle smaller under it */
-#define LOGO_Y          (64)        /* the title logo, in the name's place: from just under the maker... */
+#define LOGO_Y          (64 + page_layout->title_shift)     /* the title logo, in the name's place: from just under the maker... */
 #define LOGO_HEIGHT     (78)        /* ...to just above the badges (scripts/fetch_logos.py makes them to fit 288 x this) */
-#define BADGES_Y        (146)
+#define BADGES_Y        (page_layout->badges_y)
 
 /* Three boxes of facts */
 #define FACTS_Y         (182)
@@ -1188,11 +1199,13 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     }
     game_info_tabs_draw_rail(X0, base->rail_y, X0 + base->rail_w, base->desc_y + base->desc_h);
 
-    /* The genre, when it came out and who made it, above the title: the
-       developer last, so a long name is what gets cut short, not the date. */
+    /* The genre, when it came out and who made it, above the title (Hero:
+       under it, without the developer): the developer last, so a long name
+       is what gets cut short, not the date. */
     const game_data_t *data = game_data_find(info->game_code);
     const char *genre = (data && data->genre[0]) ? data->genre : NULL;
-    if (genre || known(info->meta.author) || known(info->meta.release_date)) {
+    const char *author = (!base->maker_short && known(info->meta.author)) ? info->meta.author : NULL;
+    if (genre || author || known(info->meta.release_date)) {
         char released[32] = "";
         if (known(info->meta.release_date)) {
             format_date(released, sizeof(released), info->meta.release_date);
@@ -1201,12 +1214,12 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
             .width = TITLE_WIDTH,
             .wrap = WRAP_ELLIPSES,
             .style_id = STL_GRAY,
-        }, FNT_DEFAULT, TEXT_X, MAKER_Y + 14, "%s%s%s%s%s",
+        }, FNT_DEFAULT, TEXT_X, base->maker_y, "%s%s%s%s%s",
             genre ? genre : "",
-            (genre && (released[0] || known(info->meta.author))) ? " \xC2\xB7 " : "",
+            (genre && (released[0] || author)) ? " \xC2\xB7 " : "",
             released,
-            (released[0] && known(info->meta.author)) ? " \xC2\xB7 " : "",
-            known(info->meta.author) ? info->meta.author : "");
+            (released[0] && author) ? " \xC2\xB7 " : "",
+            author ? author : "");
     }
 
     if (view->logo) {
