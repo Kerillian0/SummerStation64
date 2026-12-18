@@ -115,8 +115,15 @@ void games_filter_folder (menu_t *menu, const char *folder, bool list_loaded);
 /** The Folders tab is about to show its own list: keep the Games list's marks aside (browser.c parks the list itself). */
 void games_filter_park (void);
 
-/** The parked Games list is back in menu->browser.list: its marks with it. */
-void games_filter_unpark (void);
+/**
+ * The parked Games list is coming back: its marks with it. True if the filter
+ * changed while it was away (a folder tab, a shelf or a collection left from
+ * the Folders tab): call games_filter_show_again() once the list is back.
+ */
+bool games_filter_unpark (void);
+
+/** Show the Games list again through the current filter (after games_filter_unpark()). */
+void games_filter_show_again (menu_t *menu);
 
 /** Give up the parked marks. Returns how many entries the parked list held (shown and hidden), for freeing their names. */
 int games_filter_drop_parked (void);

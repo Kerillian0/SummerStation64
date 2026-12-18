@@ -574,6 +574,12 @@ static struct {
     int marks_count, total;
     int16_t *group, *rgroup;
     uint8_t *players;
+    /* What the list showed when it was parked: a tab switched on the way
+       (a folder tab, a shelf or a collection, then Folders, then Games)
+       changes the filter while the list is away, with nothing to show it on. */
+    filter_t current;
+    int collection;
+    char folder_prefix[sizeof(folder_prefix)];
 } parked;
 
 void games_filter_park (void) {
@@ -585,6 +591,9 @@ void games_filter_park (void) {
     parked.group = group;
     parked.rgroup = rgroup;
     parked.players = players;
+    parked.current = current;
+    parked.collection = collection;
+    snprintf(parked.folder_prefix, sizeof(parked.folder_prefix), "%s", folder_prefix);
     marks = NULL;
     group = rgroup = NULL;
     players = NULL;
@@ -593,10 +602,12 @@ void games_filter_park (void) {
     collections_park();
 }
 
-void games_filter_unpark (void) {
+bool games_filter_unpark (void) {
     if (!parked.held) {
-        return;
+        return false;
     }
+    bool changed = parked.current != current || parked.collection != collection
+                || strcmp(parked.folder_prefix, folder_prefix) != 0;
     games_filter_forget();
     marks = parked.marks;
     marks_count = parked.marks_count;
@@ -606,6 +617,13 @@ void games_filter_unpark (void) {
     players = parked.players;
     parked.held = false;
     collections_unpark();
+    return changed;
+}
+
+void games_filter_show_again (menu_t *menu) {
+    if (total > 0) {
+        reapply(menu);
+    }
 }
 
 int games_filter_drop_parked (void) {

@@ -366,7 +366,7 @@ static bool games_list_unpark (menu_t *menu) {
         return false;
     }
     browser_list_free(menu);    // the Folders list
-    games_filter_unpark();
+    bool refilter = games_filter_unpark();
     menu->browser.list = parked_games.list;
     menu->browser.list_capacity = parked_games.capacity;
     menu->browser.entries = parked_games.entries;
@@ -374,6 +374,9 @@ static bool games_list_unpark (menu_t *menu) {
     menu->browser.entry = (menu->browser.selected >= 0 && menu->browser.selected < menu->browser.entries)
                         ? &menu->browser.list[menu->browser.selected] : NULL;
     parked_games.held = false;
+    if (refilter) {
+        games_filter_show_again(menu);  // e.g. a folder tab, then Folders, then Games: not the folder's games
+    }
     return true;
 }
 
