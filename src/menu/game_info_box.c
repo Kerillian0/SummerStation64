@@ -142,6 +142,7 @@ bool game_info_box_draw (surface_t *front, int x, int y, int w, int h, float amo
         .bright = 255,
         .alpha = 255,
     };
+    carousel_art_fill_edges(&art);  /* the sides borrow the top label, as on the cover rows */
     box3d_draw(&art, x, y, w, h, &pose);
     return true;
 }

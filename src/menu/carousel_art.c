@@ -851,7 +851,7 @@ static void edges_update (menu_t *menu, uint64_t now) {
 
 /* Fill Box Edges (feature `fill_box_edges`): a box missing its top or a
    side borrows an edge picture it has (box3d.c turns it to fit). */
-static void fill_edges (box3d_art_t *art) {
+void carousel_art_fill_edges (box3d_art_t *art) {
     if (!features_enabled(FEATURE_FILL_BOX_EDGES) || art->cartridge) {
         return;
     }
@@ -966,7 +966,7 @@ bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int 
         art.right = art.left;   /* an emulator game's one spine picture (retro.h) */
     }
     art.back = (side != IMAGE_BOXART_FRONT);
-    fill_edges(&art);
+    carousel_art_fill_edges(&art);
     if (slot->cart) {
         art.cartridge = true;
         art.top = art.left = art.right = NULL;
@@ -1045,7 +1045,7 @@ bool carousel_art_draw_side_box (menu_t *menu, int index, int x0, int y0, int w,
     } else if (carousel_art_tint_state(menu, index, &tint) == ART_TINT_KNOWN) {
         art.side = tint;
     }
-    fill_edges(&art);
+    carousel_art_fill_edges(&art);
     /* Sized at the selected box's resting angles, so a box turned further
        comes out narrower, as it should. */
     box3d_pose_t pose = { .yaw = yaw, .pitch = BOX_PITCH, .amount = 1.0f, .fit_yaw = BOX_YAW, .fit_pitch = BOX_PITCH };

@@ -21,6 +21,7 @@
 
 #include <stdbool.h>
 
+#include "box3d.h"
 #include "menu_state.h"
 
 /**
@@ -143,6 +144,13 @@ void carousel_art_log_waiting (void);
 
 /** The code a cover's pictures (and clip) go by, if the game list knows it already: no card read. */
 bool carousel_art_code (menu_t *menu, int index, char code[5]);
+
+/**
+ * Fill Box Edges (feature `fill_box_edges`): a box missing its top or a side
+ * borrows an edge picture it has (box3d.c turns it to fit). Most covers come
+ * with a top label only, so their sides show it too. Nothing for a cartridge.
+ */
+void carousel_art_fill_edges (box3d_art_t *art);
 
 /**
  * 3D Box with a clip (cover_clip.h): the selected box, its front showing the
