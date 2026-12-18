@@ -12,7 +12,6 @@
 #include "game_info_ui.h"
 #include "game_info_tabs.h"
 #include "art_tint.h"
-#include "baked_art.h"
 #include "dump_check.h"
 #include "games_filter.h"
 #include "games_ui.h"
@@ -35,7 +34,7 @@
    and maker top left, three boxes of facts and the description across the
    width. A game's page, Box: a rail down the left (the box, the tabs under
    it, game_info_tabs.c), the title and the shown tab to its right. Hero:
-   the front cover big at the top right, fading into the backdrop, the title
+   the front cover big at the top right in its ring, the title
    and badges top left, the tabs and the shown tab under them. */
 typedef struct {
     int cover_x, cover_y, cover_w, cover_h;
@@ -45,7 +44,7 @@ typedef struct {
     int rows_y;                 /* where a tab's rows start */
     int facts_y;                /* Overview's two lines of facts, or the save panel */
     int rail_w, rail_y;         /* the tab buttons */
-    bool poster;                /* the cover with no ring, its edges fading into the backdrop */
+    bool poster;                /* the ring as a frame round the cover, its see-through parts left out */
     int title_shift;            /* the title or logo moved up (-) from its usual place */
     int maker_y;                /* the genre line's baseline */
     bool maker_short;           /* the genre line without the developer (on Details) */
@@ -74,21 +73,22 @@ static const page_layout_t tabbed_layout = {
     .maker_y = 58, .badges_y = 146,     /* the genre line above the title, the badges under it */
 };
 
-/* Hero: the cover up to 256 x 176 (about 1.6 times its size), well inside
+/* Hero: the cover up to 232 x 160 (about 1.45 times its size), well inside
    the edges a CRT shows (300 x 216 reaching past them looked edge to edge on
-   the owner's TV), its right edge 16 px past the text's; from the top line
-   down to the tabs and the shown tab, its fading bottom edge just above them.
+   the owner's TV), its right edge 16 px past the text's; from near the top
+   line down to 10 px above the tabs and the shown tab.
    The title or logo, the genre line and the badges in a column left of it
-   (228 px, logos shrink to fit), so nothing lies over the cover or the clip:
+   (252 px, logos shrink to fit), so nothing lies over the cover or the clip:
    the title from the top line, then the genre line (no developer: it's on
    Details), then the badges. */
-#define HERO_COVER_W    (256)
-#define HERO_COVER_H    (176)
+#define HERO_COVER_W    (232)
+#define HERO_COVER_H    (160)
 #define HERO_RAIL_W     (106)   /* the tab buttons, "Overview" with room */
-#define HERO_TOP        (216)   /* the tabs and the shown tab */
+#define HERO_TOP        (200)   /* the tabs and the shown tab, just under the badges */
 #define HERO_CONTENT_X  (X0 + HERO_RAIL_W + 10)
 static const page_layout_t hero_layout = {
-    .cover_x = X1 + 16 - HERO_COVER_W, .cover_y = HERO_TOP - HERO_COVER_H, .cover_w = HERO_COVER_W, .cover_h = HERO_COVER_H,
+    .cover_x = X1 + 16 - HERO_COVER_W, .cover_y = HERO_TOP - HERO_COVER_H - 10,     /* 10 px clear of the tabs */
+    .cover_w = HERO_COVER_W, .cover_h = HERO_COVER_H,
     .text_x = X0, .text_w = (X1 + 16 - HERO_COVER_W) - 12 - X0,
     .desc_x0 = HERO_CONTENT_X, .desc_x1 = X1, .desc_y = HERO_TOP + 46, .desc_h = 376 - (HERO_TOP + 46),
     .content_x = HERO_CONTENT_X, .rows_y = HERO_TOP, .facts_y = HERO_TOP,
@@ -329,114 +329,6 @@ static color_t cover_ring_color (void) {
     return (ring_tint_ready && art_tint_on_game_info()) ? ring_tint : theme_get()->accent;
 }
 
-/* Hero: the cover with its left and bottom edges see-through, fading into
-   the theme's background. Drawn as textured triangles in bands of rows, like
-   a 3D box's face (box3d.c): the middle solid with no blending, the edges
-   with a see-through amount per corner. The amounts stop just short of
-   fully clear and fully solid: the chip's shading can overshoot at a
-   triangle's edge and wrap round (a bright line where it should be clear).
-   `fade` 0 draws it all solid (the cover flying in), 1 the full fade. */
-#define POSTER_FADE_LEFT    (110)
-#define POSTER_FADE_BOTTOM  (60)
-
-static float poster_alpha (float px, float py, float x, float y1, float left, float bottom, float fade) {
-    float rx = (px - x) / left, ry = (y1 - py) / bottom;
-    rx = (rx < 0.0f) ? 0.0f : (rx > 1.0f) ? 1.0f : rx;
-    ry = (ry < 0.0f) ? 0.0f : (ry > 1.0f) ? 1.0f : ry;
-    float a = 1.0f - fade * (1.0f - rx * ry);
-    return (a < 0.015f) ? 0.015f : (a > 0.985f) ? 0.985f : a;
-}
-
-static void poster_quad (float x0, float y0, float x1, float y1, int s0, int t0, int s1, int t1,
-                         float x, float bottom_y, float left, float bottom, float fade) {
-    float v[4][9];
-    float px[4] = { x0, x1, x1, x0 }, py[4] = { y0, y0, y1, y1 };
-    int ps[4] = { s0, s1, s1, s0 }, pt[4] = { t0, t0, t1, t1 };
-    for (int i = 0; i < 4; i++) {
-        v[i][0] = px[i]; v[i][1] = py[i];
-        v[i][2] = v[i][3] = v[i][4] = 1.0f;
-        v[i][5] = poster_alpha(px[i], py[i], x, bottom_y, left, bottom, fade);
-        v[i][6] = ps[i]; v[i][7] = pt[i]; v[i][8] = 1.0f;
-    }
-    rdpq_triangle(&TRIFMT_SHADE_TEX, v[0], v[1], v[2]);
-    rdpq_triangle(&TRIFMT_SHADE_TEX, v[0], v[2], v[3]);
-}
-
-static bool draw_poster (surface_t *image, float x, float y, float w, float h, float fade) {
-    tex_format_t format = surface_get_format(image);
-    if (format != FMT_RGBA16 && format != FMT_CI8) {
-        return false;
-    }
-    int iw = image->width, ih = image->height;
-    int line_bytes = (format == FMT_CI8) ? ((iw + 7) & ~7) : (((iw * 2) + 7) & ~7);
-    int band = (((format == FMT_RGBA16) ? 4096 : 2048) / line_bytes) - 1;   /* rows a load holds, one kept for smoothing */
-    if (band < 1) {
-        return false;
-    }
-    float sx = w / iw, sy = h / ih;
-    float left = (w / 2 < POSTER_FADE_LEFT) ? w / 2 : POSTER_FADE_LEFT;
-    float bottom = (h / 2 < POSTER_FADE_BOTTOM) ? h / 2 : POSTER_FADE_BOTTOM;
-    /* The see-through parts, in whole texels: columns [0, s_fade), rows [t_fade, ih). */
-    int s_fade = (fade > 0.0f) ? (int) ceilf(left / sx) : 0;
-    int t_fade = (fade > 0.0f) ? ih - (int) ceilf(bottom / sy) : ih;
-    if (s_fade > iw) s_fade = iw;
-    if (t_fade < 0) t_fade = 0;
-    float y1 = y + h;
-
-    rdpq_mode_push();
-        rdpq_set_mode_standard();
-        rdpq_mode_filter(FILTER_BILINEAR);
-        baked_art_tlut(image);      /* a 256-colour cover's colour table */
-        for (int t0 = 0; t0 < ih; t0 += band) {
-            int t1 = (t0 + band < ih) ? (t0 + band) : ih;
-            rdpq_tex_upload_sub(TILE0, image, NULL, 0, t0, iw, (t1 + 1 < ih) ? (t1 + 1) : ih);
-            /* The band's rows above the bottom fade, then those in it. */
-            int cuts[3] = { t0, (t_fade > t0 && t_fade < t1) ? t_fade : t1, t1 };
-            for (int part = 0; part < 2; part++) {
-                int ta = cuts[part], tb = cuts[part + 1];
-                if (ta >= tb) {
-                    continue;
-                }
-                float ya = y + ta * sy, yb = y + tb * sy;
-                bool solid_rows = tb <= t_fade;
-                int s_solid = solid_rows ? s_fade : 0;
-                if (s_solid < iw && solid_rows) {
-                    /* The solid middle: no blending. */
-                    rdpq_mode_combiner(RDPQ_COMBINER_TEX);
-                    rdpq_mode_blender(0);
-                    float v[4][9];
-                    float px[4] = { x + s_solid * sx, x + w, x + w, x + s_solid * sx }, py[4] = { ya, ya, yb, yb };
-                    int ps[4] = { s_solid, iw, iw, s_solid }, pt[4] = { ta, ta, tb, tb };
-                    for (int i = 0; i < 4; i++) {
-                        v[i][0] = px[i]; v[i][1] = py[i];
-                        v[i][2] = v[i][3] = v[i][4] = v[i][5] = 1.0f;
-                        v[i][6] = ps[i]; v[i][7] = pt[i]; v[i][8] = 1.0f;
-                    }
-                    rdpq_triangle(&TRIFMT_SHADE_TEX, v[0], v[1], v[2]);
-                    rdpq_triangle(&TRIFMT_SHADE_TEX, v[0], v[2], v[3]);
-                }
-                /* The see-through edge parts. */
-                rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,TEX0), (TEX0,0,SHADE,0)));
-                rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
-                if (solid_rows) {
-                    if (s_fade > 0) {
-                        poster_quad(x, ya, x + s_fade * sx, yb, 0, ta, s_fade, tb, x, y1, left, bottom, fade);
-                    }
-                } else {
-                    if (s_fade > 0) {
-                        poster_quad(x, ya, x + s_fade * sx, yb, 0, ta, s_fade, tb, x, y1, left, bottom, fade);
-                    }
-                    if (s_fade < iw) {
-                        poster_quad(x + s_fade * sx, ya, x + w, yb, s_fade, ta, iw, tb, x, y1, left, bottom, fade);
-                    }
-                }
-            }
-        }
-        rdpq_mode_tlut(TLUT_NONE);
-    rdpq_mode_pop();
-    return true;
-}
-
 static void draw_cover (surface_t *image) {
     const theme_t *t = theme_get();
     color_t ring = cover_ring_color();
@@ -475,23 +367,29 @@ static void draw_cover (surface_t *image) {
     cover_note(x, y, x + w, y + h);
 
     /* Ring in the cover's own color, or the accent color as on the Games
-       screen (none round Hero's cover: it fades into the backdrop). */
+       screen. Hero: the ring as a frame only, so a cartridge's see-through
+       parts show the theme's background. */
     if (!page_layout->poster) {
         fill(x - 3, y - 3, x + w + 3, y + h + 3, ring);
         fill(x, y, x + w, y + h, t->panel);
+    } else if (!cover_hidden) {
+        fill(x - 3, y - 3, x + w + 3, y, ring);
+        fill(x - 3, y + h, x + w + 3, y + h + 3, ring);
+        fill(x - 3, y, x, y + h, ring);
+        fill(x + w, y, x + w + 3, y + h, ring);
     }
 
     if (!image) {
         return;
     }
 
-    if (page_layout->poster && draw_poster(image, x, y, image->width * scale_x, image->height * scale_y, animations_ease_out(fly))) {
-        return;     /* Hero: the edges fade in as the cover lands */
-    }
     rdpq_mode_push();
         rdpq_set_mode_standard();
         rdpq_mode_filter(FILTER_BILINEAR);
         rdpq_mode_combiner(RDPQ_COMBINER_TEX);
+        if (page_layout->poster) {
+            rdpq_mode_alphacompare(128);    /* a cartridge's see-through parts, as on the cover rows */
+        }
         rdpq_tex_blit(image, x, y, &(rdpq_blitparms_t) {
             .scale_x = scale_x,
             .scale_y = scale_y,
@@ -573,9 +471,7 @@ static void draw_cover_or_clip (surface_t *image, const char *clip) {
             int y = fly_from[1] + (int) ((ty - fly_from[1]) * e);
             int fw = from_w + (int) ((w - from_w) * e);
             int fh = from_h + (int) ((h - from_h) * e);
-            if (!page_layout->poster) {
-                fill(x - 3, y - 3, x + fw + 3, y + fh + 3, cover_ring_color());
-            }
+            fill(x - 3, y - 3, x + fw + 3, y + fh + 3, cover_ring_color());
             if (video_preview_draw_moving(x, y, fw, fh)) {
                 return;
             }
@@ -592,9 +488,7 @@ static void draw_cover_or_clip (surface_t *image, const char *clip) {
     int y = COVER_Y + (COVER_HEIGHT - h) / 2;
     animations_cover_note(fly_screen, x, y, x + w, y + h);     /* for B: the row's cover flies back from here */
     cover_note(x, y, x + w, y + h);
-    if (!page_layout->poster) {
-        fill(x - 3, y - 3, x + w + 3, y + h + 3, cover_ring_color());
-    }
+    fill(x - 3, y - 3, x + w + 3, y + h + 3, cover_ring_color());
     video_preview_draw(COVER_X, COVER_Y, COVER_WIDTH, COVER_HEIGHT);
 
     float fade = video_preview_fade();
@@ -1185,7 +1079,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     }
     /* The clip goes with the front cover: on the game's other pictures it
        waits, and carries on when the front comes back. Hero: the cover (or
-       the clip) flat and big, the cover's edges fading. */
+       the clip) flat and big in its ring. */
     if (hero) {
         if (view->front_picture) {
             draw_cover_or_clip(image, view->clip);

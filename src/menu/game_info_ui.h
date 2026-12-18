@@ -22,7 +22,7 @@
 /** How a game's page is laid out (option `game_info_layout`, Look > Game Info). */
 typedef enum {
     GAME_INFO_LAYOUT_BOX,       /**< the game's box floating in a column on the left, the tabs under it */
-    GAME_INFO_LAYOUT_HERO,      /**< the front cover big at the top right, fading into the backdrop */
+    GAME_INFO_LAYOUT_HERO,      /**< the front cover big at the top right in its ring, the title and tabs to its left and under it */
     GAME_INFO_LAYOUT_COUNT
 } game_info_layout_t;
 

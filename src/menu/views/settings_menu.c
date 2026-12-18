@@ -645,7 +645,7 @@ static const item_t badge_items[] = {
 
 static const item_t game_info_items[] = {
     CHOICES("Layout", OPTION_GAME_INFO_LAYOUT, GAME_INFO_LAYOUT_COUNT, game_info_ui_layout_name, NULL,
-        "How a game's info screen looks. Box: the game's box floats in a column on the left, the tabs under it. Hero: the front cover big at the top right, fading into the background, the tabs under the title."),
+        "How a game's info screen looks. Box: the game's box floats in a column on the left, the tabs under it. Hero: the front cover big at the top right in its ring, the title beside it and the tabs under them."),
     FEATURE("Scroll Descriptions", FEATURE_DESC_SCROLL, "On Game info, a long description drifts up slowly after 10 seconds; the D-Pad or stick scrolls it by hand. Off cuts it short with ..."),
     SWITCH("Video Previews", video_previews_enabled, true, apply_video_previews, "On Game info, once you rest a moment a short clip of the game plays in the box's or cover's place (a button brings it back), for games with a preview.h264 beside their box art on the card. Needs the Expansion Pak."),
     CHOICES("Clips on Covers", OPTION_COVER_CLIPS, 2, cover_clip_name, NULL,
