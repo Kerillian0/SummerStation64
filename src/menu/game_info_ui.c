@@ -860,12 +860,13 @@ static bool known (const char *text) {
 }
 
 /* Overview's accessory row, as on the back of a game's box: badges with a
-   small icon and one word each (rom:/accessory_icons.sprite, 16 x 16 icons
-   side by side in this order, made by make_icons.py; 640 bytes, kept). */
+   small icon and one word each (rom:/accessory_icons.sprite, 20 x 20 icons
+   side by side in this order, made by make_icons.py; 1 KB, kept). */
 enum { ACC_PLAYERS, ACC_RUMBLE, ACC_CONTROLLER_PAK, ACC_EXPANSION, ACC_TRANSFER, ACC_COUNT };
-#define ACC_ICON        (16)
-#define ACC_HEIGHT      (20)    /* as tall as the other badges */
-#define ACC_PAD         (6)
+#define ACC_ICON        (20)
+#define ACC_HEIGHT      (22)
+#define ACC_ICON_PAD    (4)     /* left of the icon */
+#define ACC_PAD         (6)     /* right of the word, or of a lone icon */
 #define ACC_ICON_GAP    (4)
 #define ACC_SPACING     (6)
 
@@ -919,13 +920,13 @@ static void draw_accessories (rom_info_t *info, const game_data_t *data, int x, 
             .wrap = WRAP_NONE,
             .style_id = chips[i].style,
         }, FNT_DEFAULT, chips[i].word, &nbytes);
-        chips[i].width = ACC_PAD + ACC_ICON + ACC_ICON_GAP + (int) (chips[i].layout->bbox.x1 - chips[i].layout->bbox.x0) + ACC_PAD;
+        chips[i].width = ACC_ICON_PAD + ACC_ICON + ACC_ICON_GAP + (int) (chips[i].layout->bbox.x1 - chips[i].layout->bbox.x0) + ACC_PAD;
         total += chips[i].width + (i ? ACC_SPACING : 0);
     }
     for (int i = count - 1; i >= 0 && total > x1 - x; i--) {
         if (chips[i].style != STL_ORANGE) {
-            total -= chips[i].width - (ACC_PAD + ACC_ICON + ACC_PAD);
-            chips[i].width = ACC_PAD + ACC_ICON + ACC_PAD;
+            total -= chips[i].width - (ACC_ICON_PAD + ACC_ICON + ACC_PAD);
+            chips[i].width = ACC_ICON_PAD + ACC_ICON + ACC_PAD;
             rdpq_paragraph_free(chips[i].layout);
             chips[i].layout = NULL;
         }
@@ -940,12 +941,12 @@ static void draw_accessories (rom_info_t *info, const game_data_t *data, int x, 
                 rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,PRIM), (0,0,0,TEX0)));
                 rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
                 rdpq_set_prim_color(accessory_color(chips[i].style));
-                rdpq_sprite_blit(icons, x + ACC_PAD, y + (ACC_HEIGHT - ACC_ICON) / 2,
+                rdpq_sprite_blit(icons, x + ACC_ICON_PAD, y + (ACC_HEIGHT - ACC_ICON) / 2,
                     &(rdpq_blitparms_t) { .s0 = chips[i].icon * ACC_ICON, .width = ACC_ICON });
             rdpq_mode_pop();
         }
         if (chips[i].layout) {
-            rdpq_paragraph_render(chips[i].layout, x + ACC_PAD + ACC_ICON + ACC_ICON_GAP, y);
+            rdpq_paragraph_render(chips[i].layout, x + ACC_ICON_PAD + ACC_ICON + ACC_ICON_GAP, y);
             rdpq_paragraph_free(chips[i].layout);
         }
         x += chips[i].width + ACC_SPACING;

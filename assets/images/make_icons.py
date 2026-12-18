@@ -487,49 +487,123 @@ strip.save("settings_icons.png")
 print(f"settings_icons.png: {len(PAGE_ICONS)} icons of {ICON} x {ICON}")
 
 # Game info's accessory row (Overview): what a game works with, each icon
-# beside a short word in a badge, as on the back of a game's box. 16 x 16
-# each, side by side in the order of game_info_ui.c's ACC_ list, white in
-# 16 shades (4 bits a pixel: 640 bytes), tinted by the menu like the text.
-ACC = 16
-def acc_players(d, k):      # two people, one behind the other: the players count goes beside them
+# beside a short word in a badge, as on the back of a game's box. The paks
+# are small 3D blocks seen from above their front-left corner, each face in
+# its own shade (top light, sides darker), so they read even when tinted.
+# 20 x 20 each, side by side in the order of game_info_ui.c's ACC_ list,
+# white in 16 shades (4 bits a pixel: 1 KB), tinted by the menu like the text.
+import math
+ACC = 20
+TOP, LEFT, RIGHT, DARK = 255, 180, 115, 0
+
+def project(x, y, z):
+    # seen from above the front-left corner: x runs to the right and down, y to the left and down
+    return ((x - y) * 0.866, (x + y) * 0.5 - z)
+
+class Icon:
+    def __init__(self):
+        self.shapes = []        # (points on the screen, shade), drawn in order
+    def poly(self, pts, shade):
+        self.shapes.append(([project(*p) for p in pts], shade))
+    def flat(self, pts2d, shade):   # already on screen (marks beside a shape)
+        self.shapes.append((pts2d, shade))
+    def box(self, x0, x1, y0, y1, z0, z1, top=TOP, left=LEFT, right=RIGHT):
+        self.poly([(x0, y1, z0), (x1, y1, z0), (x1, y1, z1), (x0, y1, z1)], left)     # front-left face (y = y1)
+        self.poly([(x1, y0, z0), (x1, y1, z0), (x1, y1, z1), (x1, y0, z1)], right)    # front-right face (x = x1)
+        self.poly([(x0, y0, z1), (x1, y0, z1), (x1, y1, z1), (x0, y1, z1)], top)
+    def render(self, size=None, pad=0.6):
+        size = size or ACC
+        xs = [p[0] for s, _ in self.shapes for p in s]; ys = [p[1] for s, _ in self.shapes for p in s]
+        w, h = max(xs) - min(xs), max(ys) - min(ys)
+        k = min((size - 2 * pad) / w, (size - 2 * pad) / h)
+        ox = (size - w * k) / 2 - min(xs) * k; oy = (size - h * k) / 2 - min(ys) * k
+        big = Image.new("L", (size * SCALE, size * SCALE), 0)
+        d = ImageDraw.Draw(big)
+        for pts, shade in self.shapes:
+            d.polygon([((ox + x * k) * SCALE, (oy + y * k) * SCALE) for x, y in pts], fill=shade)
+        return big.resize((size, size), Image.LANCZOS).point(lambda v: (v // 17) * 17)
+
+def face_rect(i, face, a0, a1, b0, b1, shade):
+    """A flat rectangle drawn on a box face: face 'left' = y fixed (a along x, b along z),
+    'right' = x fixed (a along y, b along z), 'top' = z fixed (a along x, b along y)."""
+    kind, c = face
+    if kind == 'left':
+        i.poly([(a0, c, b0), (a1, c, b0), (a1, c, b1), (a0, c, b1)], shade)
+    elif kind == 'right':
+        i.poly([(c, a0, b0), (c, a1, b0), (c, a1, b1), (c, a0, b1)], shade)
+    else:
+        i.poly([(a0, b0, c), (a1, b0, c), (a1, b1, c), (a0, b1, c)], shade)
+
+def expansion():
+    i = Icon()
+    i.box(0.6, 9.4, 0.6, 5.4, 0, 6)                    # the body, under the lid
+    i.box(0, 10, 0, 6, 6, 8)                           # the lid
+    for r in range(2):
+        for c in range(4):
+            x = 1.8 + c * 2.2; y = 1.6 + r * 2.4
+            face_rect(i, ('top', 8), x, x + 1.1, y, y + 1.1, RIGHT - 40)
+    return i
+
+def face_disc(i, c, cx, cz, r, shade, a0=0, a1=360):
+    """A disc (or part of one) on a front-left face (y = c)."""
+    pts = [(cx, c, cz)] if (a1 - a0) < 360 else []
+    for a in range(a0, a1 + 1, 15):
+        t = math.radians(a)
+        pts.append((cx + r * math.cos(t), c, cz + r * math.sin(t)))
+    i.poly(pts, shade)
+
+def rumble():
+    i = Icon()
+    i.box(0, 8, 0, 1, 0, 13)                           # the plate that plugs into the controller
+    face_disc(i, 1, 1.6, 11.6, 0.75, RIGHT - 40)             # its two screw holes
+    face_disc(i, 1, 6.4, 11.6, 0.75, RIGHT - 40)
+    # the rounded hump on its lower front: a side profile (y, z), pushed out along x
+    profile = [(1, 6), (2.9, 6), (4.0, 5.5), (4.5, 4.6), (4.8, 3.4), (4.8, 0)]
+    x0, x1 = 0.8, 7.2
+    for (ya, za), (yb, zb) in zip(profile, profile[1:]):
+        # each strip's shade follows where it faces: up is light, forward darker
+        up = (yb - ya) / math.hypot(yb - ya, zb - za)
+        shade = round(LEFT + (TOP - LEFT) * max(0, up))
+        i.poly([(x0, ya, za), (x1, ya, za), (x1, yb, zb), (x0, yb, zb)], shade)
+    i.poly([(x1, 1, 0)] + [(x1, y, z) for y, z in profile], RIGHT)   # its end
+    return i
+
+def controller_pak():
+    i = Icon()
+    i.box(0, 10, 0, 2.6, 0, 8.4)                       # a wide block, as thick as a finger
+    face_disc(i, 2.6, 5, 8.4, 3.0, RIGHT, 180, 360)          # the D-shaped tab at the top
+    face_rect(i, ('left', 2.6), 2.0, 8.0, 0.8, 4.4, TOP)     # the label under it
+    return i
+
+def transfer():
+    i = Icon()
+    i.box(0, 10, 0, 9, 0, 1.6)                         # the wide base that goes under the controller
+    i.box(1.4, 8.6, 0.4, 5.2, 1.6, 8.5)                # the tower the Game Boy cartridge goes in
+    face_rect(i, ('top', 8.5), 2.4, 7.6, 1.6, 4.0, 0)        # the cartridge slot
+    pts = [(3.4, 5.2, 1.6)]                                  # the arch cut in the tower's front
+    for a in range(0, 181, 15):
+        r = math.radians(a)
+        pts.append((5 + 1.6 * math.cos(math.pi - r), 5.2, 4.0 + 1.6 * math.sin(r)))
+    pts.append((6.6, 5.2, 1.6))
+    i.poly(pts, RIGHT - 40)
+    return i
+
+def acc_players():
+    """Two people, one behind the other: the players count goes beside them."""
+    k = SCALE * ACC / 16
+    big = Image.new("L", (ACC * SCALE, ACC * SCALE), 0)
+    d = ImageDraw.Draw(big)
     d.ellipse(p(k, 8.6, 1, 13.4, 5.8), fill=150)            # the one behind, dimmer
     d.chord(p(k, 6.6, 7, 15.4, 19), start=180, end=360, fill=150)
     d.ellipse(p(k, 2.6, 2.6, 8.4, 8.4), fill=0)             # a gap round the one in front
     d.chord(p(k, -0.4, 9, 11.4, 21.6), start=180, end=360, fill=0)
     d.ellipse(p(k, 3.2, 3.2, 7.8, 7.8), fill=W)             # the one in front
     d.chord(p(k, 0.4, 9.8, 10.6, 21), start=180, end=360, fill=W)
-def acc_rumble(d, k):       # a pak shaking: a block with two bold marks either side
-    d.rounded_rectangle(p(k, 4, 2, 12, 14), radius=1.4 * k, fill=W)
-    d.rectangle(p(k, 5.6, 3.8, 10.4, 5.2), fill=0)
-    for x in (0.4, 13.6):
-        d.rounded_rectangle(p(k, x, 3.5, x + 2, 7), radius=0.8 * k, fill=W)
-        d.rounded_rectangle(p(k, x, 9, x + 2, 12.5), radius=0.8 * k, fill=W)
-def acc_controller_pak(d, k):   # a memory card: a flat block, its contacts along the top
-    d.rounded_rectangle(p(k, 2, 1.5, 14, 14.5), radius=1.5 * k, fill=W)
-    for x in (4, 6.4, 8.8, 11.2):
-        d.rectangle(p(k, x, 1.5, x + 1.2, 4.4), fill=0)
-    d.rounded_rectangle(p(k, 4.2, 7, 11.8, 12.4), radius=1 * k, fill=0)
-    d.rectangle(p(k, 5.4, 8.4, 10.6, 9.2), fill=W)
-def acc_expansion(d, k):    # the Expansion Pak's lid from the front, with its air holes
-    d.rounded_rectangle(p(k, 1.5, 2.5, 14.5, 13.5), radius=1.5 * k, fill=W)
-    for row in range(3):
-        for col in range(4):
-            x = 4.0 + col * 2.7
-            y = 5.2 + row * 2.8
-            d.ellipse(p(k, x - 0.8, y - 0.8, x + 0.8, y + 0.8), fill=0)
-def acc_transfer(d, k):     # a pak with a Game Boy cartridge standing in its slot
-    d.rounded_rectangle(p(k, 1, 8, 15, 15.5), radius=1.5 * k, fill=W)
-    d.rectangle(p(k, 3.5, 7, 12.5, 9.4), fill=0)            # the slot
-    d.polygon([(x * k, y * k) for x, y in [(4.5, 0.5), (11.5, 0.5), (11.5, 7.5), (4.5, 7.5)]], fill=W)
-    d.polygon([(x * k, y * k) for x, y in [(10, 0.5), (11.5, 0.5), (11.5, 2)]], fill=0)   # the cartridge's cut corner
-    d.rectangle(p(k, 5.8, 2.2, 10.2, 5.8), fill=0)          # its label
-ACC_ICONS = [acc_players, acc_rumble, acc_controller_pak, acc_expansion, acc_transfer]
-def acc_icon(draw):
-    big = Image.new("L", (ACC * SCALE, ACC * SCALE), 0)
-    draw(ImageDraw.Draw(big), SCALE)
     return shrink(big, ACC, ACC).point(lambda v: (v // 17) * 17)
+
+ACC_ICONS = [acc_players(), rumble().render(), controller_pak().render(), expansion().render(), transfer().render()]
 acc_strip = Image.new("L", (ACC * len(ACC_ICONS), ACC), 0)
-for i, draw in enumerate(ACC_ICONS):
-    acc_strip.paste(acc_icon(draw), (i * ACC, 0))
+for i, icon in enumerate(ACC_ICONS):
+    acc_strip.paste(icon, (i * ACC, 0))
 acc_strip.save("accessory_icons.png")
 print(f"accessory_icons.png: {len(ACC_ICONS)} icons of {ACC} x {ACC}")
