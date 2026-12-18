@@ -67,6 +67,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_VEE_BOX] = { "vee_box", 10 },      /* solid, as before */
     [OPTION_PLAYER_SHOWN] = { "player_shown", 0 },    /* picture and name */
     [OPTION_FOLDER_HINT] = { "folder_hint", 0 },      /* none pointed out yet */
+    [OPTION_GAME_INFO_LAYOUT] = { "game_info_layout", 0 },    /* Box */
     [OPTION_RING_TINT] = { "ring_tint", 1 },    /* on the Game info screen */
     [OPTION_PERF_OVERLAY] = { "perf_overlay", 0 },
     [OPTION_PAK_BADGES] = { "pak_badges", 2 },  /* colored */

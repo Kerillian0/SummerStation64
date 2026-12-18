@@ -7,6 +7,7 @@
 #include "../screen_dim.h"
 #include "../assistant_ask.h"
 #include "../cover_clip.h"
+#include "../game_info_ui.h"
 #include "../fonts.h"
 #include "../folder_memory.h"
 #include "../font_choice.h"
@@ -643,8 +644,10 @@ static const item_t badge_items[] = {
 };
 
 static const item_t game_info_items[] = {
+    CHOICES("Layout", OPTION_GAME_INFO_LAYOUT, GAME_INFO_LAYOUT_COUNT, game_info_ui_layout_name, NULL,
+        "How a game's info screen looks. Box: the game's box floats in a column on the left, the tabs under it. Hero: the front cover big at the top right, fading into the background, the tabs under the title."),
     FEATURE("Scroll Descriptions", FEATURE_DESC_SCROLL, "On Game info, a long description drifts up slowly after 10 seconds; the D-Pad or stick scrolls it by hand. Off cuts it short with ..."),
-    SWITCH("Video Previews", video_previews_enabled, true, apply_video_previews, "On Game info, once you rest a moment the box lies flat and a short clip of the game plays in its place (a button brings the box back), for games with a preview.h264 beside their box art on the card. Needs the Expansion Pak."),
+    SWITCH("Video Previews", video_previews_enabled, true, apply_video_previews, "On Game info, once you rest a moment a short clip of the game plays in the box's or cover's place (a button brings it back), for games with a preview.h264 beside their box art on the card. Needs the Expansion Pak."),
     CHOICES("Clips on Covers", OPTION_COVER_CLIPS, 2, cover_clip_name, NULL,
         "With Video Previews on, the clip also plays on the rows of covers (Games, Recent, Favorites, collections) once a game's cover has rested for 2 seconds. Any button brings the cover back."),
     FEATURE("Advanced Game Options", FEATURE_ADVANCED_OPTIONS, "Game info's Options (Z) also offers Set CIC Type, Set Save Type, Set TV Type, the Datel Code Editor and Clear RDRAM on boot. For games that need them; most never do. Choices already made stay in use when this is off."),

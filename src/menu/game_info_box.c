@@ -11,6 +11,7 @@
 #include "carousel_art.h"
 #include "cart_model.h"
 #include "game_info_box.h"
+#include "game_info_ui.h"
 #include "menu_options.h"
 
 /* Float and tilt: at rest turned to show its left side, seen a little from
@@ -43,6 +44,9 @@ static struct {
 
 void game_info_box_open (menu_t *menu) {
     game_info_box_close();
+    if (game_info_ui_layout() != GAME_INFO_LAYOUT_BOX) {
+        return;     /* Hero shows the flat cover: nothing to load */
+    }
     box.open = true;
     box.cartridge = options_get(OPTION_COVER_STYLE) == COVER_STYLE_CARTRIDGES;
     memcpy(box.code, menu->load.rom_info.game_code, 4);

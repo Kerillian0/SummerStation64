@@ -100,6 +100,7 @@ typedef enum {
     OPTION_VEE_BOX,     /**< 0-10: the assistant's words box, 10 solid (assistant.c) */
     OPTION_PLAYER_SHOWN,    /**< a player_shown_t value: the player's picture and name under the tabs (games_ui.h) */
     OPTION_FOLDER_HINT,     /**< the set of folders with games last pointed out (folder_hint.h), as a key; the same for every player */
+    OPTION_GAME_INFO_LAYOUT,    /**< a game_info_layout_t value: Game info as Box or Hero (game_info_ui.h) */
     OPTION_COUNT
 } option_t;
 

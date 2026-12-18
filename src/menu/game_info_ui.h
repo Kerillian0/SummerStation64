@@ -1,8 +1,9 @@
 /**
  * @file game_info_ui.h
  * @brief The redesigned Game info screen: the cover art stretched and
- *        darkened as the background, the cover and the tabs down the left
- *        (game_info_tabs.h), the title or logo, and the shown tab: Overview
+ *        darkened as the background, the box and the tabs down the left
+ *        (game_info_tabs.h; Hero: the cover big at the top right), the title
+ *        or logo, and the shown tab: Overview
  *        (badges, played, players, the description) or a list of rows.
  *        The 64DD and Retro pages keep the earlier look: the cover top
  *        right, a few facts in boxes and the description.
@@ -17,6 +18,19 @@
 #include "menu_state.h"
 #include "ui_components.h"
 #include "fonts.h"
+
+/** How a game's page is laid out (option `game_info_layout`, Look > Game Info). */
+typedef enum {
+    GAME_INFO_LAYOUT_BOX,       /**< the game's box floating in a column on the left, the tabs under it */
+    GAME_INFO_LAYOUT_HERO,      /**< the front cover big at the top right, fading into the backdrop */
+    GAME_INFO_LAYOUT_COUNT
+} game_info_layout_t;
+
+/** The layout in use. */
+game_info_layout_t game_info_ui_layout (void);
+
+/** A layout's name, for Settings. */
+const char *game_info_ui_layout_name (int choice);
 
 /** Text the stock screen already knows how to produce, handed over as is. */
 typedef struct {

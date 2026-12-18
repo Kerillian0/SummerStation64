@@ -16,6 +16,7 @@
 #include "games_filter.h"
 #include "games_ui.h"
 #include "menu_features.h"
+#include "menu_options.h"
 #include "path.h"
 #include "play_stats.h"
 #include "game_info_box.h"
@@ -29,14 +30,21 @@
 #define X0              (GAMES_UI_CONTENT_X0)
 #define X1              (GAMES_UI_CONTENT_X1)
 
-/* Two layouts. The 64DD and Retro pages: the cover top right, the title
+/* The layouts. The 64DD and Retro pages: the cover top right, the title
    and maker top left, three boxes of facts and the description across the
-   width. A game's page: a rail down the left (the cover, the tabs under it,
-   game_info_tabs.c), the title and the shown tab to its right. */
+   width. A game's page, Box: a rail down the left (the box, the tabs under
+   it, game_info_tabs.c), the title and the shown tab to its right. Hero:
+   the front cover big at the top right, fading into the backdrop, the title
+   and badges top left, the tabs and the shown tab under them. */
 typedef struct {
     int cover_x, cover_y, cover_w, cover_h;
     int text_x, text_w;         /* the maker, the title or logo, the badges */
     int desc_x0, desc_x1, desc_y, desc_h;
+    int content_x;              /* the shown tab's left edge */
+    int rows_y;                 /* where a tab's rows start */
+    int facts_y;                /* Overview's two lines of facts, or the save panel */
+    int rail_w, rail_y;         /* the tab buttons */
+    bool poster;                /* the cover with no ring, its edges fading into the backdrop */
 } page_layout_t;
 
 #define RAIL_WIDTH      (176)   /* the box and the clip: N64 boxes are wider than tall, so this sets their size */
@@ -49,11 +57,31 @@ static const page_layout_t classic_layout = {
     .cover_x = X1 - 176, .cover_y = 44, .cover_w = 176, .cover_h = 126,
     .text_x = X0, .text_w = (X1 - 176) - X0 - 16,
     .desc_x0 = X0, .desc_x1 = X1, .desc_y = 182 + 46 + 8, .desc_h = 140,
+    .content_x = X0, .rows_y = 182, .facts_y = 182,
 };
 static const page_layout_t tabbed_layout = {
     .cover_x = X0, .cover_y = 44, .cover_w = RAIL_WIDTH, .cover_h = BOX_COVER_H,
     .text_x = TABBED_TEXT_X, .text_w = X1 - TABBED_TEXT_X,
     .desc_x0 = TABBED_TEXT_X, .desc_x1 = X1, .desc_y = 222, .desc_h = 154,   /* down to just above the button hints */
+    .content_x = TABBED_TEXT_X, .rows_y = 146, .facts_y = 176,  /* the rows from the badges' place down */
+    .rail_w = RAIL_WIDTH, .rail_y = RAIL_TABS_Y,
+};
+
+/* Hero: the cover up to 300 x 216 (about twice its size) against the right
+   edge of the screen's visible part, from the top; the tabs and the shown tab
+   under the title, its fading bottom edge just behind their top. */
+#define HERO_COVER_W    (300)
+#define HERO_COVER_H    (216)
+#define HERO_RAIL_W     (106)   /* the tab buttons, "Overview" with room */
+#define HERO_TOP        (216)   /* the tabs and the shown tab */
+#define HERO_CONTENT_X  (X0 + HERO_RAIL_W + 10)
+static const page_layout_t hero_layout = {
+    .cover_x = VISIBLE_AREA_X1 - HERO_COVER_W, .cover_y = 20, .cover_w = HERO_COVER_W, .cover_h = HERO_COVER_H,
+    .text_x = X0, .text_w = 288,    /* logos are made to fit 288 */
+    .desc_x0 = HERO_CONTENT_X, .desc_x1 = X1, .desc_y = HERO_TOP + 46, .desc_h = 376 - (HERO_TOP + 46),
+    .content_x = HERO_CONTENT_X, .rows_y = HERO_TOP, .facts_y = HERO_TOP,
+    .rail_w = HERO_RAIL_W, .rail_y = HERO_TOP,
+    .poster = true,
 };
 static const page_layout_t *page_layout = &classic_layout;
 
@@ -64,6 +92,7 @@ static const page_layout_t *page_layout = &classic_layout;
 
 /* Title and maker */
 #define TEXT_X          (page_layout->text_x)
+#define CONTENT_X       (page_layout->content_x)
 #define TITLE_WIDTH     (page_layout->text_w)
 #define MAKER_Y         (44)
 #define TITLE_Y         (66)
@@ -322,9 +351,11 @@ static void draw_cover (surface_t *image) {
     cover_note(x, y, x + w, y + h);
 
     /* Ring in the cover's own color, or the accent color as on the Games
-       screen. */
-    fill(x - 3, y - 3, x + w + 3, y + h + 3, ring);
-    fill(x, y, x + w, y + h, t->panel);
+       screen (none round Hero's cover: it fades into the backdrop). */
+    if (!page_layout->poster) {
+        fill(x - 3, y - 3, x + w + 3, y + h + 3, ring);
+        fill(x, y, x + w, y + h, t->panel);
+    }
 
     if (!image) {
         return;
@@ -415,7 +446,9 @@ static void draw_cover_or_clip (surface_t *image, const char *clip) {
             int y = fly_from[1] + (int) ((ty - fly_from[1]) * e);
             int fw = from_w + (int) ((w - from_w) * e);
             int fh = from_h + (int) ((h - from_h) * e);
-            fill(x - 3, y - 3, x + fw + 3, y + fh + 3, cover_ring_color());
+            if (!page_layout->poster) {
+                fill(x - 3, y - 3, x + fw + 3, y + fh + 3, cover_ring_color());
+            }
             if (video_preview_draw_moving(x, y, fw, fh)) {
                 return;
             }
@@ -432,7 +465,9 @@ static void draw_cover_or_clip (surface_t *image, const char *clip) {
     int y = COVER_Y + (COVER_HEIGHT - h) / 2;
     animations_cover_note(fly_screen, x, y, x + w, y + h);     /* for B: the row's cover flies back from here */
     cover_note(x, y, x + w, y + h);
-    fill(x - 3, y - 3, x + w + 3, y + h + 3, cover_ring_color());
+    if (!page_layout->poster) {
+        fill(x - 3, y - 3, x + w + 3, y + h + 3, cover_ring_color());
+    }
     video_preview_draw(COVER_X, COVER_Y, COVER_WIDTH, COVER_HEIGHT);
 
     float fade = video_preview_fade();
@@ -454,6 +489,86 @@ static void draw_cover_or_clip (surface_t *image, const char *clip) {
             .scale_x = scale,
             .scale_y = scale,
         });
+    rdpq_mode_pop();
+}
+
+/* Hero: the picture's left and bottom edges fade into the backdrop. Shaded
+   triangles over each edge, in the backdrop's own colours where they lie,
+   solid at the very edge and see-through toward the picture: a few dozen
+   triangles, not the picture drawn again. */
+#define POSTER_FADE_LEFT    (110)
+#define POSTER_FADE_BOTTOM  (60)
+#define POSTER_STEPS        (8)     /* pieces along each edge: the backdrop is blurred, so its colours change slowly */
+
+/* The backdrop's colour at a point of the screen, as draw_backdrop_at() puts
+   it there (stretched over the screen, smoothed, darkened to `bright`). */
+static void backdrop_color_at (float x, float y, int bright, float rgb[3]) {
+    float scale_x = (float) DISPLAY_WIDTH / backdrop.width;
+    float scale_y = (float) DISPLAY_HEIGHT / backdrop.height;
+    float scale = (scale_x > scale_y) ? scale_x : scale_y;
+    float u = (x - (DISPLAY_WIDTH - backdrop.width * scale) / 2) / scale - 0.5f;
+    float v = (y - (DISPLAY_HEIGHT - backdrop.height * scale) / 2) / scale - 0.5f;
+    int u0 = (int) floorf(u), v0 = (int) floorf(v);
+    float fu = u - u0, fv = v - v0;
+    rgb[0] = rgb[1] = rgb[2] = 0.0f;
+    for (int j = 0; j < 2; j++) {
+        for (int i = 0; i < 2; i++) {
+            int tx = u0 + i, ty = v0 + j;
+            tx = (tx < 0) ? 0 : (tx >= (int) backdrop.width) ? (int) backdrop.width - 1 : tx;
+            ty = (ty < 0) ? 0 : (ty >= (int) backdrop.height) ? (int) backdrop.height - 1 : ty;
+            uint16_t p = ((uint16_t *) ((uint8_t *) backdrop.buffer + ty * backdrop.stride))[tx];
+            float weight = (i ? fu : 1.0f - fu) * (j ? fv : 1.0f - fv);
+            rgb[0] += weight * ((p >> 11) & 0x1F);
+            rgb[1] += weight * ((p >> 6) & 0x1F);
+            rgb[2] += weight * ((p >> 1) & 0x1F);
+        }
+    }
+    for (int c = 0; c < 3; c++) {
+        rgb[c] = rgb[c] / 31.0f * bright / 255.0f;
+    }
+}
+
+static void poster_vertex (float *v, float x, float y, float alpha, int bright) {
+    v[0] = x;
+    v[1] = y;
+    backdrop_color_at(x, y, bright, &v[2]);
+    v[5] = alpha;
+}
+
+static void draw_poster_fade (void) {
+    if (!page_layout->poster || !backdrop.buffer || !cover_known || cover_hidden) {
+        return;
+    }
+    float x0 = cover_at[0], y0 = cover_at[1], x1 = cover_at[2], y1 = cover_at[3];
+    float left = (x1 - x0) / 2, bottom = (y1 - y0) / 2;
+    if (left > POSTER_FADE_LEFT) left = POSTER_FADE_LEFT;
+    if (bottom > POSTER_FADE_BOTTOM) bottom = POSTER_FADE_BOTTOM;
+    float e = animations_ease_out(fly_progress());     /* the edges fade in as the cover lands */
+    int bright = (int) (0x58 * e);
+
+    rdpq_mode_push();
+        rdpq_set_mode_standard();
+        rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+        float a[6], b[6], c[6], d[6];
+        for (int i = 0; i < POSTER_STEPS; i++) {
+            /* Down the left edge: solid at the edge, clear `left` pixels in. */
+            float ya = y0 + (y1 - y0) * i / POSTER_STEPS, yb = y0 + (y1 - y0) * (i + 1) / POSTER_STEPS;
+            poster_vertex(a, x0, ya, e, bright);
+            poster_vertex(b, x0 + left, ya, 0.0f, bright);
+            poster_vertex(c, x0 + left, yb, 0.0f, bright);
+            poster_vertex(d, x0, yb, e, bright);
+            rdpq_triangle(&TRIFMT_SHADE, a, b, c);
+            rdpq_triangle(&TRIFMT_SHADE, a, c, d);
+            /* Along the bottom: clear `bottom` pixels up, solid at the edge. */
+            float xa = x0 + (x1 - x0) * i / POSTER_STEPS, xb = x0 + (x1 - x0) * (i + 1) / POSTER_STEPS;
+            poster_vertex(a, xa, y1 - bottom, 0.0f, bright);
+            poster_vertex(b, xb, y1 - bottom, 0.0f, bright);
+            poster_vertex(c, xb, y1, e, bright);
+            poster_vertex(d, xa, y1, e, bright);
+            rdpq_triangle(&TRIFMT_SHADE, a, b, c);
+            rdpq_triangle(&TRIFMT_SHADE, a, c, d);
+        }
     rdpq_mode_pop();
 }
 
@@ -954,7 +1069,7 @@ static void draw_accessories (rom_info_t *info, const game_data_t *data, int x, 
 }
 
 /* Overview's two lines of facts, under the badges. */
-#define FACTS_LINE_Y    (176)
+#define FACTS_LINE_Y    (page_layout->facts_y)
 #define FACTS_LINE_STEP (22)
 #define FACTS_LABEL     (84)
 
@@ -964,12 +1079,12 @@ static void draw_fact_line (int line, const char *label, const char *value, menu
         .width = FACTS_LABEL - 6,
         .wrap = WRAP_ELLIPSES,
         .style_id = STL_GRAY,
-    }, FNT_DEFAULT, TEXT_X, y + 16, "%s", label);
+    }, FNT_DEFAULT, CONTENT_X, y + 16, "%s", label);
     rdpq_text_printf(&(rdpq_textparms_t) {
-        .width = X1 - TEXT_X - FACTS_LABEL,
+        .width = X1 - CONTENT_X - FACTS_LABEL,
         .wrap = WRAP_ELLIPSES,
         .style_id = style,
-    }, FNT_DEFAULT, TEXT_X + FACTS_LABEL, y + 16, "%s", value);
+    }, FNT_DEFAULT, CONTENT_X + FACTS_LABEL, y + 16, "%s", value);
 }
 
 void game_info_ui_played (menu_t *menu, char *played, size_t played_size, char *last_played, size_t last_size) {
@@ -998,11 +1113,23 @@ int game_info_ui_score (menu_t *menu, char *out, size_t size) {
 #define DESC_LEAST      (60)
 static page_layout_t peek_layout;
 
+static const char *layout_names[GAME_INFO_LAYOUT_COUNT] = { "Box", "Hero" };
+
+game_info_layout_t game_info_ui_layout (void) {
+    int choice = options_get(OPTION_GAME_INFO_LAYOUT);
+    return (choice >= 0 && choice < GAME_INFO_LAYOUT_COUNT) ? (game_info_layout_t) choice : GAME_INFO_LAYOUT_BOX;
+}
+
+const char *game_info_ui_layout_name (int choice) {
+    return (choice >= 0 && choice < GAME_INFO_LAYOUT_COUNT) ? layout_names[choice] : "";
+}
+
 void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_view_t *view) {
     rom_info_t *info = &menu->load.rom_info;
     surface_t *image = art_ready(art) ? art->image : NULL;
 
-    const page_layout_t *base = &tabbed_layout;
+    bool hero = game_info_ui_layout() == GAME_INFO_LAYOUT_HERO;
+    const page_layout_t *base = hero ? &hero_layout : &tabbed_layout;
     page_layout = base;
     fly_begin(menu);
     backdrop_update(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, image, view->front_picture);
@@ -1010,13 +1137,23 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
         draw_backdrop(&backdrop);
     }
     /* The clip goes with the front cover: on the game's other pictures it
-       waits, and carries on when the front comes back. */
-    if (view->front_picture) {
+       waits, and carries on when the front comes back. Hero: the cover (or
+       the clip) flat and big, its edges fading. */
+    if (hero) {
+        if (view->front_picture) {
+            draw_cover_or_clip(image, view->clip);
+        } else {
+            draw_cover(image);
+        }
+        if (image) {
+            draw_poster_fade();
+        }
+    } else if (view->front_picture) {
         draw_box_or_clip(image, view->clip);
     } else {
         draw_cover(image);  /* the game's other pictures, flat (◀▶) */
     }
-    game_info_tabs_draw_rail(X0, RAIL_TABS_Y, X0 + RAIL_WIDTH, base->desc_y + base->desc_h);
+    game_info_tabs_draw_rail(X0, base->rail_y, X0 + base->rail_w, base->desc_y + base->desc_h);
 
     /* The genre, when it came out and who made it, above the title: the
        developer last, so a long name is what gets cut short, not the date. */
@@ -1050,16 +1187,23 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     bool hack = rom_path && games_filter_is_hack_path(menu, rom_path);
     dump_state_t dump = dump_check(rom_path, -1, hack);
 
+    /* What the game works with: Hero keeps it under the title on every tab;
+       Box shows it on Overview, where the other tabs' rows start. */
+    if (hero) {
+        draw_accessories(info, data, TEXT_X - 6, BADGES_Y, TEXT_X + TITLE_WIDTH);
+    }
     if (game_info_tabs_current() != GAME_INFO_TAB_OVERVIEW) {
-        game_info_tabs_draw_rows(TEXT_X, BADGES_Y, X1, DESC_Y + DESC_HEIGHT, panel_color());
+        game_info_tabs_draw_rows(CONTENT_X, base->rows_y, X1, DESC_Y + DESC_HEIGHT, panel_color());
     } else {
-        draw_accessories(info, data, TEXT_X - 6, BADGES_Y, X1);
+        if (!hero) {
+            draw_accessories(info, data, TEXT_X - 6, BADGES_Y, X1);
+        }
 
         int peek = save_peek_height();
         bool description_shown = true;
         if (peek > 0) {
             /* The save's files in the facts' place (Played and Players go to Details). */
-            save_peek_draw(TEXT_X, PEEK_Y, X1, panel_color());
+            save_peek_draw(CONTENT_X, PEEK_Y, X1, panel_color());
             peek_layout = *base;
             peek_layout.desc_y = PEEK_Y + peek + PEEK_GAP;
             peek_layout.desc_h = base->desc_y + base->desc_h - peek_layout.desc_y;
@@ -1096,11 +1240,11 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
                     snprintf(score, sizeof(score), "Score %d.%d", review / 10, review % 10);
                 }
                 rdpq_text_printf(&(rdpq_textparms_t) {
-                    .width = X1 - TEXT_X,
+                    .width = X1 - CONTENT_X,
                     .align = ALIGN_RIGHT,
                     .wrap = WRAP_NONE,
                     .style_id = games_ui_review_style(review),
-                }, FNT_DEFAULT, TEXT_X, FACTS_LINE_Y + FACTS_LINE_STEP + 16, "%s", score);
+                }, FNT_DEFAULT, CONTENT_X, FACTS_LINE_Y + FACTS_LINE_STEP + 16, "%s", score);
             }
         }
 
