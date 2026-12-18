@@ -53,8 +53,9 @@ typedef struct {
 void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_view_t *view);
 
 /**
- * True if the backdrop for the game being shown is ready. It covers the whole
- * screen, so the shared background underneath need not be drawn.
+ * True if the backdrop for the game being shown is ready and the page draws
+ * it. It covers the whole screen, so the shared background underneath need
+ * not be drawn. False with the Hero layout, which keeps the theme's background.
  */
 bool game_info_ui_backdrop_ready (menu_t *menu);
 
