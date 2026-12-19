@@ -17,6 +17,11 @@
  * menu's own files (rom:/) are read from, so everything the animation draws
  * is in memory before the copying starts, and nothing reads rom:/ or plays
  * sound until the game runs. Loading Bar is the stock bar.
+ *
+ * Spinning Logo: the page fades away and the intro's 3D logo (in the look of
+ * Intro Logo; Classic while that is off) spins over the game's name and a
+ * bar that fills as the game loads, then the picture fades to black. It
+ * needs no cover or cartridge picture.
  */
 
 #ifndef GAME_START_H__
@@ -29,6 +34,7 @@
 typedef enum {
     GAME_START_BOX,     /**< the box opens, the cartridge goes in */
     GAME_START_BAR,     /**< the stock loading bar */
+    GAME_START_LOGO,    /**< the intro's logo spins over a loading bar (last: the numbers are kept in options.ini) */
     GAME_START_COUNT
 } game_start_t;
 

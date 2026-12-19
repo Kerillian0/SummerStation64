@@ -713,7 +713,7 @@ static const item_t startup_items[] = {
     CHOICES("Fade In", OPTION_FADE, FADE_COUNT, intro_fade_name, NULL,
         "When the menu starts, the picture comes up from black and the background music rises, over one or two seconds. Off shows the menu at once."),
     CHOICES("Game Start", OPTION_GAME_START, GAME_START_COUNT, game_start_name, NULL,
-        "What shows while a game starts. Box Opens: the box opens and the cartridge comes out, spins and snaps into place while the game loads. Loading Bar is the plain bar."),
+        "What shows while a game starts. Box Opens: the box opens and the cartridge comes out, spins and snaps into place while the game loads. Loading Bar is the plain bar. Spinning Logo: the intro's logo spins over a loading bar."),
 };
 
 static const item_t library_items[] = {

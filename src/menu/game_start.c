@@ -12,6 +12,8 @@
 #include "frame_rate.h"
 #include "game_info_ui.h"
 #include "game_start.h"
+#include "games_ui.h"
+#include "intro_logo.h"
 #include "menu_options.h"
 #include "sound.h"
 #include "theme.h"
@@ -55,6 +57,18 @@
 #define HOME_TOP        (416.0f)    /* clicked in: its top this far down the screen, the rest below the edge */
 #define STAGE_BRIGHT    (0x58)      /* the backdrop as Game info draws it */
 #define CART_MIN_FREE   (160 * 1024)
+/* Spinning Logo: the page fades into the backdrop as the logo grows in. */
+#define LOGO_OPENING_MS (600)
+#define LOGO_TURN_MS    (2600)      /* one full turn, as in the intro */
+#define LOGO_SIZE       (72.0f)     /* pixels for half its width */
+#define LOGO_Y          (190)       /* its middle */
+#define LOGO_NAME_Y     (322)
+#define LOGO_BAR_Y      (358)
+#define LOGO_BAR_W      (320)
+#define LOGO_BAR_H      (16)
+#define LOGO_BAR_EASE   (120.0f)    /* ms: the bar glides after the loading's steps */
+#define LOGO_LEAST_MS   (1100)      /* a small game's loading shows at least this long */
+#define LOGO_FULL_MS    (200)       /* the full bar, before the fade */
 #define THUNK_PATH      "rom:/menu/sounds/thunk.wav64"  /* assets/sounds/make_thunk.py */
 
 
@@ -76,8 +90,12 @@ static color_t box_side;
 static float from_x, from_y, from_w;    /* the cover's place on Game info */
 static float box_w, box_h, cart_w, cart_h;
 
+static bool logo = false;           /* Spinning Logo, not the box */
+static char logo_name[96];
+static float logo_bar = 0.0f;       /* how full the bar is drawn */
+
 const char *game_start_name (int choice) {
-    static const char *names[GAME_START_COUNT] = { "Box Opens", "Loading Bar" };
+    static const char *names[GAME_START_COUNT] = { "Box Opens", "Loading Bar", "Spinning Logo" };
     return (choice >= 0 && choice < GAME_START_COUNT) ? names[choice] : "";
 }
 
@@ -103,6 +121,10 @@ static void free_all (void) {
         top_art = NULL;
     }
     cart_model_free();
+    if (logo) {
+        intro_logo_close();
+        logo = false;
+    }
     if (thunk) {
         mixer_ch_stop(SOUND_SFX_CHANNEL);
         wav64_close(thunk);
@@ -112,12 +134,26 @@ static void free_all (void) {
 }
 
 bool game_start_begin (menu_t *menu, component_boxart_t *cover) {
-    if (options_get(OPTION_GAME_START) != GAME_START_BOX) {
+    if (options_get(OPTION_GAME_START) == GAME_START_BAR) {
         return false;
     }
     free_all();
     menu_now = menu;
     video_preview_stop();   /* the cover, not its clip, goes into the box */
+    if (options_get(OPTION_GAME_START) == GAME_START_LOGO) {
+        logo = true;
+        int look = options_get(OPTION_INTRO_LOGO);
+        intro_logo_open((look == INTRO_LOGO_VAPORWAVE) ? INTRO_LOGO_VAPORWAVE : INTRO_LOGO_CLASSIC);
+        snprintf(logo_name, sizeof(logo_name), "%s", display_name_file(file_basename(path_get(menu->load.rom_path))));
+        logo_bar = 0.0f;
+        load_progress = 0.0f;
+        load_done = false;
+        click_at = 0;
+        began = get_ticks_ms();
+        stage = OPENING;
+        debugf("game start: the spinning logo\n");
+        return true;
+    }
     const char *code = menu->load.rom_info.game_code;
     front = (cover && !cover->loading && cover->image && cover->image->width > 0 && cover->image->height > 0) ? cover->image : NULL;
     if (front) {
@@ -170,7 +206,7 @@ bool game_start_opening (void) {
 }
 
 bool game_start_ready (void) {
-    return stage == OPENING && get_ticks_ms() - began >= OPENING_MS;
+    return stage == OPENING && get_ticks_ms() - began >= (logo ? LOGO_OPENING_MS : OPENING_MS);
 }
 
 bool game_start_page_gone (void) {
@@ -217,11 +253,8 @@ static void cart_draw (box3d_pose_t pose, float y, float z, float turn, int ligh
     cart_model_draw(&pose, 0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT, turn, light, alpha);
 }
 
-/* The stage behind it all: the game's blurred backdrop, or black. */
-static void stage_draw (menu_t *menu, int light, int alpha) {
-    if (game_info_ui_backdrop_draw(menu, STAGE_BRIGHT * light / 255, alpha)) {
-        return;
-    }
+/* Black over the whole screen, see-through below 255. */
+static void stage_black (int alpha) {
     rdpq_mode_push();
         rdpq_set_mode_standard();
         rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
@@ -231,6 +264,62 @@ static void stage_draw (menu_t *menu, int light, int alpha) {
         }
         rdpq_fill_rectangle(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT);
     rdpq_mode_pop();
+}
+
+/* The stage behind it all: the game's blurred backdrop, or black. */
+static void stage_draw (menu_t *menu, int light, int alpha) {
+    if (!game_info_ui_backdrop_draw(menu, STAGE_BRIGHT * light / 255, alpha)) {
+        stage_black(alpha);
+    }
+}
+
+/* Spinning Logo, all of it: the opening (the page fades, the logo grows in,
+   the music goes), the loading, and once loaded the full bar and the fade. */
+static void logo_draw (menu_t *menu, uint64_t now) {
+    float t = (float) (now - began);
+    int alpha = 255;
+    float grown = 1.0f;
+    if (stage == OPENING) {
+        alpha = (int) (255 * clamp01(t / FLY_MS));
+        grown = animations_ease_back(clamp01(t / LOGO_OPENING_MS));
+        float music = 1.0f - clamp01(t / (LOGO_OPENING_MS - 150));
+        mixer_ch_set_vol(SOUND_BGM_CHANNEL, volume_music() * music, volume_music() * music);
+    } else {
+        float dt = (float) (now - last_frame);
+        last_frame = now;
+        logo_bar += (load_progress - logo_bar) * clamp01(dt / LOGO_BAR_EASE);
+        if (load_done && !click_at && logo_bar > 0.99f && now - load_began >= LOGO_LEAST_MS) {
+            logo_bar = 1.0f;
+            click_at = now;
+        }
+    }
+    float fade = click_at ? clamp01(((float) (now - click_at) - LOGO_FULL_MS) / FADE_MS) : 0.0f;
+    if (fade >= 1.0f) {
+        stage_black(255);
+        return;
+    }
+    stage_draw(menu, 255, alpha);
+    if (grown > 0.05f) {
+        intro_logo_draw(DISPLAY_CENTER_X, LOGO_Y, LOGO_SIZE * grown, fmodf(t, LOGO_TURN_MS) * 360.0f / LOGO_TURN_MS);
+    }
+    if (alpha >= 255) {
+        const theme_t *theme = theme_get();
+        rdpq_text_printf(&(rdpq_textparms_t) {
+            .width = DISPLAY_WIDTH - 160, .height = 24, .align = ALIGN_CENTER, .valign = VALIGN_CENTER,
+            .wrap = WRAP_ELLIPSES, .style_id = STL_WHITE,
+        }, FNT_DEFAULT, 80, LOGO_NAME_Y, "%s", logo_name);
+        /* Drawn in the opening too: its rounded corners' picture is read from
+           rom:/ the first time, which must be before the loading starts. */
+        int x0 = DISPLAY_CENTER_X - LOGO_BAR_W / 2;
+        int full = (int) (LOGO_BAR_W * logo_bar) & ~1;
+        games_ui_round_fill(x0, LOGO_BAR_Y, x0 + LOGO_BAR_W, LOGO_BAR_Y + LOGO_BAR_H, theme->tab_inactive);
+        if (full > 0) {
+            games_ui_round_fill(x0, LOGO_BAR_Y, x0 + ((full < LOGO_BAR_H) ? LOGO_BAR_H : full), LOGO_BAR_Y + LOGO_BAR_H, theme->accent);
+        }
+    }
+    if (fade > 0.0f) {
+        stage_black((int) (255 * fade));
+    }
 }
 
 static void opening_draw (menu_t *menu, float t) {
@@ -343,11 +432,16 @@ static void loading_draw (menu_t *menu, uint64_t now) {
 }
 
 static bool finished (void) {
+    if (logo) {
+        return click_at && get_ticks_ms() - click_at >= LOGO_FULL_MS + FADE_MS;
+    }
     return click_at && get_ticks_ms() - click_at >= WINDUP_MS + SLAM_MS + BOUNCE_MS + REST_MS + FADE_MS;
 }
 
 void game_start_draw (menu_t *menu) {
-    if (stage == OPENING) {
+    if (logo && stage != IDLE) {
+        logo_draw(menu, get_ticks_ms());
+    } else if (stage == OPENING) {
         opening_draw(menu, (float) (get_ticks_ms() - began));
     } else if (stage == LOADING) {
         loading_draw(menu, get_ticks_ms());
