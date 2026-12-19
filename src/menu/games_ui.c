@@ -1,3 +1,4 @@
+#include <limits.h>
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -1098,39 +1099,79 @@ void games_ui_hint_mark_draw (int row, int state, const char *label, int style) 
 #define TAG_PAD         (6)
 #define TAG_TALLEST     (310)   /* the grid's height, less the padding */
 #define TAG_LETTERS     (40)
+#define TAG_GAP         (3)     /* between one letter's outline and the next */
+#define TAG_SPACE       (6)     /* and this much more between words */
 
 static int tag_bottom = 0;      /* how far down it reached this frame; 0: none (games_ui_fade_rects()) */
 
-static rdpq_paragraph_t *tag_build (const char *label, int letters, uint8_t font, menu_font_style_t style) {
+/* Each letter on a line of its own, then moved: all from the same point, with
+   even gaps. The font is monospaced, so its letters are drawn to line up that
+   way; centering each one put some a pixel to the side of the others. */
+static rdpq_paragraph_t *tag_build (const char *label, int letters, uint8_t font, menu_font_style_t style, int *tall) {
+    const rdpq_font_t *glyphs = rdpq_text_get_font(font);
     char down[TAG_LETTERS * 5 + 1];
-    int n = 0;
+    int x[TAG_LETTERS], y[TAG_LETTERS];
+    int n = 0, count = 0, edge = 0;
+    rdpq_font_gmetrics_t o = { 0 };
+    rdpq_font_get_glyph_metrics(glyphs, 'o', &o);
+    const int start = (TAG_X1 - TAG_X0 - (o.x1 - o.x0)) / 2 - o.x0;
     for (int i = 0; label[i] && letters > 0; letters--) {
-        char c = label[i++];
-        if (c != ' ' && c != ':') {
-            down[n++] = (char) toupper((unsigned char) c);
+        int from = i;
+        uint32_t code = (uint8_t) label[i++];
+        if (code >= 0xC0) {     /* an accented letter: two to four bytes */
+            code &= (code >= 0xF0) ? 0x07 : (code >= 0xE0) ? 0x0F : 0x1F;
+            for (int more = 0; more < 3 && (label[i] & 0xC0) == 0x80; more++) {
+                code = (code << 6) | (label[i++] & 0x3F);
+            }
         }
-        for (int more = 0; more < 3 && (label[i] & 0xC0) == 0x80; more++) {
-            down[n++] = label[i++];     /* the rest of an accented letter */
+        if (code == ' ') {
+            edge += TAG_SPACE;
+            continue;
         }
-        if (c != ':') {
-            down[n++] = '\n';          /* a space is an empty line */
+        rdpq_font_gmetrics_t ink;
+        if (code == ':' || !rdpq_font_get_glyph_metrics(glyphs, code, &ink)) {
+            continue;
         }
+        bool wide = (ink.x1 - ink.x0) > (o.x1 - o.x0) + 3;     /* a Japanese one: twice the width */
+        x[count] = wide ? (TAG_X1 - TAG_X0 - (ink.x1 - ink.x0)) / 2 - ink.x0 : start;
+        y[count] = (edge - ink.y0 + 1) & ~1;    /* on even lines: each letter keeps its shape on 240p */
+        edge = y[count] + ink.y1 + TAG_GAP;
+        count++;
+        memcpy(&down[n], &label[from], i - from);
+        n += i - from;
+        down[n++] = '\n';
     }
+    *tall = (count > 0) ? edge - TAG_GAP : 0;
     n -= (n > 0);               /* none after the last letter */
-    return rdpq_paragraph_build(&(rdpq_textparms_t) {
-        .width = TAG_X1 - TAG_X0,
-        .align = ALIGN_CENTER,
-        .style_id = style,
-    }, font, down, &n);
-}
+    rdpq_paragraph_t *layout = rdpq_paragraph_build(&(rdpq_textparms_t) { .style_id = style }, font, down, &n);
 
-static int tag_height (const rdpq_paragraph_t *layout) {
-    return (int) (layout->bbox.y1 - layout->bbox.y0 + 0.5f);
+    /* The letters are kept in the font's order, not the name's: the lines they were put on tell which is which. */
+    int line[TAG_LETTERS], found = 0;
+    for (int last = INT_MIN; found < count; found++) {
+        int next = -1;
+        for (int i = 0; i < layout->nchars; i++) {
+            if (layout->chars[i].font_id != 0 && layout->chars[i].y > last && (next < 0 || layout->chars[i].y < layout->chars[next].y)) {
+                next = i;
+            }
+        }
+        if (next < 0) {
+            break;
+        }
+        last = layout->chars[next].y;
+        line[found] = next;
+    }
+    for (int i = 0; i < found; i++) {
+        layout->chars[line[i]].x = x[i];
+        layout->chars[line[i]].y = y[i];
+    }
+    layout->x0 = layout->y0 = 0;
+    return layout;
 }
 
 void games_ui_filter_tag_draw (const char *label) {
     /* Laid out once and kept until the filter changes. */
     static rdpq_paragraph_t *layout = NULL;
+    static int tall = 0;
     static char shown[64] = "";
     if (!label || !label[0]) {
         return;
@@ -1141,16 +1182,16 @@ void games_ui_filter_tag_draw (const char *label) {
         if (layout) {
             rdpq_paragraph_free(layout);
         }
-        layout = tag_build(shown, TAG_LETTERS, FNT_DEFAULT, style);
+        layout = tag_build(shown, TAG_LETTERS, FNT_DEFAULT, style, &tall);
         /* A collection's long name: smaller letters, then fewer. */
-        for (int letters = TAG_LETTERS; tag_height(layout) > TAG_TALLEST && letters > 4; letters -= 2) {
+        for (int letters = TAG_LETTERS; tall > TAG_TALLEST && letters > 4; letters -= 2) {
             rdpq_paragraph_free(layout);
-            layout = tag_build(shown, letters, FNT_SMALL, style);
+            layout = tag_build(shown, letters, FNT_SMALL, style, &tall);
         }
     }
-    tag_bottom = TAG_Y0 + tag_height(layout) + 2 * TAG_PAD;
+    tag_bottom = TAG_Y0 + tall + 2 * TAG_PAD;
     round_fill(TAG_X0, TAG_Y0, TAG_X1, tag_bottom, box_color(theme_get()->panel, OPTION_TITLE_BOX));
-    rdpq_paragraph_render(layout, TAG_X0, TAG_Y0 + TAG_PAD - (int) layout->bbox.y0);
+    rdpq_paragraph_render(layout, TAG_X0, TAG_Y0 + TAG_PAD);
 }
 
 /* Beside a grid of covers: the letter, and the marker on a track down the right side. */
