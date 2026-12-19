@@ -4,15 +4,18 @@
  */
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "baked_art.h"
 #include "box3d.h"
 #include "carousel_art.h"
 #include "cart_model.h"
+#include "display_name.h"
 #include "game_info_box.h"
 #include "game_info_ui.h"
 #include "menu_options.h"
+#include "utils/fs.h"
 
 /* Float and tilt: at rest turned to show its left side, seen a little from
    above; it bobs and rocks gently, each on its own timing, so the motion
@@ -33,6 +36,9 @@ static struct {
     bool open;
     bool cartridge;                 /* Cover Style: Cartridges */
     bool cart_loaded;
+    surface_t *cover;               /* the cover this frame, for a plain cartridge's label */
+    surface_t *labelled;            /* the cover the label has */
+    char name[96];
     char code[5];
     int next_side;                  /* the next side picture to try */
     component_boxart_t *sides[3];   /* top, left, right; NULL: plain */
@@ -51,6 +57,7 @@ void game_info_box_open (menu_t *menu) {
     box.cartridge = options_get(OPTION_COVER_STYLE) == COVER_STYLE_CARTRIDGES;
     memcpy(box.code, menu->load.rom_info.game_code, 4);
     box.code[4] = '\0';
+    snprintf(box.name, sizeof(box.name), "%s", display_name_file(file_basename(path_get(menu->load.rom_path))));
 }
 
 void game_info_box_poll (void) {
@@ -61,7 +68,16 @@ void game_info_box_poll (void) {
         if (!box.cart_loaded || !cart_model_ready()) {
             cart_model_load(box.code);  /* again if a game start's preview let it go */
             box.cart_loaded = true;
+            box.labelled = NULL;
+            if (!box.cover) {
+                cart_model_label(NULL, box.name);
+            }
         }
+        if (box.cover && box.cover != box.labelled) {
+            cart_model_label(box.cover, box.name);
+            box.labelled = box.cover;
+        }
+        box.cover = NULL;
         return;
     }
     while (box.next_side < 3) {
@@ -126,6 +142,7 @@ bool game_info_box_draw (surface_t *front, int x, int y, int w, int h, float amo
         .fit_yaw = REST_YAW, .fit_pitch = REST_PITCH,   /* sized at rest: rocking it reaches a little into the gaps */
         .lift = BOB_PX * sinf(tau * t / BOB_MS) * amount,
     };
+    box.cover = front;
     if (box.cartridge && cart_model_ready()) {
         cart_model_draw(&pose, x, y, w, h, yaw * amount, 255, 255);
         return true;

@@ -8,6 +8,7 @@
 #include "cart_model.h"
 #include "cover_deal.h"
 #include "cover_list.h"
+#include "display_name.h"
 #include "game_index.h"
 #include "menu_features.h"
 #include "play_stats.h"
@@ -52,6 +53,8 @@ static int middle_ms (void) {
 static int total_ms (void) {
     return MIDDLE_START_MS + middle_ms();
 }
+
+static menu_t *deal_menu = NULL;
 
 /* The game just played, if it is on this row: selected (on the Games list),
    and its cartridge loaded. */
@@ -101,11 +104,30 @@ void cover_deal_start (menu_t *menu) {
         return;
     }
     began = true;
+    deal_menu = menu;
     running = waiting = features_enabled(FEATURE_CAROUSEL_ANIMATION);
     since = art_changed = get_ticks_ms();
     if (running) {
         back_from_game(menu);
     }
+}
+
+/* A game without a cartridge picture: the plain one gets its cover (on the
+   row by now) and its name on the label, as it had when the game started. */
+static void label_cartridge (void) {
+    if (!back || cart_model_own()) {
+        return;
+    }
+    const cover_list_t *covers = cover_list_current(deal_menu);
+    if (covers->selected < 0 || covers->selected >= covers->entries) {
+        return;
+    }
+    surface_t *image = NULL;
+    uint32_t key = 0;
+    if (carousel_art_picture(deal_menu, covers->selected, true, &image, &key) != ART_TINT_KNOWN) {
+        image = NULL;
+    }
+    cart_model_label(image, display_name(&covers->list[covers->selected]));
 }
 
 static void finish (void) {
@@ -137,8 +159,9 @@ void cover_deal_frame (bool middle_art, int with_art, bool faded_in) {
             if (!carousel_art_quiet()) {
                 carousel_art_log_waiting();
             }
+            label_cartridge();
             waiting = false;
-            since = last_frame = now;
+            since = last_frame = now = get_ticks_ms();
             frames = worst = 0;
         }
         return;

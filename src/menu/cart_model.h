@@ -4,11 +4,13 @@
  * it on its own: starting a game (game_start.c) and coming back from one
  * (cover_deal.c).
  *
- * Its front is the game's baked cartridge picture, or the plain grey
- * cartridge for a game without one; its back is the back every cartridge
- * shares, the plastic coloured to match the front; its bottom shows the
- * circuit board. Everything is read into memory when it is loaded (the
- * game start needs that: loading a game overwrites rom:/). One at a time.
+ * Its front is the game's baked cartridge picture. A game without one (a
+ * hack, homebrew) gets a plain grey cartridge with the menu's own label;
+ * cart_model_label() puts the game's cover and name on it. Its back is the
+ * back every cartridge shares, the plastic coloured to match the front; its
+ * bottom shows the circuit board. Everything is read into memory when it is
+ * loaded (the game start needs that: loading a game overwrites rom:/). One
+ * at a time.
  */
 
 #ifndef CART_MODEL_H__
@@ -19,6 +21,14 @@
 
 /** Load the cartridge for game code `code` (NULL, or none baked: the plain one). Frees the one before. */
 void cart_model_load (const char *code);
+
+/**
+ * Make the plain cartridge this game's: its whole cover at the top of the
+ * label and its name under it, or only its name on the menu's label when
+ * `cover` is NULL. Does nothing to a cartridge with its own picture. May be
+ * called again (the cover came later); may be called while a frame is drawn.
+ */
+void cart_model_label (const surface_t *cover, const char *name);
 
 /** Let it go. */
 void cart_model_free (void);

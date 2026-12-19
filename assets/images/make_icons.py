@@ -25,6 +25,9 @@ The icons are kept as small as the console allows:
   (thousands of colors, 34 KB in memory while a cartridge shows its back).
   The menu tints it to each cartridge's plastic. Its outline comes from
   cart_outline.py.
+- cart_front.png: 158 x 107, a plain cartridge's front, for games without a
+  picture of theirs: the menu's own label (a setting sun), onto which the
+  menu paints the game's cover and name (cart_model.c has the label's place).
 - cart_bottom.png: 64 x 16, the slot in a cartridge's bottom with the
   circuit board's edge (2 KB, while cartridges are shown in 3D).
 - button.png: a 20 x 20 white disc in 16 shades (4 bits a pixel: 200 bytes).
@@ -327,6 +330,43 @@ for y in (0.557, 0.69):
 back = shrink(back, CART_W, CART_H)
 back.save("cart_back.png")
 print(f"cart_back.png: {CART_W} x {CART_H}")
+
+# A plain cartridge's front, for games without a picture of theirs: the same
+# outline, the seams beside the label, the grips' ridges, and the menu's own
+# label, a setting sun. cart_model.c paints covers and names onto the label:
+# its PLAIN_ numbers are this label's place in pixels.
+FRONT_PLASTIC, FRONT_SHADE = (150, 150, 156, 255), (112, 112, 120, 255)
+LABEL_PX = (40, 11, 118, 98)
+front = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+d = ImageDraw.Draw(front)
+d.polygon([at(x, y) for x, y in cart_outline()], fill=FRONT_PLASTIC)
+for x in (0.195, 0.805):
+    d.line([at(x, 0.06), at(x, 1.0)], fill=FRONT_SHADE, width=S)
+for x0, x1 in ((-0.05, 0.05), (0.95, 1.05)):
+    d.rounded_rectangle([at(x0, 0.70), at(x1, 1.1)], radius=0.03 * H, outline=FRONT_SHADE, width=S)
+lx0, ly0, lx1, ly1 = (v * S for v in LABEL_PX)
+d.rounded_rectangle([lx0 - 2 * S, ly0 - 2 * S, lx1 + 2 * S - 1, ly1 + 2 * S - 1], radius=7 * S, fill=FRONT_SHADE)
+label = Image.new("RGBA", (lx1 - lx0, ly1 - ly0))
+ld = ImageDraw.Draw(label)
+def sky(y):
+    t = y / label.height
+    return (int(40 + 180 * t), int(30 + 60 * t), int(90 + 20 * t), 255)
+for y in range(label.height):
+    ld.line([0, y, label.width, y], fill=sky(y))
+sun_x, sun_y, sun_r = label.width / 2, 24 * S, 17 * S
+ld.ellipse([sun_x - sun_r, sun_y - sun_r, sun_x + sun_r, sun_y + sun_r], fill=(255, 196, 70, 255))
+for y, thick in ((25, 1), (30, 2), (35, 3)):            # the bands across its lower half
+    for line in range(y * S, (y + thick) * S):
+        ld.line([sun_x - sun_r, line, sun_x + sun_r, line], fill=sky(line))
+corners = Image.new("L", label.size, 0)
+ImageDraw.Draw(corners).rounded_rectangle([0, 0, label.width - 1, label.height - 1], radius=5 * S, fill=255)
+front.paste(label, (lx0, ly0), corners)
+shape = Image.new("L", (W, H), 0)
+ImageDraw.Draw(shape).polygon([at(x, y) for x, y in cart_outline()], fill=255)
+front.putalpha(shape)                                   # nothing outside the outline
+front = shrink(front, CART_W, CART_H)
+front.save("cart_front.png")
+print(f"cart_front.png: {CART_W} x {CART_H}")
 
 # The slot in the bottom of a cartridge, for the 3D cartridges tipped up: dark,
 # with the green circuit board's edge and its gold contacts. The menu lays it

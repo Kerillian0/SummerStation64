@@ -24,6 +24,7 @@ static void load (uint8_t id, const char *path) {
     const theme_t *theme = theme_get();
     rdpq_font_style(font, STL_DEFAULT, &((rdpq_fontstyle_t) { .color = theme->text }));
     rdpq_font_style(font, STL_GRAY, &((rdpq_fontstyle_t) { .color = theme->text_dim }));
+    rdpq_font_style(font, STL_WHITE, &((rdpq_fontstyle_t) { .color = RGBA32(0xFF, 0xFF, 0xFF, 0xFF) }));
     rdpq_font_style(font, STL_GREEN, &((rdpq_fontstyle_t) { .color = RGBA32(0x70, 0xFF, 0x70, 0xFF) }));
 
     rdpq_text_register_font(id, font);

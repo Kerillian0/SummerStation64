@@ -263,6 +263,7 @@ IMAGES = \
 	logo_holo.png \
 	logo_stripes.png \
 	cart_back.png \
+	cart_front.png \
 	cart_bottom.png \
 	fairy.png \
 	sparkle.png \
@@ -293,6 +294,7 @@ $(FILESYSTEM_DIR)/menu/sprites/avatar_disc.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/logo_holo.sprite: MKSPRITE_FLAGS=--format RGBA16
 $(FILESYSTEM_DIR)/menu/sprites/logo_stripes.sprite: MKSPRITE_FLAGS=--format RGBA16
 $(FILESYSTEM_DIR)/menu/sprites/cart_back.sprite: MKSPRITE_FLAGS=--format RGBA16
+$(FILESYSTEM_DIR)/menu/sprites/cart_front.sprite: MKSPRITE_FLAGS=--format RGBA16
 $(FILESYSTEM_DIR)/menu/sprites/cart_bottom.sprite: MKSPRITE_FLAGS=--format RGBA16
 # The assistant's fairy: shades of white with soft edges, painted in its colour by the menu; its glow in 256 shades.
 $(FILESYSTEM_DIR)/menu/sprites/fairy.sprite: MKSPRITE_FLAGS=--format IA16

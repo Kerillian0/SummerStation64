@@ -8,6 +8,7 @@
 #include "baked_art.h"
 #include "box3d.h"
 #include "cart_model.h"
+#include "display_name.h"
 #include "frame_rate.h"
 #include "game_info_ui.h"
 #include "game_start.h"
@@ -15,6 +16,7 @@
 #include "sound.h"
 #include "theme.h"
 #include "ui_components/constants.h"
+#include "utils/fs.h"
 #include "video_preview.h"
 #include "volume.h"
 
@@ -132,7 +134,8 @@ bool game_start_begin (menu_t *menu, component_boxart_t *cover) {
         box_w = BOX_LONG;
         box_h = BOX_LONG * 0.7f;
     }
-    cart_model_load(code);   /* the game's cartridge, or the plain one */
+    cart_model_load(code);   /* the game's cartridge, or the plain one: the cover and the name on its label */
+    cart_model_label(front, display_name_file(file_basename(path_get(menu->load.rom_path))));
     if (menu->settings.soundfx_enabled && memory_free_for(CART_MIN_FREE) && file_there(THUNK_PATH)) {
         thunk = wav64_load(THUNK_PATH, &(wav64_loadparms_t) { .streaming_mode = WAV64_STREAMING_NONE });     /* whole, into memory */
     }
