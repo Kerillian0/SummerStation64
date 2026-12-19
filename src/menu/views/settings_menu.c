@@ -815,7 +815,7 @@ static void back_up_settings (menu_t *menu) {
 static const item_t tool_items[] = {
     ACTION("Controller Pak Manager", open_controller_paks, "The notes (game saves) on a Controller Pak: back them up to the SD card, restore one or a whole dump, delete one, or format the Pak."),
     ACTION("Test Patterns", open_test_patterns, "Pictures for setting up your TV: a grid with borders showing how much of the picture's edge it cuts off, and color bars with grey steps for brightness and color. A or right shows the next one, B comes back here."),
-    ACTION("Controller Test", open_pad_test, "Each button lights up as you press it, and the stick's range shows how worn it is. C-left or C-right: all four ports, what is plugged into each, and a rumble test (short, long, pulse) for a Rumble Pak. Hold B for two seconds to come back here."),
+    ACTION("Controller Test", open_pad_test, "Each button lights up as you press it, and the stick's range shows how worn it is. Hold A for two seconds: all four ports, what is plugged into each, and a rumble test (short, long, pulse) for a Rumble Pak. Hold B for two seconds to come back here."),
     ACTION_INFO("Back Up Settings", back_up_settings, settings_backup_newest,
         "Copy everything the menu keeps about you to menu/backups on the SD card: every player's settings, tabs, collections, marks, play counts, Recent and Favorites. The last 5 are kept; a new menu version makes one by itself."),
     ACTION("Restore Backup...", settings_backup_restore_open,

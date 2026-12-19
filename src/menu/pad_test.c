@@ -10,7 +10,7 @@
 #include "ui_components/constants.h"
 
 #define PORTS           (4)
-#define LEAVE_MS        (2000)  /* hold B this long to leave */
+#define HOLD_MS         (2000)  /* hold B this long to leave, A to change page */
 #define RUMBLE_MS       (500)
 #define USED_STICK      (25)    /* a stick pushed this far makes its controller the one shown */
 #define VISITED         (30)    /* a direction counts once the stick has gone this far that way */
@@ -47,12 +47,15 @@ static int shown = 0;                   /* the port drawn */
 static float reach[PORTS][8];           /* furthest the stick went, per direction (0 = right, counted anticlockwise) */
 static uint64_t b_since = 0;            /* B held since, 0 when it isn't */
 static bool b_was_down = false;
+static uint64_t a_since = 0;            /* A held by itself since, 0 when it isn't */
+static bool a_was_down = false;
+static bool a_tap[PORTS];               /* the ports page: A went down here, its release runs the rumble */
 static uint64_t rumble_until = 0;
 static bool both_were_down = false;     /* Z + A, so one press rumbles once */
 
-/* The second page, Controller Ports (C-left / C-right): all four ports and
-   a rumble test of three patterns, each run on the Rumble Pak of the
-   controller whose A started it. */
+/* The second page, Controller Ports (hold A): all four ports and a rumble
+   test of three patterns, each run on the Rumble Pak of the controller whose
+   A started it. */
 typedef enum { PATTERN_SHORT, PATTERN_LONG, PATTERN_PULSE, PATTERNS } pattern_t;
 static const char *const pattern_names[PATTERNS] = { "Short", "Long", "Pulse" };
 #define SHORT_MS        (200)
@@ -86,6 +89,8 @@ void pad_test_open (void) {
     }
     b_since = 0;
     b_was_down = true;      /* a B already down (none should be) isn't a hold */
+    a_since = 0;
+    a_was_down = true;      /* nor is the A that opened this */
     both_were_down = true;
     rumble_until = 0;
     page = 0;
@@ -94,6 +99,7 @@ void pad_test_open (void) {
     no_rumble_port = -1;
     for (int p = 0; p < PORTS; p++) {
         pressed_before[p] = joypad_is_connected(p) ? joypad_get_buttons(p).raw : 0;    /* held on the way in: not a press */
+        a_tap[p] = false;
     }
 }
 
@@ -146,10 +152,12 @@ static void test_stop (void) {
     test_on = false;
 }
 
-/* The ports page's buttons: C-left/right change page (in pad_test_process), left/right pick a pattern, A runs it. */
+/* The ports page's buttons: left/right pick a pattern, a tap of A runs it.
+   It runs as A is let go: holding A changes page (in pad_test_process). */
 static void ports_process (uint64_t now) {
     for (int p = 0; p < PORTS; p++) {
         if (!joypad_is_connected(p)) {
+            a_tap[p] = false;
             continue;
         }
         joypad_buttons_t btn = joypad_get_buttons(p);
@@ -166,6 +174,9 @@ static void ports_process (uint64_t now) {
             sound_play_effect(SFX_CURSOR);
         }
         if (down.a) {
+            a_tap[p] = true;
+        } else if (a_tap[p] && !btn.a) {
+            a_tap[p] = false;
             if (joypad_get_rumble_supported(p)) {
                 test_stop();
                 test_port = p;
@@ -194,7 +205,7 @@ static void ports_process (uint64_t now) {
 void pad_test_process (menu_t *menu) {
     (void) menu;    /* every button is read straight from the controllers */
     uint64_t now = get_ticks_ms();
-    bool b_down = false;
+    bool b_down = false, a_down = false, a_alone = true;
 
     if (!joypad_is_connected(shown)) {
         for (int p = 0; p < PORTS; p++) {
@@ -216,6 +227,10 @@ void pad_test_process (menu_t *menu) {
             shown = p;      /* whichever was last used */
         }
         b_down = b_down || in.btn.b;
+        a_down = a_down || in.btn.a;
+        joypad_buttons_t others = in.btn;
+        others.a = 0;
+        a_alone = a_alone && others.raw == 0;
     }
 
     if (b_down && !b_was_down) {
@@ -224,7 +239,7 @@ void pad_test_process (menu_t *menu) {
         b_since = 0;
     }
     b_was_down = b_down;
-    if (b_since && now - b_since >= LEAVE_MS) {
+    if (b_since && now - b_since >= HOLD_MS) {
         pad_rumble_off();
         test_stop();
         active = false;
@@ -232,21 +247,25 @@ void pad_test_process (menu_t *menu) {
         return;
     }
 
-    /* C-left / C-right, on any controller: the other page. */
-    for (int p = 0; p < PORTS; p++) {
-        if (!joypad_is_connected(p)) {
-            continue;
+    /* A held by itself, on any controller: the other page. Every other button
+       (the C buttons too) only lights up; one pressed with A, as Z + A for the
+       rumble, ends the hold. */
+    if (!a_down || !a_alone) {
+        a_since = 0;
+    } else if (!a_was_down) {
+        a_since = now;
+    }
+    a_was_down = a_down;
+    if (a_since && now - a_since >= HOLD_MS) {
+        page = 1 - page;
+        a_since = 0;
+        pad_rumble_off();
+        test_stop();
+        no_rumble_port = -1;
+        for (int p = 0; p < PORTS; p++) {
+            a_tap[p] = false;       /* letting go of this A isn't a tap */
         }
-        uint32_t raw = joypad_get_buttons(p).raw;
-        joypad_buttons_t down = { .raw = raw & ~pressed_before[p] };
-        if (down.c_left || down.c_right) {
-            page = 1 - page;
-            pad_rumble_off();
-            test_stop();
-            no_rumble_port = -1;
-            sound_play_effect(SFX_CURSOR);
-            break;
-        }
+        sound_play_effect(SFX_CURSOR);
     }
     if (page == 1) {
         ports_process(now);
@@ -513,6 +532,27 @@ static const char *style_name (int port) {
     }
 }
 
+/* One button to hold: its disc, the ring that fills round it, what it does. */
+static void draw_hold (int x, color_t color, const char *label, uint64_t since, const char *what) {
+    float part = since ? (float) (get_ticks_ms() - since) / HOLD_MS : 0.0f;
+    part = (part > 1.0f) ? 1.0f : part;
+    rdpq_mode_push();
+    disc(x, HINTS_Y + 16, 11, color);
+    if (part > 0.0f) {
+        arc(x, HINTS_Y + 16, 13.5f, 3.0f, part, RGBA32(0xFF, 0xFF, 0xFF, 0xFF));
+    }
+    rdpq_mode_pop();
+    text(x - 10, HINTS_Y + 6, 20, 20, ALIGN_CENTER, STL_WHITE, label);
+    text(x + 20, HINTS_Y + 6, 90, 20, ALIGN_LEFT, STL_DEFAULT, what);
+}
+
+/* The hints' left side, the same on both pages: "Hold (B) Leave (A) <the other page>". */
+static void draw_holds (const char *other_page) {
+    text(LEFT_X0 + 14, HINTS_Y + 6, 60, 20, ALIGN_LEFT, STL_GRAY, "Hold");
+    draw_hold(LEFT_X0 + 76, RGBA32(0x30, 0xB0, 0x40, 0xFF), "B", b_since, "Leave");
+    draw_hold(LEFT_X0 + 170, RGBA32(0x30, 0x60, 0xE0, 0xFF), "A", a_since, other_page);
+}
+
 /* The second page: a card per port, and the rumble test. */
 #define CARD_Y0         (PANEL_Y0)
 #define CARD_Y1         (262)
@@ -580,17 +620,8 @@ void pad_test_draw (void) {
         color_t panel = RGBA32(t->panel.r, t->panel.g, t->panel.b, 0xD8);
         draw_ports_page(t, panel);
         games_ui_round_fill(LEFT_X0, HINTS_Y, RIGHT_X1, HINTS_Y + 32, panel);
-        float part = b_since ? (float) (get_ticks_ms() - b_since) / LEAVE_MS : 0.0f;
-        part = (part > 1.0f) ? 1.0f : part;
-        rdpq_mode_push();
-        disc(LEFT_X0 + 24, HINTS_Y + 16, 11, RGBA32(0x30, 0xB0, 0x40, 0xFF));
-        if (part > 0.0f) {
-            arc(LEFT_X0 + 24, HINTS_Y + 16, 13.5f, 3.0f, part, RGBA32(0xFF, 0xFF, 0xFF, 0xFF));
-        }
-        rdpq_mode_pop();
-        text(LEFT_X0 + 14, HINTS_Y + 6, 20, 20, ALIGN_CENTER, STL_WHITE, "B");
-        text(LEFT_X0 + 44, HINTS_Y + 6, 160, 20, ALIGN_LEFT, STL_DEFAULT, "Hold to leave");
-        text(RIGHT_X1 - 380, HINTS_Y + 6, 364, 20, ALIGN_RIGHT, STL_DEFAULT, "\u25C0\u25B6 Pattern   A Rumble   C Page");
+        draw_holds("Buttons");
+        text(RIGHT_X1 - 380, HINTS_Y + 6, 364, 20, ALIGN_RIGHT, STL_DEFAULT, "\u25C0\u25B6 Pattern   A Rumble");
         return;
     }
     bool connected = joypad_is_connected(shown);
@@ -614,21 +645,10 @@ void pad_test_draw (void) {
     draw_range(in, connected);
     rdpq_mode_pop();
 
-    /* Hints: the ring fills while B is held. */
+    /* Hints: a ring fills while B or A is held. */
     games_ui_round_fill(LEFT_X0, HINTS_Y, RIGHT_X1, HINTS_Y + 32, panel);
-    float part = b_since ? (float) (get_ticks_ms() - b_since) / LEAVE_MS : 0.0f;
-    part = (part > 1.0f) ? 1.0f : part;
-    rdpq_mode_push();
-    disc(LEFT_X0 + 24, HINTS_Y + 16, 11, RGBA32(0x30, 0xB0, 0x40, 0xFF));
-    if (part > 0.0f) {
-        arc(LEFT_X0 + 24, HINTS_Y + 16, 13.5f, 3.0f, part, RGBA32(0xFF, 0xFF, 0xFF, 0xFF));
-    }
-    rdpq_mode_pop();
-    text(LEFT_X0 + 14, HINTS_Y + 6, 20, 20, ALIGN_CENTER, STL_WHITE, "B");
-    text(LEFT_X0 + 44, HINTS_Y + 6, 200, 20, ALIGN_LEFT, STL_DEFAULT, "Hold to leave");
+    draw_holds("Ports");
     if (connected && joypad_get_rumble_supported(shown)) {
-        text(RIGHT_X1 - 320, HINTS_Y + 6, 304, 20, ALIGN_RIGHT, STL_DEFAULT, "Z + A Rumble   C Ports");
-    } else {
-        text(RIGHT_X1 - 220, HINTS_Y + 6, 204, 20, ALIGN_RIGHT, STL_DEFAULT, "C Ports page");
+        text(RIGHT_X1 - 220, HINTS_Y + 6, 204, 20, ALIGN_RIGHT, STL_DEFAULT, "Z + A Rumble");
     }
 }
