@@ -60,6 +60,8 @@
 #include "../avatar_crop.h"
 #include "../accent_follow.h"
 #include "../cover_list.h"
+#include "../cover_grid.h"
+#include "../cover_grid_move.h"
 #include "../carousel.h"
 #include "../tabs.h"
 #include "../memory_note.h"
@@ -1872,6 +1874,7 @@ static void process (menu_t *menu) {
     }
 
     controls_remap_tabs(menu, !folders_tab); // Games: left/right scroll the covers. Folders: up/down move down the list. L/R tabs, Z options
+    int grid_rows = (!folders_tab && cover_grid_on()) ? controls_grid_rows(menu) : 0; // a grid: up and down are a row, C-left and C-right a page
     if (!folders_tab && controls_consume_flip_request() && carousel_art_flip()) sound_play_effect(SFX_CURSOR); // up/down: turn the box over
     int filter_step = controls_consume_filter_step();
     if (!folders_tab && filter_step && games_filter_step(menu, filter_step)) sound_play_effect(SFX_CURSOR); // C-up/C-down: All, USA, Japan, Europe, 64DD, Hacks, Party
@@ -1881,7 +1884,11 @@ static void process (menu_t *menu) {
     int scroll_speed = menu->actions.go_fast ? 10 : 1;
 
     if (menu->browser.entries > 1) {
-        if (menu->actions.go_up) {
+        int grid_to = cover_grid_step(menu->browser.selected, menu->browser.entries, grid_rows, menu->settings.wrap_file_list_scrolling);
+        if (grid_to != menu->browser.selected) {
+            menu->browser.selected = grid_to;
+            sound_play_effect(SFX_CURSOR);
+        } else if (menu->actions.go_up) {
             menu->browser.selected -= scroll_speed;
             if (menu->settings.wrap_file_list_scrolling) {
                 // Wrap around to end if we go past the beginning
@@ -2029,9 +2036,14 @@ static float cover_size_k (void) {
 #define CAROUSEL_SIDE_H     ((int) (104 * cover_size_k()))
 #define CAROUSEL_GAP        ((int) (16 * cover_size_k()))
 
-// Where the middle cover sits and how big it is, at the Cover Size in use
-// (the versions column grows out of it).
-void carousel_middle (int *center_y, int *w, int *h) {
+// Where the selected cover sits and how big it is: the middle one at the
+// Cover Size in use, or a grid's (the versions column grows out of it).
+void carousel_middle (int *center_x, int *center_y, int *w, int *h) {
+    if (cover_grid_on()) {
+        cover_grid_selected_place(center_x, center_y, w, h);
+        return;
+    }
+    *center_x = DISPLAY_CENTER_X;
     *center_y = CAROUSEL_CENTER_Y;
     *w = CAROUSEL_CENTER_W;
     *h = CAROUSEL_CENTER_H;
@@ -2336,6 +2348,8 @@ static float carousel_slide (menu_t *menu) {
     return slide_dir * remaining;
 }
 
+static void carousel_panel_draw (menu_t *menu);
+
 // Not static: the Recent tab draws its covers with this too (see carousel.h).
 void carousel_draw (menu_t *menu) {
     const theme_t *t = theme_get();
@@ -2343,10 +2357,19 @@ void carousel_draw (menu_t *menu) {
     if (covers->entries <= 0 || covers->selected < 0 || covers->selected >= covers->entries) {
         return;
     }
+    if (cover_grid_on()) {
+        // A grid of covers (cover_grid.h), drawn darkened during the fade-in: nothing is left for the fade to darken.
+        cover_deal_skip(menu);
+        cover_grid_draw(menu, 255 - carousel_dark);
+        carousel_dark = 0;
+        drawn_count = 0;
+        drawn_moving = false;
+        drawn_center = (carousel_box_t) { 10000, 10000, -10000, -10000 };
+        carousel_panel_draw(menu);
+        return;
+    }
     cover_deal_start(menu); // the first time: the covers will deal in, and back from a game its cover is selected (cover_deal.h)
     covers = cover_list_current(menu);
-    entry_t *selected_entry = &covers->list[covers->selected];
-
     const int screen_w = (int) display_get_width();
     const int cx = screen_w / 2;
     const bool side_covers = features_enabled(FEATURE_SIDE_COVERS);
@@ -2685,7 +2708,13 @@ void carousel_draw (menu_t *menu) {
         }, FNT_DEFAULT, 0, top, "Safe Mode");
     }
 
-    // Title panel and position bar under the covers.
+    carousel_panel_draw(menu);
+}
+
+// Title panel and position bar under the covers.
+static void carousel_panel_draw (menu_t *menu) {
+    const cover_list_t *covers = cover_list_current(menu);
+    entry_t *selected_entry = &covers->list[covers->selected];
     const char *title = display_name(selected_entry);
     // Sorted by developer or date: the line under the name starts with which, ahead of the badges.
     const char *detail = (covers->list == menu->browser.list) ? sort_order_detail(menu->browser.directory, selected_entry) : NULL;
@@ -2735,6 +2764,13 @@ void carousel_draw (menu_t *menu) {
             path_free(selected_path);
         }
         is_new = (days >= 0 && days < NEW_BADGE_DAYS);
+    }
+    // A grid's position bar has no room for the filter's name: it leads the line under the game's name.
+    static char filter_text[96];
+    const char *filter = (games_ui_grid_here() && covers->list == menu->browser.list) ? games_filter_label() : NULL;
+    if (filter) {
+        snprintf(filter_text, sizeof(filter_text), lead ? "%s  %s" : "%s", filter, lead);
+        lead = filter_text;
     }
     const char *with = (covers->list == menu->browser.list) ? dd_pair_with_text(menu, selected_entry) : NULL; // a 64DD disk's cartridge
     const char *kind = (selected_entry->type == ENTRY_TYPE_EMULATOR) ? retro_kind(retro_system(selected_entry->name)) : carousel_kind_label(selected_entry->type);
@@ -2824,6 +2860,7 @@ static void carousel_hints_draw (menu_t *menu) {
 #endif
 
 static void draw (menu_t *menu, surface_t *d) {
+    games_ui_set_grid(cover_grid_on() && !folders_tab && !cards_showing() && menu->browser.entries > 0 && !versions_screen_covers_games()); // a grid of covers (cover_grid.h)
     versions_screen_capture(d);     // as it opens, a blurred copy of the Games screen still in this buffer
     if (versions_screen_covers_games()) {
         rdpq_attach(d, NULL);
@@ -2948,7 +2985,7 @@ static void draw (menu_t *menu, surface_t *d) {
 #endif
 
 #if BROWSER_CAROUSEL
-    if (!cards_showing() && !letter_wheel_keyboard_showing() && (folders_tab || !games_ui_minimal())) carousel_hints_draw(menu);   // Minimal: none on the covers (Folders keeps them)
+    if (!cards_showing() && !letter_wheel_keyboard_showing() && (folders_tab || (!games_ui_minimal() && !games_ui_grid_here()))) carousel_hints_draw(menu);   // Minimal, or a grid: none on the covers (Folders keeps them)
 #else
     const char *action = NULL;
 

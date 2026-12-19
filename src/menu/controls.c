@@ -2,6 +2,7 @@
 #include <libdragon.h>
 
 #include "controls.h"
+#include "cover_grid_move.h"
 #include "screenshot.h"
 #include "letter_wheel.h"
 #include "menu_features.h"
@@ -72,6 +73,23 @@ static bool was_vertical = false;
 
 static int filter_request = 0;
 
+/* Up (-1) or down (+1) as the D-Pad or stick gave it, repeats included, before it was turned into "scroll". */
+static int row_request = 0;
+
+int controls_grid_rows (menu_t *menu) {
+    int rows = row_request;
+    row_request = 0;
+    flip_request = false;
+    if (rows == 0 && menu->actions.go_fast) {
+        rows = menu->actions.go_down ? COVER_GRID_ROWS : (menu->actions.go_up ? -COVER_GRID_ROWS : 0);
+    }
+    if (rows != 0) {
+        menu->actions.go_up = false;
+        menu->actions.go_down = false;
+    }
+    return rows;
+}
+
 int controls_consume_filter_step (void) {
     int request = filter_request;
     filter_request = 0;
@@ -130,6 +148,7 @@ bool controls_consume_launch_request (void) {
 }
 
 void controls_remap_tabs (menu_t *menu, bool horizontal) {
+    row_request = 0;
     /* Z held on the Games list's covers: the letter dial (letter_wheel.h). */
     letter_wheel_state_t wheel = horizontal ? letter_wheel_process(menu) : LETTER_WHEEL_IDLE;
     if (wheel == LETTER_WHEEL_BUSY) {
@@ -153,6 +172,9 @@ void controls_remap_tabs (menu_t *menu, bool horizontal) {
     filter_request = pressed.c_up ? 1 : (pressed.c_down ? -1 : 0);
 
     if (horizontal) {
+        if (!menu->actions.go_left && !menu->actions.go_right && !c_vertical_is_held()) {
+            row_request = menu->actions.go_up ? -1 : (menu->actions.go_down ? 1 : 0);
+        }
         bool updown = features_enabled(FEATURE_UPDOWN_SCROLL) && !c_vertical_is_held();
         bool previous = menu->actions.go_left || (updown && menu->actions.go_up);
         bool next = menu->actions.go_right || (updown && menu->actions.go_down);
@@ -171,4 +193,7 @@ void controls_remap_tabs (menu_t *menu, bool horizontal) {
     menu->actions.lz_context = false;
 
     controls_tap_or_hold(menu);
+    if (a_pending) {
+        row_request = 0;    /* A is down: nothing else happens until it is a tap or a hold */
+    }
 }

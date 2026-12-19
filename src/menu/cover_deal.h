@@ -32,6 +32,10 @@ void cover_deal_start (menu_t *menu);
  *  fade's picture to be up, `faded_in`), notices its end. */
 void cover_deal_frame (bool middle_art, int with_art, bool faded_in);
 
+/** The cover tabs show a grid (cover_grid.h): no deal this start. Back from a
+ *  game, the first call still selects it on the Games list. */
+void cover_deal_skip (menu_t *menu);
+
 /** The covers are being dealt in. */
 bool cover_deal_running (void);
 

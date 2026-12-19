@@ -32,6 +32,9 @@ q What do the buttons do?
 a Left and right move along the covers, L and R change tab, and C-up / C-down filter the row.
 a A opens a game's info page, and A there plays it. Z opens Options; hold Z to search by letter. Up and down turn the box over, and holding B lets the stick spin it.
 a START opens Settings, and Z there searches every setting. Hold START for a second to save a screenshot.
+q Can I see more games at once?
+a Yes! Settings > Look > Style > Cover Layout: Grid shows nine covers instead of one big one.
+a The D-Pad or stick moves one cover at a time, C-left and C-right turn a whole page, and A, Z and START work as always. It has no button hints, so now you know!
 q How do I play a game faster?
 a Settings > Console > Controls has Quick Launch (tap A to play, hold A for the info page) and Hold A To Launch (the other way round).
 q What are the two downloads?

@@ -18,6 +18,7 @@
 #include "menu_options.h"
 #include "game_index.h"
 #include "cover_list.h"
+#include "cover_grid.h"
 #include "dd_pair.h"
 #include "menu_features.h"
 #include "path.h"
@@ -37,8 +38,9 @@
 #define SIDE_SETTLE_TIME_MS (700)
 #define INDEX_SAVE_REST_MS  (3000)
 
-/* The selected cover plus two either side. */
-#define SLOT_COUNT          (5)
+/* The selected cover plus two either side; or a grid's nine covers and one more row (cover_grid.h). */
+#define ROW_SLOTS           (5)
+#define SLOT_COUNT          (12)
 
 /* Side covers only get art while at least this much memory stays free:
    the 256 KB reserve from the memory budget plus room to decode a picture. */
@@ -1107,10 +1109,11 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     }
 
     /* The covers we want art for, most important first. */
-    static const int order[SLOT_COUNT] = { 0, 1, -1, 2, -2 };
+    static const int order[ROW_SLOTS] = { 0, 1, -1, 2, -2 };
+    const bool grid = cover_grid_on();
     int wanted[SLOT_COUNT];
-    int wanted_count = 0;
-    for (int i = 0; i < (side_covers ? SLOT_COUNT : 1); i++) {
+    int wanted_count = grid ? cover_grid_wanted(menu, wanted, SLOT_COUNT) : 0;
+    for (int i = 0; !grid && i < (side_covers ? ROW_SLOTS : 1); i++) {
         int index = cover_list_neighbor(menu, order[i]);
         if (index >= 0) {
             wanted[wanted_count++] = index;
@@ -1137,7 +1140,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
 
     /* Start at most one new decode, once the selection has settled. */
     int settle = baked_lately ? BAKED_SETTLE_TIME_MS : SETTLE_TIME_MS;
-    int side_settle = baked_lately ? BAKED_SIDE_SETTLE_TIME_MS : SIDE_SETTLE_TIME_MS;
+    int side_settle = grid ? settle : (baked_lately ? BAKED_SIDE_SETTLE_TIME_MS : SIDE_SETTLE_TIME_MS);     /* a grid's covers are all wanted at once */
     /* The PNG decoder handles one picture at a time, but baked art does not
        need it: while a picture from the card is still decoding, covers with
        baked art load all the same, and the others take their turn after. */
@@ -1217,13 +1220,15 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     {
         slot_t *center = slot_find(menu, center_index);
         surface_t *image = (center && art_ready(center->art) && !center->cart) ? slot_image(center) : NULL;
-        bool wide_box = image && features_enabled(FEATURE_BOX_3D) && image->width >= image->height;
+        bool wide_box = image && !grid && features_enabled(FEATURE_BOX_3D) && image->width >= image->height;
         video_preview_fill_size(wide_box ? image->width : 0, wide_box ? image->height : 0);
     }
 
     flip_update(menu);
-    edges_update(menu, now);
-    if (!started_one) {
+    if (!grid) {
+        edges_update(menu, now);    /* a grid's covers are flat */
+    }
+    if (!started_one && !grid) {
         slot_tops_update(menu);     /* not with a cover's start: the two together ran the frame late */
     }
 

@@ -11,6 +11,8 @@
 #include "carousel_art.h"
 #include "controls.h"
 #include "cover_list.h"
+#include "cover_grid.h"
+#include "cover_grid_move.h"
 #include "hidden_games.h"
 #include "cover_row.h"
 #include "fonts.h"
@@ -107,13 +109,18 @@ int cover_row_process (menu_t *menu) {
         return -1;
     }
 
+    int grid_rows = cover_grid_on() ? controls_grid_rows(menu) : 0;
     if (controls_consume_flip_request() && carousel_art_flip()) {
         sound_play_effect(SFX_CURSOR);
     }
 
     /* controls_remap_tabs() has turned left/right into "up" and "down". */
     bool wrap = menu->settings.wrap_file_list_scrolling && row.entries > 1;
-    if (menu->actions.go_up && (row.selected > 0 || wrap)) {
+    int to = cover_grid_step(row.selected, row.entries, grid_rows, wrap);
+    if (to != row.selected) {
+        row.selected = to;      /* a grid: up or down a row, or a page */
+        sound_play_effect(SFX_CURSOR);
+    } else if (menu->actions.go_up && (row.selected > 0 || wrap)) {
         row.selected = (row.selected > 0) ? (row.selected - 1) : (row.entries - 1);
         sound_play_effect(SFX_CURSOR);
     } else if (menu->actions.go_down && (row.selected < (row.entries - 1) || wrap)) {
@@ -159,8 +166,8 @@ void cover_row_draw (menu_t *menu, const char *empty_message, const char *z_acti
     uint64_t covers_began = get_ticks_us();
     carousel_draw(menu);
     attract_time(ATTRACT_TIME_COVERS, (uint32_t) (get_ticks_us() - covers_began));
-    if (games_ui_minimal()) {
-        return;     /* Look > Style > Minimal: no button hints */
+    if (games_ui_minimal() || games_ui_grid_here()) {
+        return;     /* Look > Style > Minimal, or a grid: no button hints */
     }
     games_ui_hints_backdrop_draw();
 

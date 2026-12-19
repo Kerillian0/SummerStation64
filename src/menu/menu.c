@@ -30,6 +30,7 @@
 #include "safe_mode.h"
 #include "crash_screen.h"
 #include "wallpaper.h"
+#include "games_ui.h"
 #include "day_night.h"
 #include "overlay.h"
 #include "accent_follow.h"
@@ -286,6 +287,7 @@ void menu_run (boot_params_t *boot_params) {
         if (display != NULL) {
             debug_stats_begin();
             wallpaper_frame_begin();    // no cover row has asked for its cover behind it yet (wallpaper.h)
+            games_ui_set_grid(false);   // only the cover tabs, when they show a grid (cover_grid.h)
             day_night_poll(menu);       // the Night Theme takes over, or hands back, by the clock (day_night.h)
             overlay_frame_begin();      // snow, leaves...: only where a screen asks this frame (overlay.h)
             accent_follow_frame_begin();    // the theme's own accent again; a cover row may change it (accent_follow.h)

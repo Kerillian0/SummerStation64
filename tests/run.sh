@@ -18,6 +18,12 @@ gcc -std=gnu11 -Wall -Werror -I"$here/stubs" -I"$here/../src/menu" \
 "$out/theme_parse_test" || status=1
 
 echo
+echo "== grid of covers =="
+gcc -Wall -Wextra -Werror -std=gnu11 \
+    -o "$out/cover_grid_test" "$here/cover_grid_test.c" "$here/../src/menu/cover_grid_move.c"
+"$out/cover_grid_test" || status=1
+
+echo
 echo "== retro compatibility lists =="
 gcc -std=gnu11 -Wall -Wextra -Werror -I"$here/../src/menu" \
     -o "$out/retro_compat_test" "$here/retro_compat_test.c" "$here/../src/menu/retro_compat_parse.c"

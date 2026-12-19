@@ -101,6 +101,7 @@ typedef enum {
     OPTION_PLAYER_SHOWN,    /**< a player_shown_t value: the player's picture and name under the tabs (games_ui.h) */
     OPTION_FOLDER_HINT,     /**< the set of folders with games last pointed out (folder_hint.h), as a key; the same for every player */
     OPTION_GAME_INFO_LAYOUT,    /**< a game_info_layout_t value: Game info as Box or Hero (game_info_ui.h) */
+    OPTION_COVER_LAYOUT,    /**< a cover_layout_t value: the cover tabs as a row or a grid (cover_grid.h) */
     OPTION_COUNT
 } option_t;
 

@@ -29,9 +29,8 @@
 #define MOVE_MS         (160)
 #define CARD_MIN_FREE   (384 * 1024)    /* a picture from the card is unpacked only with this much memory free */
 
-/* Where the cover row's selected cover is: the column grows out of it. */
-#define FROM_X          (320)
-/* The middle cover's place and size come from carousel_middle() (they follow Cover Size). */
+/* The column grows out of the selected cover: its place and size come from
+   carousel_middle() (the row's middle cover, or the one selected in a grid). */
 
 /* The column. */
 #define MIDDLE_Y        (226)
@@ -517,9 +516,9 @@ void versions_screen_draw (menu_t *menu) {
     }
 
     float pos = shown();
-    int from_y, from_w, from_h;
-    carousel_middle(&from_y, &from_w, &from_h);
-    float cx = FROM_X + (column_x() - FROM_X) * e;
+    int from_x, from_y, from_w, from_h;
+    carousel_middle(&from_x, &from_y, &from_w, &from_h);
+    float cx = from_x + (column_x() - from_x) * e;
     float cy = from_y + (MIDDLE_Y - from_y) * e;
     float big_w = from_w + (BIG_W - from_w) * e, big_h = from_h + (BIG_H - from_h) * e;
     int nearest = (int) (pos + 0.5f);

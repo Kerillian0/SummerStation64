@@ -3,6 +3,7 @@
 #include "../overlay.h"
 #include "../accent_follow.h"
 #include "../cover_list.h"
+#include "../cover_grid.h"
 #include <stdarg.h>
 #include "../assistant.h"
 #include "../attract.h"
@@ -356,6 +357,7 @@ static void draw_list(menu_t *menu, surface_t *display) {
 static void draw(menu_t *menu, surface_t *display) {
     rdpq_attach(display, NULL);
 
+    if (COVER_ROWS) games_ui_set_grid(cover_grid_on() && cover_list_current(menu)->entries > 0);    // a grid of covers (cover_grid.h)
     if (COVER_ROWS) wallpaper_cover_row(menu, cover_list_current(menu)->selected);  // Wallpaper: Selected Cover (wallpaper.h)
     overlay_here();     // snow, leaves... behind the covers (overlay.h)
     if (COVER_ROWS) accent_follow_cover_row(menu, cover_list_current(menu)->selected);  // Accent From Cover (accent_follow.h)
@@ -378,7 +380,7 @@ static void draw(menu_t *menu, surface_t *display) {
             cover_row_draw(menu, "No games played yet", "Options");
         }
         if (!letter_wheel_keyboard_showing()) {
-            if (!games_ui_minimal()) games_ui_hint_right_draw(0, "START", "Settings");   // Look > Style > Minimal: none
+            if (!games_ui_minimal() && !games_ui_grid_here()) games_ui_hint_right_draw(0, "START", "Settings");   // Look > Style > Minimal, or a grid: none
         }
         ui_components_context_menu_draw(&row_context_menu);
         letter_wheel_draw();    // naming a new collection

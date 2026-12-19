@@ -47,7 +47,16 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected);
 /** The tab the tab bar last showed as selected. */
 games_tab_t games_ui_tab_shown (void);
 
-/** Where the band behind the button hints is drawn. */
+/**
+ * This frame's screen is a grid of covers (cover_grid.h): the title panel
+ * goes to the bottom, the position bar down the right side, and the pieces
+ * under the tab bar (memory, controllers, player) make way. Set it before
+ * the tab bar is drawn; menu.c clears it at the start of every frame.
+ */
+void games_ui_set_grid (bool on);
+bool games_ui_grid_here (void);
+
+/** Where the band behind the button hints is drawn (a grid has none: its title panel, where Vee's words go). */
 void games_ui_hints_rect (int *x0, int *y0, int *x1, int *y1);
 
 /** How the Controller, Rumble and Transfer Pak badges look (option `pak_badges`). */

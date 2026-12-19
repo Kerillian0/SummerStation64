@@ -34,6 +34,15 @@ void controls_remap_tabs (menu_t *menu, bool horizontal);
  */
 bool controls_consume_flip_request (void);
 
+/**
+ * The same moves on a grid of covers (cover_grid.h): call straight after
+ * controls_remap_tabs(menu, true). Up and down are a row each, C-left and
+ * C-right a page, and neither turns the box over or scrolls; left and right
+ * stay "scroll".
+ * @return How many rows to move down (negative: up), 0 for none.
+ */
+int controls_grid_rows (menu_t *menu);
+
 /** C-up (+1) or C-down (-1) was pressed on a tabbed screen: step the Games filter. 0 otherwise. */
 int controls_consume_filter_step (void);
 

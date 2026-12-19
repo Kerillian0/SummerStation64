@@ -7,6 +7,7 @@
 #include "carousel_art.h"
 #include "cover_clip.h"
 #include "cover_deal.h"
+#include "cover_grid.h"
 #include "cover_list.h"
 #include "games_filter.h"
 #include "hack_games.h"
@@ -36,7 +37,7 @@ const char *cover_clip_name (int choice) {
 }
 
 static bool wanted (void) {
-    return options_get(OPTION_COVER_CLIPS) != 0;
+    return options_get(OPTION_COVER_CLIPS) != 0 && !cover_grid_on();   /* the grid shows covers only */
 }
 
 /* Any button but Z held down (B to turn the box, a direction held): not resting. */

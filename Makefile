@@ -189,6 +189,8 @@ SRCS = \
 	menu/intro_logo.c \
 	menu/cover_list.c \
 	menu/cover_row.c \
+	menu/cover_grid.c \
+	menu/cover_grid_move.c \
 	menu/tabs.c \
 	menu/folders_ui.c \
 	menu/start_menu.c \

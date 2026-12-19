@@ -184,6 +184,18 @@ bool cover_deal_ahead (void) {
     return began ? running : features_enabled(FEATURE_CAROUSEL_ANIMATION);
 }
 
+void cover_deal_skip (menu_t *menu) {
+    if (began && !running) {
+        return;
+    }
+    if (!began) {
+        began = true;
+        deal_menu = menu;
+        back_from_game(menu);
+    }
+    finish();
+}
+
 static float progress (int offset) {
     int d = (offset < 0) ? -offset : offset;
     int start = DEAL_DELAY_MS + (DEAL_FARTHEST - ((d > DEAL_FARTHEST) ? DEAL_FARTHEST : d)) * DEAL_STAGGER_MS;

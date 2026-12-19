@@ -34,7 +34,9 @@
 #define CLOCK_WIDTH     (100)
 
 /* Title panel */
-#define PANEL_Y         (272)
+#define PANEL_Y_ROW     (272)
+#define PANEL_Y_GRID    (390)   /* under a grid of covers, down to the safe area's edge */
+#define PANEL_Y         (grid_here ? PANEL_Y_GRID : PANEL_Y_ROW)
 #define PANEL_HEIGHT    (66)
 #define PANEL_TITLE     (36)    /* height of the title line */
 #define PANEL_LINE      (26)    /* height of the line under it */
@@ -105,6 +107,16 @@ static void round_fill (int x0, int y0, int x1, int y1, color_t color) {
         fill(x0, y0 + r, x1, y1 - r, color);    /* the full-width middle */
     }
     fill(x0 + r, y1 - r, x1 - r, y1, color);    /* between the bottom corners */
+}
+
+static bool grid_here = false;      /* games_ui_set_grid() */
+
+void games_ui_set_grid (bool on) {
+    grid_here = on;
+}
+
+bool games_ui_grid_here (void) {
+    return grid_here;
 }
 
 static void text (int x, int y, int width, int height, rdpq_align_t align, menu_font_style_t style, const char *string) {
@@ -456,8 +468,8 @@ void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
         }
     }
 
-    /* Not on Folders: the list there starts right under the tab bar. */
-    if (selected != GAMES_TAB_FOLDERS) {
+    /* Not on Folders, nor over a grid: they start right under the tab bar. */
+    if (selected != GAMES_TAB_FOLDERS && !grid_here) {
         if (player_shown()) {
             player_draw();
         }
@@ -599,6 +611,8 @@ const char *games_ui_selection_name (int choice) {
     return (choice >= 0 && choice < SELECTION_COUNT) ? names[choice] : "";
 }
 
+static bool hints_under_words (void);   /* further down, with the hints */
+
 /* How far a name too long for the title panel has slid, `ms` after it was
    first shown: it rests, slides left until its end shows, rests, slides
    back, and so on. Even steps only, so the letters don't shimmer on 240p. */
@@ -663,6 +677,9 @@ void games_ui_title_panel_badge (const char *label, menu_font_style_t style) {
 }
 
 void games_ui_title_panel_draw (const char *title, const char *detail, const char *lead, bool hack, bool is_new, const char *with, const game_facts_t *facts, int review, int status) {
+    if (grid_here && hints_under_words()) {
+        return;     /* Vee's see-through words box is over a grid's panel */
+    }
     const theme_t *t = theme_get();
     int x0 = GAMES_UI_CONTENT_X0;
     int x1 = GAMES_UI_CONTENT_X1;
@@ -899,6 +916,12 @@ void games_ui_title_panel_draw (const char *title, const char *detail, const cha
 
 void games_ui_hints_rect (int *x0, int *y0, int *x1, int *y1) {
     *x0 = GAMES_UI_CONTENT_X0 - 8;
+    if (grid_here) {
+        *y0 = PANEL_Y;
+        *x1 = GAMES_UI_CONTENT_X1 + 8;
+        *y1 = PANEL_Y + PANEL_HEIGHT;
+        return;
+    }
     *y0 = HINTS_Y - 5;
     *x1 = GAMES_UI_CONTENT_X1 + 8;
     *y1 = HINTS_Y + (2 * HINT_ROW_HEIGHT) + 1;
@@ -1065,6 +1088,23 @@ void games_ui_hint_mark_draw (int row, int state, const char *label, int style) 
     }
 }
 
+/* Beside a grid of covers: the letter, and the marker on a track down the right side. */
+#define SIDE_BAR_X0     (562)
+#define SIDE_BAR_X1     (590)
+#define SIDE_BAR_Y0     (64)
+#define SIDE_BAR_Y1     (364)   /* above Vee's perch */
+
+static void position_side_draw (const char *letter, int selected, int count) {
+    const theme_t *t = theme_get();
+    int middle = (SIDE_BAR_X0 + SIDE_BAR_X1) / 2;
+    int track_y0 = SIDE_BAR_Y0 + POSITION_HEIGHT + 6;
+
+    text(SIDE_BAR_X0, SIDE_BAR_Y0, SIDE_BAR_X1 - SIDE_BAR_X0, POSITION_HEIGHT, ALIGN_CENTER, STL_DEFAULT, letter);
+    fill(middle - 2, track_y0, middle + 2, SIDE_BAR_Y1, t->tab_inactive);
+    int marker_y = track_y0 + ((count > 1) ? ((SIDE_BAR_Y1 - track_y0 - MARKER_SIZE) * selected) / (count - 1) : 0);
+    fill(middle - MARKER_SIZE / 2, marker_y, middle + MARKER_SIZE / 2, marker_y + MARKER_SIZE, t->accent);
+}
+
 void games_ui_position_draw (const char *title, int selected, int count, const char *label) {
     const theme_t *t = theme_get();
 
@@ -1074,6 +1114,10 @@ void games_ui_position_draw (const char *title, int selected, int count, const c
 
     /* The letter you are at, for finding your way through a long list. */
     char letter[2] = { (title && title[0]) ? (char) toupper((unsigned char) title[0]) : ' ', '\0' };
+    if (grid_here) {
+        position_side_draw(letter, selected, count);
+        return;
+    }
     text(POSITION_X0, POSITION_Y, 20, POSITION_HEIGHT, ALIGN_LEFT, STL_DEFAULT, letter);
 
     /* A filter in use (USA, Japan, ...) is named at the start of the track. */
@@ -1101,6 +1145,15 @@ void games_ui_fade_rects (void (*rect) (int, int, int, int), bool bare_only) {
     /* Drawn straight on the background: the tab bar with the clock, the
        memory badge under it, the position bar. */
     rect(VISIBLE_AREA_X0 + TOPBAR_INSET - 2, TOPBAR_Y - 2, VISIBLE_AREA_X1 - TOPBAR_INSET + 2, GAMES_UI_TOPBAR_BOTTOM + 2);
+    if (grid_here) {
+        if (!games_ui_minimal()) {
+            rect(SIDE_BAR_X0, SIDE_BAR_Y0, SIDE_BAR_X1, SIDE_BAR_Y1);
+        }
+        if (!bare_only) {
+            rect(GAMES_UI_CONTENT_X0, PANEL_Y, GAMES_UI_CONTENT_X1, PANEL_Y + PANEL_HEIGHT);
+        }
+        return;
+    }
     if (ports_shown()) {
         int x1 = VISIBLE_AREA_X1 - TOPBAR_INSET;
         rect(x1 - PORTS_WIDTH - 2, PORTS_Y - 2, x1 + 2, PORTS_Y + PORT_HEIGHT + 2);
