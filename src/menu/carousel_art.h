@@ -115,6 +115,9 @@ const char *carousel_art_style_name (int choice);
 /** True if list entry `index` is showing a cartridge, whose picture has see-through edges. */
 bool carousel_art_cutout (menu_t *menu, int index);
 
+/** Entry `index`'s art shows at full brightness from now on, without fading in (Showy). */
+void carousel_art_arrived (menu_t *menu, int index);
+
 /** The selected box's resting turn, in degrees (3D Box). */
 #define CAROUSEL_BOX_YAW        (24.0f)
 

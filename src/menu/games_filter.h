@@ -86,6 +86,9 @@ int games_filter_all_entries (int shown);
 /** The filter's name for the screen, or NULL while it is All. */
 const char *games_filter_label (void);
 
+/** The same for a grid's filter tag: "All" too, on a tab whose filter can be stepped. NULL where there is none. */
+const char *games_filter_tag (void);
+
 /**
  * The Homebrew tab: the Games list showing only homebrew (games whose code
  * homebrew tools write, game_index_is_homebrew()). C-up / C-down do nothing

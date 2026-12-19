@@ -808,6 +808,14 @@ const char *games_filter_label (void) {
     return (current == FILTER_ALL || shelf) ? NULL : names[current];
 }
 
+const char *games_filter_tag (void) {
+    const char *label = games_filter_label();
+    if (!label && (current == FILTER_RETRO || (current == FILTER_ALL && !shelf))) {
+        label = names[FILTER_ALL];
+    }
+    return label;
+}
+
 void games_filter_tab_only_from (int index) {
     tab_only_from = index;
 }

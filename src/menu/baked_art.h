@@ -26,8 +26,9 @@ component_boxart_t *baked_art_load (const char *game_code, file_image_type_t whi
  * The same, for the cover rows: without the Expansion Pak a front or a
  * cartridge comes in its 256-colour copy when the art file has one (half the memory; its colour
  * table from baked_art_palette(), loaded for drawing by baked_art_tlut()).
+ * With `small` so it does on every console: a grid of covers (cover_grid.h) loads them twice as fast.
  */
-component_boxart_t *baked_art_load_row (const char *game_code, file_image_type_t which);
+component_boxart_t *baked_art_load_row (const char *game_code, file_image_type_t which, bool small);
 
 /** The colour table of a 256-colour picture from baked_art_load_row(), else NULL. */
 const uint16_t *baked_art_palette (const surface_t *image);
@@ -48,6 +49,9 @@ bool baked_art_owns (component_boxart_t *art);
  * @return False if it did not: free it the usual way.
  */
 bool baked_art_free (component_boxart_t *art);
+
+/** The same for a picture the frame being drawn doesn't use: without waiting for the graphics chip. */
+bool baked_art_free_unused (component_boxart_t *art);
 
 /**
  * False if the SD card's box art pack has no cover of this game's own: no

@@ -56,6 +56,9 @@ games_tab_t games_ui_tab_shown (void);
 void games_ui_set_grid (bool on);
 bool games_ui_grid_here (void);
 
+/** The filter in use, down the left side of a grid, one letter under another; "All" in grey. */
+void games_ui_filter_tag_draw (const char *label);
+
 /** Where the band behind the button hints is drawn (a grid has none: its title panel, where Vee's words go). */
 void games_ui_hints_rect (int *x0, int *y0, int *x1, int *y1);
 

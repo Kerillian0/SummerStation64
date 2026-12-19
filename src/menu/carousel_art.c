@@ -38,9 +38,11 @@
 #define SIDE_SETTLE_TIME_MS (700)
 #define INDEX_SAVE_REST_MS  (3000)
 
-/* The selected cover plus two either side; or a grid's nine covers and one more row (cover_grid.h). */
+/* The selected cover plus two either side; or a grid's covers and the rows near them (cover_grid.h). */
 #define ROW_SLOTS           (5)
-#define SLOT_COUNT          (12)
+#define SLOT_COUNT          (COVER_GRID_KEPT)
+/* A grid's covers in view load one after another while this much of the frame's time hasn't gone yet. */
+#define GRID_LOAD_MS        (7)
 
 /* Side covers only get art while at least this much memory stays free:
    the 256 KB reserve from the memory budget plus room to decode a picture. */
@@ -70,9 +72,10 @@ typedef struct {
     bool cart;                  /* the art is a cartridge (Show Games As: Cartridges), with see-through edges */
     bool cart_ready;            /* its edges are see-through and its plastic color is known */
     color_t body;               /* the cartridge's plastic color, for its 3D edges */
-    float outline[BOX3D_OUTLINE_MAX][2];    /* a retro cartridge's outline, traced from its picture (box3d.h) */
+    float (*outline)[2];        /* a retro cartridge's outline, traced from its picture (box3d.h) */
     int outline_points;         /* 0: the N64 cartridge's outline */
     bool plain_back;            /* a retro cartridge turned over with no back picture: its front painted plain */
+    uint32_t drawn;             /* the frame it was last drawn in (art_frame) */
     uint64_t shown_ms;          /* when its art was first drawn (Showy fades it in from then) */
 } slot_t;
 
@@ -84,6 +87,8 @@ typedef enum {
 } flip_state_t;
 
 static slot_t slots[SLOT_COUNT];
+
+static uint32_t art_frame = 1;     /* counts carousel_art_update() calls: one a frame, after its drawing */
 
 static menu_t *art_menu = NULL;
 static int center_index = -1;
@@ -173,6 +178,12 @@ static void cart_trace (slot_t *slot, const uint16_t *px, int stride, int w, int
     if (n < 2) {
         return;
     }
+    if (!slot->outline) {
+        slot->outline = malloc(BOX3D_OUTLINE_MAX * sizeof(slot->outline[0]));
+        if (!slot->outline) {
+            return;     /* the N64 cartridge's outline, then */
+        }
+    }
     int k = 0;
     for (int i = n - 1; i >= 0; i--) {     /* up the left side */
         slot->outline[k][0] = left[i][0];
@@ -260,11 +271,14 @@ static void cart_prepare (slot_t *slot) {
 }
 
 static void slot_clear (slot_t *slot) {
+    /* Drawn this frame: the chip may still be at it. If not, there is nothing to wait for. */
+    bool (*let_go) (component_boxart_t *) = (slot->drawn == art_frame) ? baked_art_free : baked_art_free_unused;
+    free(slot->outline);
     if (slot->top) {
-        baked_art_free(slot->top);
+        let_go(slot->top);
     }
     if (slot->art) {
-        if (!baked_art_free(slot->art)) ui_components_boxart_free(slot->art); /* also stops a decode in progress */
+        if (!let_go(slot->art)) ui_components_boxart_free(slot->art); /* also stops a decode in progress */
     }
     memset(slot, 0, sizeof(*slot));
 }
@@ -282,6 +296,15 @@ static slot_t *slot_find (menu_t *menu, int index) {
         }
     }
     return NULL;
+}
+
+/* The same, for drawing it. */
+static slot_t *slot_drawn (menu_t *menu, int index) {
+    slot_t *slot = slot_find(menu, index);
+    if (slot) {
+        slot->drawn = art_frame;
+    }
+    return slot;
 }
 
 static slot_t *slot_free (void) {
@@ -425,7 +448,8 @@ static component_boxart_t *art_load (menu_t *menu, int index, file_image_type_t 
 
     /* Art baked into the menu comes first: it needs no search of the card
        and no unpacking. */
-    component_boxart_t *art = baked_art_load_row(code, *which);
+    const bool small = cover_grid_on();
+    component_boxart_t *art = baked_art_load_row(code, *which, small);
     if (art) {
         baked_lately = true;
         return art;
@@ -434,7 +458,7 @@ static component_boxart_t *art_load (menu_t *menu, int index, file_image_type_t 
        no baked back means it has none: show the front again without
        searching the card (about 17 ms each time the box was turned). */
     if (*which != IMAGE_BOXART_FRONT) {
-        art = baked_art_load_row(code, IMAGE_BOXART_FRONT);
+        art = baked_art_load_row(code, IMAGE_BOXART_FRONT, small);
         if (art) {
             *which = IMAGE_BOXART_FRONT;
             baked_lately = true;
@@ -463,7 +487,7 @@ static component_boxart_t *art_load (menu_t *menu, int index, file_image_type_t 
     /* No picture of the back for this game: show the front again. */
     if (!art && *which != IMAGE_BOXART_FRONT) {
         *which = IMAGE_BOXART_FRONT;
-        art = baked_art_load_row(code, *which);
+        art = baked_art_load_row(code, *which, small);
         if (!art) {
             art = ui_components_boxart_init(menu->storage_prefix, code, title, *which);
         }
@@ -877,6 +901,13 @@ static int box_front_w = 0, box_front_h = 0;
    is drawn, by darkening it as it is drawn, which costs the chip nothing. */
 #define ART_FADE_MS     (220)
 
+void carousel_art_arrived (menu_t *menu, int index) {
+    slot_t *slot = slot_find(menu, index);
+    if (slot) {
+        slot->shown_ms = 1;     /* long ago */
+    }
+}
+
 static int arrive_bright (slot_t *slot) {
     if (slot->shown_ms == 0) {
         slot->shown_ms = get_ticks_ms();
@@ -927,7 +958,7 @@ bool carousel_art_draw_box_clip (menu_t *menu, int index, int x0, int y0, int w,
 }
 
 bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int h) {
-    slot_t *slot = slot_find(menu, index);
+    slot_t *slot = slot_drawn(menu, index);
     bool flipping = (flip != FLIP_NONE);
     if (index != center_index || !slot) {
         return false;
@@ -1020,7 +1051,7 @@ bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int 
 }
 
 bool carousel_art_draw_side_box (menu_t *menu, int index, int x0, int y0, int w, int h, float yaw, int alpha) {
-    slot_t *slot = slot_find(menu, index);
+    slot_t *slot = slot_drawn(menu, index);
     if (!side_boxes_on() || !slot || !art_ready(slot->art) || (index == center_index && flip != FLIP_NONE)) {
         return false;
     }
@@ -1112,7 +1143,8 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     static const int order[ROW_SLOTS] = { 0, 1, -1, 2, -2 };
     const bool grid = cover_grid_on();
     int wanted[SLOT_COUNT];
-    int wanted_count = grid ? cover_grid_wanted(menu, wanted, SLOT_COUNT) : 0;
+    int in_view = SLOT_COUNT;       /* how many of them show; a grid's others are only loaded ahead */
+    int wanted_count = grid ? cover_grid_wanted(menu, wanted, SLOT_COUNT, &in_view) : 0;
     for (int i = 0; !grid && i < (side_covers ? ROW_SLOTS : 1); i++) {
         int index = cover_list_neighbor(menu, order[i]);
         if (index >= 0) {
@@ -1121,41 +1153,45 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     }
 
     /* Let go of everything that has scrolled out of view (or belongs to another folder). */
+    bool keep[SLOT_COUNT] = { false };
+    for (int j = 0; j < wanted_count; j++) {
+        slot_t *slot = slot_find(menu, wanted[j]);
+        if (slot) {
+            keep[slot - slots] = true;
+        }
+    }
     for (int i = 0; i < SLOT_COUNT; i++) {
-        slot_t *slot = &slots[i];
-        if (!slot->used) {
-            continue;
-        }
-        bool keep = false;
-        for (int j = 0; j < wanted_count; j++) {
-            if (slot_find(menu, wanted[j]) == slot) {
-                keep = true;
-                break;
-            }
-        }
-        if (!keep) {
-            slot_clear(slot);
+        if (slots[i].used && !keep[i]) {
+            slot_clear(&slots[i]);
         }
     }
 
     /* Start at most one new decode, once the selection has settled. */
     int settle = baked_lately ? BAKED_SETTLE_TIME_MS : SETTLE_TIME_MS;
+    if (grid && !cover_grid_rapid()) {
+        settle = 0;     /* single moves: at once, while the rows still slide */
+    }
     int side_settle = grid ? settle : (baked_lately ? BAKED_SIDE_SETTLE_TIME_MS : SIDE_SETTLE_TIME_MS);     /* a grid's covers are all wanted at once */
     /* The PNG decoder handles one picture at a time, but baked art does not
        need it: while a picture from the card is still decoding, covers with
        baked art load all the same, and the others take their turn after. */
     bool decoder_free = !any_loading();
+    const uint64_t load_began = now;
     bool started_one = false;   /* a cover was started this frame: the top labels wait for the next one */
     if (flip == FLIP_NONE && (now - changed_at) >= settle) {
         for (int j = 0; j < wanted_count; j++) {
             int index = wanted[j];
+            const bool ahead = (j >= in_view);
+            if (ahead && (started_one || (now - changed_at) < BAKED_SETTLE_TIME_MS)) {
+                break; /* rows out of view wait for the ones in view, and come one cover a frame */
+            }
             if (index != selected && (now - changed_at) < side_settle) {
                 break; /* the side covers wait until the selection has really come to rest */
             }
             bool side_cover = (index != selected);
             slot_t *slot = slot_find(menu, index);
             if (slot) {
-                if (!slot->card_pending || !decoder_free) {
+                if (!slot->card_pending || !decoder_free || ahead) {
                     continue; /* already loaded, known to have no art, or still waiting for the decoder */
                 }
                 if (side_cover && !memory_free_for(SIDE_ART_MIN_FREE)) {
@@ -1184,6 +1220,12 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
                 }
                 /* A picture from the card needs room to unpack as well. */
                 bool card = decoder_free && (!side_cover || memory_free_for(SIDE_ART_MIN_FREE));
+                char code[5];
+                if (ahead && (slot->entry->type != ENTRY_TYPE_ROM || !known_code(menu, index, code))) {
+                    slot->card_pending = true;  /* its file or the card would have to be searched: once it is in view */
+                    continue;
+                }
+                card = card && !ahead;
                 file_image_type_t which = front_kind();
                 uint64_t began = get_ticks_ms();
                 slot->art = art_load(menu, index, &which, card, &slot->card_pending);
@@ -1191,8 +1233,8 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
                 slot->cart = (which == IMAGE_GAMEPAK_FRONT);
                 debugf("cover: starting one took %d ms\n", (int) (get_ticks_ms() - began));
             }
-            if (slot->art) {
-                break;
+            if (grid ? (ahead || (slot->art && slot->art->loading) || get_ticks_ms() - load_began >= GRID_LOAD_MS) : (slot->art != NULL)) {
+                break;      /* a grid counts the time of a search that found nothing too */
             }
         }
     }
@@ -1203,12 +1245,12 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
         }
     }
 
-    /* Every cover wanted has been tried and has finished unpacking. */
+    /* Every cover in view has been tried and has finished unpacking (the ones a grid loads ahead don't count). */
     quiet_menu = menu;
-    quiet_wanted_count = wanted_count;
+    quiet_wanted_count = (wanted_count < in_view) ? wanted_count : in_view;
     memcpy(quiet_wanted, wanted, sizeof(int) * wanted_count);
     art_quiet = true;
-    for (int j = 0; j < wanted_count; j++) {
+    for (int j = 0; j < quiet_wanted_count; j++) {
         slot_t *slot = slot_find(menu, wanted[j]);
         if (!slot || slot->card_pending || (slot->art && slot->art->loading)) {
             art_quiet = false;
@@ -1238,6 +1280,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
         && game_index_changed() && safe_file_idle_turn()) {                // one idle save at a time
         game_index_flush();
     }
+    art_frame++;
 }
 
 bool carousel_art_aspect (menu_t *menu, int index, float *aspect) {
@@ -1287,6 +1330,7 @@ art_tint_state_t carousel_art_picture (menu_t *menu, int index, bool any_side, s
         *key = (slot->hash ? slot->hash : 1) ^ 0x5A5A5A5A;
         return ART_TINT_KNOWN;
     }
+    slot->drawn = art_frame;    /* whoever asks may draw it */
     *image = slot->art->image;
     *key = slot->hash ? slot->hash : 1;
     return ART_TINT_KNOWN;
@@ -1297,7 +1341,7 @@ void carousel_art_brightness (int bright) {
 }
 
 bool carousel_art_draw (menu_t *menu, int index, int x0, int y0, int w, int h, int alpha, bool center) {
-    slot_t *slot = slot_find(menu, index);
+    slot_t *slot = slot_drawn(menu, index);
     bool flipping = center && (flip != FLIP_NONE);
 
     if (!slot || !art_ready(slot->art)) {
@@ -1366,7 +1410,7 @@ static void angled_vertex (float *v, float x, float y, float s, float t, float n
 }
 
 bool carousel_art_draw_angled (menu_t *menu, int index, int x0, int y0, int w, int h, float left, float right, int alpha) {
-    slot_t *slot = slot_find(menu, index);
+    slot_t *slot = slot_drawn(menu, index);
     if (!slot || !art_ready(slot->art)) {
         return false;
     }

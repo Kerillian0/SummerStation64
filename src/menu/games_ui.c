@@ -111,8 +111,11 @@ static void round_fill (int x0, int y0, int x1, int y1, color_t color) {
 
 static bool grid_here = false;      /* games_ui_set_grid() */
 
+static int tag_bottom;
+
 void games_ui_set_grid (bool on) {
     grid_here = on;
+    tag_bottom = 0;
 }
 
 bool games_ui_grid_here (void) {
@@ -1088,6 +1091,68 @@ void games_ui_hint_mark_draw (int row, int state, const char *label, int style) 
     }
 }
 
+/* Left of a grid of covers: the filter's name, downwards. */
+#define TAG_X0          (44)
+#define TAG_X1          (74)
+#define TAG_Y0          (64)
+#define TAG_PAD         (6)
+#define TAG_TALLEST     (310)   /* the grid's height, less the padding */
+#define TAG_LETTERS     (40)
+
+static int tag_bottom = 0;      /* how far down it reached this frame; 0: none (games_ui_fade_rects()) */
+
+static rdpq_paragraph_t *tag_build (const char *label, int letters, uint8_t font, menu_font_style_t style) {
+    char down[TAG_LETTERS * 5 + 1];
+    int n = 0;
+    for (int i = 0; label[i] && letters > 0; letters--) {
+        char c = label[i++];
+        if (c != ' ' && c != ':') {
+            down[n++] = (char) toupper((unsigned char) c);
+        }
+        for (int more = 0; more < 3 && (label[i] & 0xC0) == 0x80; more++) {
+            down[n++] = label[i++];     /* the rest of an accented letter */
+        }
+        if (c != ':') {
+            down[n++] = '\n';          /* a space is an empty line */
+        }
+    }
+    n -= (n > 0);               /* none after the last letter */
+    return rdpq_paragraph_build(&(rdpq_textparms_t) {
+        .width = TAG_X1 - TAG_X0,
+        .align = ALIGN_CENTER,
+        .style_id = style,
+    }, font, down, &n);
+}
+
+static int tag_height (const rdpq_paragraph_t *layout) {
+    return (int) (layout->bbox.y1 - layout->bbox.y0 + 0.5f);
+}
+
+void games_ui_filter_tag_draw (const char *label) {
+    /* Laid out once and kept until the filter changes. */
+    static rdpq_paragraph_t *layout = NULL;
+    static char shown[64] = "";
+    if (!label || !label[0]) {
+        return;
+    }
+    if (!layout || strncmp(shown, label, sizeof(shown) - 1) != 0) {
+        snprintf(shown, sizeof(shown), "%s", label);
+        menu_font_style_t style = (strcmp(shown, "All") == 0) ? STL_GRAY : STL_ORANGE;
+        if (layout) {
+            rdpq_paragraph_free(layout);
+        }
+        layout = tag_build(shown, TAG_LETTERS, FNT_DEFAULT, style);
+        /* A collection's long name: smaller letters, then fewer. */
+        for (int letters = TAG_LETTERS; tag_height(layout) > TAG_TALLEST && letters > 4; letters -= 2) {
+            rdpq_paragraph_free(layout);
+            layout = tag_build(shown, letters, FNT_SMALL, style);
+        }
+    }
+    tag_bottom = TAG_Y0 + tag_height(layout) + 2 * TAG_PAD;
+    round_fill(TAG_X0, TAG_Y0, TAG_X1, tag_bottom, box_color(theme_get()->panel, OPTION_TITLE_BOX));
+    rdpq_paragraph_render(layout, TAG_X0, TAG_Y0 + TAG_PAD - (int) layout->bbox.y0);
+}
+
 /* Beside a grid of covers: the letter, and the marker on a track down the right side. */
 #define SIDE_BAR_X0     (562)
 #define SIDE_BAR_X1     (590)
@@ -1148,6 +1213,9 @@ void games_ui_fade_rects (void (*rect) (int, int, int, int), bool bare_only) {
     if (grid_here) {
         if (!games_ui_minimal()) {
             rect(SIDE_BAR_X0, SIDE_BAR_Y0, SIDE_BAR_X1, SIDE_BAR_Y1);
+        }
+        if (!bare_only && tag_bottom > 0) {
+            rect(TAG_X0, TAG_Y0, TAG_X1, tag_bottom);
         }
         if (!bare_only) {
             rect(GAMES_UI_CONTENT_X0, PANEL_Y, GAMES_UI_CONTENT_X1, PANEL_Y + PANEL_HEIGHT);

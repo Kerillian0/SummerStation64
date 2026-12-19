@@ -34,17 +34,37 @@
 #define CLIP_Y1     (GRID_Y + ROWS * PITCH_Y - GAP_Y + FRAME)
 
 #define OTHERS_BRIGHT   (190)   /* of 255: the covers that aren't selected */
+#define SELECTED_SCALE  (0.05f) /* and the selected one is this much larger */
 #define SLIDE_MS        (160)   /* the rows moving up or down by one, as the row of covers slides */
+#define SLIDE_PAGE_MS   (260)   /* ... and by a page */
+#define SELECT_MS       (150)   /* the frame gliding to the next cover, which grows and brightens */
 #define RAPID_MS        (120)   /* moves closer together than this jump instead */
+#define BACK_MS         (300)   /* back from Game info: the cover flies to its place (Showy) */
+#define BACK_WAIT_MS    (400)   /* ... once it has its art, or after this long */
+#define LABEL_H         (24)    /* the name across a card's foot */
 
 static int top = 0;             /* the first row in view */
-static int leaving = -1;        /* the row sliding out of view, while one does */
-static int slide_from = 0;      /* rows the grid still had to travel when it set off: +1 or -1 */
+static int slide_by = 0;        /* how many rows the grid set off to travel (down when above 0); 0 at rest */
 static uint64_t slide_since = 0;
+static int direction = 1;       /* the way it last went, for which row to load ahead */
 static uint64_t last_move = 0;
+static bool rapid = false;      /* a direction is held: covers jump, and none are loaded until it stops */
 static const entry_t *seen_list = NULL;
 static int seen_entries = -1;
 static int seen_selected = -1;
+
+static const char *(*card_name) (int index) = NULL;
+
+/* The frame's place, in pixels from the top of the whole list (so it keeps with the rows as they slide). */
+typedef struct { float x, y, w, h; } place_t;
+static place_t frame_now = { 0 }, frame_from = { 0 };
+static bool frame_glides = false;
+static int left_behind = -1;    /* the cover selected before, shrinking back */
+static uint64_t select_since = 0;
+
+static enum { BACK_NONE, BACK_WAITING, BACK_FLYING } back = BACK_NONE;
+static int back_from[4];
+static uint64_t back_since = 0;
 
 const char *cover_grid_layout_name (int value) {
     return (value == COVER_LAYOUT_ROW) ? "Row" : (value == COVER_LAYOUT_GRID) ? "Grid" : "";
@@ -54,24 +74,43 @@ bool cover_grid_on (void) {
     return options_get(OPTION_COVER_LAYOUT) == COVER_LAYOUT_GRID && !safe_mode_active();
 }
 
-/* Keep the selected cover's row in view. */
+bool cover_grid_rapid (void) {
+    return rapid;
+}
+
+void cover_grid_cards (const char *(*name) (int index)) {
+    card_name = name;
+}
+
+/* Keep the selected cover's row in view, and start the moves there. */
 static void follow (const cover_list_t *covers) {
     uint64_t now = get_ticks_ms();
     if (covers->list != seen_list || covers->entries != seen_entries) {
         /* Another list (or a filter): the selected cover's row in the middle, at once. */
         top = cover_grid_top(covers->selected, covers->entries, covers->selected / COLUMNS - ROWS / 2);
-        leaving = -1;
+        slide_by = 0;
+        left_behind = -1;
+        frame_glides = false;
+        select_since = 0;
+        rapid = false;
     } else if (covers->selected != seen_selected) {
         animations_note_direction(covers->selected - seen_selected);    /* the name slides in from that side (Showy) */
         int to = cover_grid_top(covers->selected, covers->entries, top);
-        bool rapid = (now - last_move) < RAPID_MS;
         int by = to - top;
-        leaving = -1;
-        if ((by == 1 || by == -1) && !rapid && features_enabled(FEATURE_CAROUSEL_ANIMATION)) {
-            leaving = (by > 0) ? top : top + ROWS - 1;
-            slide_from = by;
-            slide_since = now;
+        int rows = covers->selected / COLUMNS - seen_selected / COLUMNS;
+        rapid = (now - last_move) < RAPID_MS;
+        bool moves = !rapid && features_enabled(FEATURE_CAROUSEL_ANIMATION);
+        /* A page slides only with the Expansion Pak, which has the next page's covers in already. */
+        int most = is_memory_expanded() ? ROWS : 1;
+        slide_by = (moves && by >= -most && by <= most) ? by : 0;
+        slide_since = now;
+        if (by != 0) {
+            direction = (by > 0) ? 1 : -1;
         }
+        left_behind = moves ? seen_selected : -1;
+        frame_from = frame_now;
+        frame_glides = moves && rows >= -1 && rows <= 1;    /* after a page the frame comes along with its cover */
+        select_since = moves ? now : 0;
         top = to;
         last_move = now;
     }
@@ -82,86 +121,174 @@ static void follow (const cover_list_t *covers) {
 
 /* How many rows the grid still has to travel: 0 at rest. */
 static float sliding (void) {
-    if (leaving < 0) {
+    if (slide_by == 0) {
         return 0.0f;
     }
-    float t = (float) (get_ticks_ms() - slide_since) / SLIDE_MS;
+    float t = (float) (get_ticks_ms() - slide_since) / ((slide_by == 1 || slide_by == -1) ? SLIDE_MS : SLIDE_PAGE_MS);
     if (t >= 1.0f) {
-        leaving = -1;
+        slide_by = 0;
         return 0.0f;
     }
-    return slide_from * (1.0f - t) * (1.0f - t);    /* fast at first, easing into place */
+    return slide_by * (1.0f - t) * (1.0f - t);      /* fast at first, easing into place */
+}
+
+/* How far the selection's move has got, 0 to 1. */
+static float selecting (void) {
+    if (select_since == 0) {
+        return 1.0f;
+    }
+    float t = (float) (get_ticks_ms() - select_since) / SELECT_MS;
+    if (t >= 1.0f) {
+        select_since = 0;
+        left_behind = -1;
+        frame_glides = false;
+        return 1.0f;
+    }
+    return animations_ease_out(t);
+}
+
+static float between (float a, float b, float t) {
+    return a + (b - a) * t;
 }
 
 static color_t dimmed (color_t c, int bright) {
     return RGBA32(c.r * bright / 255, c.g * bright / 255, c.b * bright / 255, 0xFF);
 }
 
-static void frame_draw (int x0, int y0, int x1, int y1, color_t color) {
+static void box (int x0, int y0, int x1, int y1, color_t color) {
     rdpq_mode_push();
-        rdpq_set_mode_fill(color);
-        rdpq_fill_rectangle(x0 - FRAME, y0 - FRAME, x1 + FRAME, y0);
-        rdpq_fill_rectangle(x0 - FRAME, y1, x1 + FRAME, y1 + FRAME);
-        rdpq_fill_rectangle(x0 - FRAME, y0, x0, y1);
-        rdpq_fill_rectangle(x1, y0, x1 + FRAME, y1);
+        if (color.a == 0xFF) {
+            rdpq_set_mode_fill(color);
+        } else {
+            rdpq_set_mode_standard();
+            rdpq_set_prim_color(color);
+            rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
+            rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+        }
+        rdpq_fill_rectangle(x0, y0, x1, y1);
     rdpq_mode_pop();
 }
 
-/* One cover, or its name on a plain box while its art is on the way (or if it has none). */
-static void tile_draw (menu_t *menu, entry_t *entry, int index, int x, int y, bool selected, int bright, bool moving) {
-    int w = TILE_W, h = TILE_H;
-    int shade = selected ? bright : bright * OTHERS_BRIGHT / 255;
+static void words (int x, int y, int w, int h, rdpq_textwrap_t wrap, menu_font_style_t style, const char *string) {
+    rdpq_text_printf(&(rdpq_textparms_t) {
+        .width = w,
+        .height = h,
+        .align = ALIGN_CENTER,
+        .valign = VALIGN_CENTER,
+        .wrap = wrap,
+        .style_id = style,
+    }, FNT_DEFAULT, x, y, "%s", string);
+}
+
+static void frame_draw (int x0, int y0, int x1, int y1, color_t color) {
+    box(x0 - FRAME, y0 - FRAME, x1 + FRAME, y0, color);
+    box(x0 - FRAME, y1, x1 + FRAME, y1 + FRAME, color);
+    box(x0 - FRAME, y0, x0, y1, color);
+    box(x1, y0, x1 + FRAME, y1, color);
+}
+
+/* A cover's own shape within its tile (a Japanese box is tall), `grown` from 0 to 1 toward the selected size. */
+static bool tile_fit (menu_t *menu, int index, float grown, int *x, int *y, int *w, int *h) {
     float aspect;
     bool art = carousel_art_aspect(menu, index, &aspect) && aspect > 0.0f;
-
+    float fit_w = TILE_W, fit_h = TILE_H;
     if (art) {
-        /* In its own shape: a Japanese box is tall. */
-        if ((float) TILE_W / TILE_H > aspect) {
-            w = (int) (TILE_H * aspect);
+        if (fit_w / fit_h > aspect) {
+            fit_w = fit_h * aspect;
         } else {
-            h = (int) (TILE_W / aspect);
+            fit_h = fit_w / aspect;
         }
-        x += (TILE_W - w) / 2;
-        y += (TILE_H - h) / 2;
-        carousel_art_brightness(shade);
+        fit_w *= 1.0f + SELECTED_SCALE * grown;
+        fit_h *= 1.0f + SELECTED_SCALE * grown;
+    }
+    *w = (int) fit_w;
+    *h = (int) fit_h;
+    *x += (TILE_W - *w) / 2;
+    *y += (TILE_H - *h) / 2;
+    return art;
+}
+
+/* One cover, or its name on a plain box while its art is on the way (or if it has none). */
+static void tile_draw (menu_t *menu, entry_t *entry, int index, int x, int y, float grown, int bright) {
+    int w, h;
+    bool selected = (index == seen_selected);
+    menu_font_style_t style = selected ? STL_DEFAULT : STL_GRAY;
+    bool show_text = (bright >= 255 && y >= 0);     /* text can't fade, so it waits for the fade-in */
+
+    if (tile_fit(menu, index, grown, &x, &y, &w, &h)) {
+        carousel_art_brightness((int) (bright * between(OTHERS_BRIGHT, 255, grown)) / 255);
         carousel_art_draw(menu, index, x, y, w, h, 255, false);
         carousel_art_brightness(255);
-    } else {
-        rdpq_mode_push();
-            rdpq_set_mode_fill(dimmed(theme_get()->panel, bright));
-            rdpq_fill_rectangle(x, y, x + w, y + h);
-        rdpq_mode_pop();
-        if (bright >= 255 && y >= 0) {      /* text can't fade, so it waits for the fade-in */
-            rdpq_text_printf(&(rdpq_textparms_t) {
-                .width = w - 12,
-                .height = h - 8,
-                .align = ALIGN_CENTER,
-                .valign = VALIGN_CENTER,
-                .wrap = WRAP_WORD,
-                .style_id = selected ? STL_DEFAULT : STL_GRAY,
-            }, FNT_DEFAULT, x + 6, y + 4, "%s", display_name(entry));
+        if (card_name && show_text) {
+            /* A collection's card: its first game's cover, and its name across the foot. */
+            color_t panel = theme_get()->panel;
+            int foot = (y + h - LABEL_H) & ~1;
+            box(x, foot, x + w, y + h, RGBA32(panel.r, panel.g, panel.b, 0xD8));
+            words(x + 4, foot, w - 8, y + h - foot, WRAP_ELLIPSES, style, card_name(index));
         }
+        return;
     }
-    if (selected) {
-        frame_draw(x, y, x + w, y + h, dimmed(theme_get()->accent, bright));
-        if (!moving) {
-            animations_cover_note(menu->mode, x, y, x + w, y + h);  /* where Game info's cover flies from */
+    box(x, y, x + w, y + h, dimmed(theme_get()->panel, bright));
+    if (show_text) {
+        words(x + 6, y + 4, w - 12, h - 8, WRAP_WORD, style, card_name ? card_name(index) : display_name(entry));
+    }
+}
+
+/* The selected cover on its way back from Game info. @return true while it flies (or waits to). */
+static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
+    uint64_t now = get_ticks_ms();
+    if (!card_name && animations_cover_take(menu->mode, back_from)) {
+        back = BACK_WAITING;
+        back_since = now;
+    }
+    float aspect;
+    bool art = carousel_art_aspect(menu, index, &aspect);
+    if (back == BACK_WAITING) {
+        if (!art && now - back_since < BACK_WAIT_MS) {
+            return true;    /* its art comes first: a frame or two */
         }
+        back = art ? BACK_FLYING : BACK_NONE;
+        back_since = now;
+        carousel_art_arrived(menu, index);      /* at full brightness from the start */
     }
+    if (back != BACK_FLYING) {
+        return false;
+    }
+    float t = animations_progress(back_since, BACK_MS);
+    if (t >= 1.0f) {
+        back = BACK_NONE;
+        return false;
+    }
+    float e = animations_ease_out(t);
+    int x0 = (int) between(back_from[0], x, e), y0 = (int) between(back_from[1], y, e);
+    int fw = (int) between(back_from[2] - back_from[0], w, e), fh = (int) between(back_from[3] - back_from[1], h, e);
+    if (fw > 4 && fh > 4) {
+        carousel_art_draw(menu, index, x0, y0, fw, fh, 255, false);
+    }
+    return true;
 }
 
 void cover_grid_draw (menu_t *menu, int bright) {
     const cover_list_t *covers = cover_list_current(menu);
     follow(covers);
     float view = top - sliding();       /* the row at the top of the grid, part of one while it slides */
-    bool moving = (leaving >= 0);
+    float moved = selecting();
+    bool moving = (slide_by != 0);
     int first = (int) floorf(view);
+    int scrolled = (int) lroundf(view * PITCH_Y) & ~1;      /* in steps of 2: text doesn't shimmer on 240p */
+
+    /* Where the selected cover is, and whether it is in its place. */
+    int sx = GRID_X + (covers->selected % COLUMNS) * (TILE_W + GAP_X);
+    int sy = GRID_Y + (covers->selected / COLUMNS) * PITCH_Y - scrolled;
+    int sw, sh;
+    bool landing = versions_screen_active();    /* the versions column's cover is landing here */
+    tile_fit(menu, covers->selected, moved, &sx, &sy, &sw, &sh);
 
     if (moving) {
         rdpq_set_scissor(0, CLIP_Y0, DISPLAY_WIDTH, CLIP_Y1);
     }
     for (int row = first; row <= first + ROWS; row++) {
-        int y = GRID_Y + ((int) lroundf((row - view) * PITCH_Y) & ~1);      /* in steps of 2: text doesn't shimmer on 240p */
+        int y = GRID_Y + row * PITCH_Y - scrolled;
         if (row < 0 || y >= CLIP_Y1 - FRAME || y + TILE_H <= CLIP_Y0) {
             continue;
         }
@@ -170,11 +297,29 @@ void cover_grid_draw (menu_t *menu, int bright) {
             if (index >= covers->entries) {
                 break;
             }
-            bool selected = (index == covers->selected);
-            if (selected && versions_screen_active()) {
-                continue;   /* the versions column's cover is landing here */
+            if (index != covers->selected) {
+                tile_draw(menu, &covers->list[index], index, GRID_X + column * (TILE_W + GAP_X), y,
+                    (index == left_behind) ? 1.0f - moved : 0.0f, bright);
             }
-            tile_draw(menu, &covers->list[index], index, GRID_X + column * (TILE_W + GAP_X), y, selected, bright, moving);
+        }
+    }
+
+    /* The selected one last, over its neighbours. */
+    if (!landing && !back_draw(menu, covers->selected, sx, sy, sw, sh)) {
+        tile_draw(menu, &covers->list[covers->selected], covers->selected, GRID_X + (covers->selected % COLUMNS) * (TILE_W + GAP_X),
+            GRID_Y + (covers->selected / COLUMNS) * PITCH_Y - scrolled, moved, bright);
+        place_t to = { sx, sy + scrolled, sw, sh };
+        frame_now = to;
+        if (frame_glides) {
+            frame_now = (place_t) {
+                between(frame_from.x, to.x, moved), between(frame_from.y, to.y, moved),
+                between(frame_from.w, to.w, moved), between(frame_from.h, to.h, moved),
+            };
+        }
+        int fx = (int) lroundf(frame_now.x), fy = (int) lroundf(frame_now.y) - scrolled;
+        frame_draw(fx, fy, fx + (int) lroundf(frame_now.w), fy + (int) lroundf(frame_now.h), dimmed(theme_get()->accent, bright));
+        if (!card_name) {
+            animations_cover_note(menu->mode, sx, sy, sx + sw, sy + sh);    /* where Game info's cover flies from */
         }
     }
     if (moving) {
@@ -182,11 +327,15 @@ void cover_grid_draw (menu_t *menu, int bright) {
     }
 }
 
-int cover_grid_wanted (menu_t *menu, int *wanted, int max) {
+int cover_grid_wanted (menu_t *menu, int *wanted, int max, int *in_view) {
     const cover_list_t *covers = cover_list_current(menu);
     int count = 0;
+    *in_view = 0;
     if (covers->selected < 0 || covers->selected >= covers->entries || max < 1) {
         return 0;
+    }
+    if (!is_memory_expanded() && max > COVER_GRID_KEPT_4MB) {
+        max = COVER_GRID_KEPT_4MB;
     }
     int first = cover_grid_top(covers->selected, covers->entries, top);
     wanted[count++] = covers->selected;
@@ -195,12 +344,15 @@ int cover_grid_wanted (menu_t *menu, int *wanted, int max) {
             wanted[count++] = i;
         }
     }
-    /* One more row: the one leaving, so it keeps its covers on the way out,
-       else the next one the way the grid last went. */
-    int more = (leaving >= 0) ? leaving : (slide_from < 0) ? first - 1 : first + ROWS;
-    if (more < first || more >= first + ROWS) {
-        for (int i = more * COLUMNS; i < (more + 1) * COLUMNS && count < max; i++) {
-            if (i >= 0 && i < covers->entries) {
+    *in_view = count;
+    /* Then the rows just out of view, nearest first: ahead, the way the grid
+       last went, before behind. While it slides, the rows leaving come first,
+       to keep their covers on the way out. */
+    int ahead = (slide_by != 0) ? -direction : direction;
+    for (int far = 1; far <= ROWS; far++) {
+        for (int side = 1; side >= -1; side -= 2) {
+            int row = (side * ahead > 0) ? first + ROWS - 1 + far : first - far;
+            for (int i = row * COLUMNS; row >= 0 && i < (row + 1) * COLUMNS && i < covers->entries && count < max; i++) {
                 wanted[count++] = i;
             }
         }
@@ -212,6 +364,6 @@ void cover_grid_selected_place (int *center_x, int *center_y, int *w, int *h) {
     int selected = (seen_selected < 0) ? 0 : seen_selected;
     *center_x = GRID_X + (selected % COLUMNS) * (TILE_W + GAP_X) + TILE_W / 2;
     *center_y = GRID_Y + (selected / COLUMNS - top) * PITCH_Y + TILE_H / 2;
-    *w = TILE_W;
-    *h = TILE_H;
+    *w = (int) (TILE_W * (1.0f + SELECTED_SCALE));
+    *h = (int) (TILE_H * (1.0f + SELECTED_SCALE));
 }

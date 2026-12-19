@@ -5,11 +5,16 @@
 
 #include <math.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <libdragon.h>
 
 #include "animations.h"
 #include "baked_art.h"
+#include "carousel_art.h"
+#include "cover_grid.h"
+#include "cover_grid_move.h"
+#include "cover_list.h"
 #include "collections.h"
 #include "collections_ui.h"
 #include "screenshot.h"
@@ -58,7 +63,78 @@ int collections_ui_selected (void) {
     return collections_id(selected);
 }
 
+/* As a grid (cover_grid.h): a tile for each collection, standing on its
+   first game, whose cover it shows. Looked up one a frame as they come near. */
+static entry_t *cards = NULL;       /* each one's first game: name (ours), kind and size; index = the collection's number, -1 not looked up */
+static int *card_games = NULL;      /* how many games each has */
+static int cards_count = 0;
+
+static void cards_free (void) {
+    for (int i = 0; i < cards_count; i++) {
+        free(cards[i].name);
+    }
+    free(cards);
+    free(card_games);
+    cards = NULL;
+    card_games = NULL;
+    cards_count = 0;
+}
+
+static path_t *card_path (menu_t *menu, int index) {
+    return path_clone_push(menu->browser.directory, cards[index].name);
+}
+
+static const char *card_label (int index) {
+    return collections_name(collections_id(index));
+}
+
+static void card_look_up (menu_t *menu, int place) {
+    entry_t *first = NULL;
+    int id = collections_id(place);
+    int games = games_filter_collection_covers(menu, id, &first, 1);
+    char *name = strdup((games > 0 && first) ? first->name : "");
+    if (!name) {
+        return;
+    }
+    free(cards[place].name);
+    cards[place] = (entry_t) { .name = name, .type = name[0] ? first->type : ENTRY_TYPE_OTHER, .size = name[0] ? first->size : 0, .index = id };
+    card_games[place] = games;
+}
+
+/* The cards as a list the grid and its art can read. @return NULL without memory for it. */
+static const cover_list_t *cards_list (void) {
+    static cover_list_t list;
+    int count = collections_count();
+    if (cards && count != cards_count) {
+        cards_free();       /* a collection came or went, and the others moved */
+    }
+    if (!cards) {
+        cards = calloc(count, sizeof(entry_t));
+        card_games = calloc(count, sizeof(int));
+        cards_count = (cards && card_games) ? count : 0;
+        for (int i = 0; i < cards_count; i++) {
+            cards[i] = (entry_t) { .name = strdup(""), .type = ENTRY_TYPE_OTHER, .index = -1 };
+            if (!cards[i].name) {
+                cards_count = i;
+            }
+        }
+        if (cards_count < count) {
+            cards_free();
+            return NULL;
+        }
+    }
+    list = (cover_list_t) { .list = cards, .entries = cards_count, .selected = selected, .path = card_path };
+    return &list;
+}
+
+static void fan_free (void);
+
 void collections_ui_free (void) {
+    fan_free();
+    cards_free();
+}
+
+static void fan_free (void) {
     for (int i = 0; i < FAN_COVERS; i++) {
         baked_art_release(fan_art[i]);
         fan_art[i] = NULL;
@@ -69,7 +145,7 @@ void collections_ui_free (void) {
 
 /* Which games the selected card shows, and how many it has. */
 static void fan_choose (menu_t *menu) {
-    collections_ui_free();
+    fan_free();
     fan_card = selected;
     entry_t *first[FAN_COVERS] = { NULL };
     fan_count = games_filter_collection_covers(menu, collections_id(selected), first, FAN_COVERS);
@@ -109,6 +185,22 @@ collections_ui_action_t collections_ui_process (menu_t *menu) {
     if (count <= 0) {
         return COLLECTIONS_UI_NONE;
     }
+    if (cover_grid_on()) {
+        /* A grid: up and down a row, C-left and C-right a page. */
+        bool left = menu->actions.go_left, right = menu->actions.go_right;
+        int rows = menu->actions.go_fast ? (right ? COVER_GRID_ROWS : (left ? -COVER_GRID_ROWS : 0))
+            : (left || right) ? 0 : (menu->actions.go_down ? 1 : (menu->actions.go_up ? -1 : 0));
+        int to = cover_grid_step(selected, count, rows, menu->settings.wrap_file_list_scrolling);
+        if (to != selected) {
+            selected = to;
+            moved_at = get_ticks_ms();
+            sound_play_effect(SFX_CURSOR);
+        }
+        if (rows != 0 || menu->actions.go_fast) {
+            return COLLECTIONS_UI_NONE;
+        }
+        menu->actions.go_up = menu->actions.go_down = false;
+    }
     int step = (menu->actions.go_right || menu->actions.go_down) ? 1 : ((menu->actions.go_left || menu->actions.go_up) ? -1 : 0);
     if (step) {
         int next = selected + step;
@@ -131,6 +223,21 @@ collections_ui_action_t collections_ui_process (menu_t *menu) {
 
 void collections_ui_after_draw (menu_t *menu) {
     if (collections_count() <= 0) {
+        return;
+    }
+    const cover_list_t *list = cover_grid_on() ? cards_list() : NULL;
+    if (list) {
+        cover_list_use(list);
+        int near[COVER_GRID_KEPT], in_view;
+        int n = cover_grid_wanted(menu, near, COVER_GRID_KEPT, &in_view);
+        for (int i = 0; i < n; i++) {
+            if (cards[near[i]].index != collections_id(near[i])) {
+                card_look_up(menu, near[i]);
+                break;
+            }
+        }
+        carousel_art_update(menu, false);
+        cover_list_use(NULL);
         return;
     }
     if (fan_card != selected) {
@@ -231,6 +338,33 @@ static void fan_cover (int i, int x, int y, float turn) {
     }
 }
 
+/* The selected collection's name and how many games it has (`n`, -1 not known yet), or how many are beaten, with a `bar` in the row. */
+static void panel_draw (menu_t *menu, int n, bool bar) {
+    const theme_t *t = theme_get();
+    char games[32];
+    int id = collections_id(selected);
+    snprintf(games, sizeof(games), (n < 0) ? "" : (n == 1) ? "1 game" : "%d games", n);
+
+    /* How many are beaten (game_status.h): not on Backlog and Beaten's own cards, nor before one is. */
+    if (features_enabled(FEATURE_COLLECTION_PROGRESS) && features_enabled(FEATURE_GAME_STATUS) && !collections_is_status(id)) {
+        int covers = 0;
+        int beaten = games_filter_collection_beaten(menu, id, &covers);
+        if (beaten > 0 && covers > 0) {
+            snprintf(games, sizeof(games), "%d of %d beaten", beaten, covers);
+            if (bar) {
+                int x0 = DISPLAY_CENTER_X - BAR_W / 2;
+                int filled = (beaten >= covers) ? BAR_W : (BAR_W * beaten / covers) & ~1;
+                box(x0, BAR_Y, x0 + BAR_W, BAR_Y + BAR_H, RGBA32(t->tab_inactive.r, t->tab_inactive.g, t->tab_inactive.b, 0xFF));
+                box(x0, BAR_Y, x0 + filled, BAR_Y + BAR_H, RGBA32(0x40, 0xC8, 0x40, 0xFF));
+            }
+            if (beaten >= covers) {
+                games_ui_title_panel_badge("Complete", STL_GREEN);
+            }
+        }
+    }
+    games_ui_title_panel_draw(collections_name(id), NULL, games, false, false, NULL, NULL, -1, 0);
+}
+
 void collections_ui_draw (menu_t *menu) {
     const theme_t *t = theme_get();
     int count = collections_count();
@@ -243,6 +377,20 @@ void collections_ui_draw (menu_t *menu) {
         games_ui_hints_backdrop_draw();
         games_ui_hint_draw(GAMES_UI_HINTS_X, 1, "Z", "New collection");
         games_ui_hint_right_draw(0, "START", "Settings");
+        return;
+    }
+
+    const cover_list_t *list = cover_grid_on() ? cards_list() : NULL;
+    if (list) {
+        cover_list_use(list);
+        cover_grid_cards(card_label);
+        cover_grid_draw(menu, 255);
+        cover_grid_cards(NULL);
+        cover_list_use(NULL);
+        panel_draw(menu, (cards[selected].index == collections_id(selected)) ? card_games[selected] : -1, false);
+        if (!games_ui_minimal()) {
+            games_ui_position_draw(card_label(selected), selected, count, NULL);
+        }
         return;
     }
 
@@ -274,32 +422,11 @@ void collections_ui_draw (menu_t *menu) {
             RGBA32(t->tab_inactive.r, t->tab_inactive.g, t->tab_inactive.b, 0xFF));
     }
 
-    char games[32];
-    int id = collections_id(selected);
-    int n = (fan_card == selected) ? fan_count : games_filter_collection_covers(menu, id, NULL, 0);
-    snprintf(games, sizeof(games), (n == 1) ? "1 game" : "%d games", n);
-
-    /* How many are beaten (game_status.h): not on Backlog and Beaten's own cards, nor before one is. */
-    if (features_enabled(FEATURE_COLLECTION_PROGRESS) && features_enabled(FEATURE_GAME_STATUS) && !collections_is_status(id)) {
-        int covers = 0;
-        int beaten = games_filter_collection_beaten(menu, id, &covers);
-        if (beaten > 0 && covers > 0) {
-            snprintf(games, sizeof(games), "%d of %d beaten", beaten, covers);
-            int x0 = DISPLAY_CENTER_X - BAR_W / 2;
-            int filled = (beaten >= covers) ? BAR_W : (BAR_W * beaten / covers) & ~1;
-            box(x0, BAR_Y, x0 + BAR_W, BAR_Y + BAR_H, RGBA32(t->tab_inactive.r, t->tab_inactive.g, t->tab_inactive.b, 0xFF));
-            box(x0, BAR_Y, x0 + filled, BAR_Y + BAR_H, RGBA32(0x40, 0xC8, 0x40, 0xFF));
-            if (beaten >= covers) {
-                games_ui_title_panel_badge("Complete", STL_GREEN);
-            }
-        }
-    }
-    const char *name = collections_name(collections_id(selected));
-    games_ui_title_panel_draw(name, NULL, games, false, false, NULL, NULL, -1, 0);
+    panel_draw(menu, (fan_card == selected) ? fan_count : games_filter_collection_covers(menu, collections_id(selected), NULL, 0), true);
     if (games_ui_minimal()) {
         return;     /* Look > Style > Minimal: no position bar or button hints */
     }
-    games_ui_position_draw(name, selected, count, NULL);
+    games_ui_position_draw(collections_name(collections_id(selected)), selected, count, NULL);
 
     games_ui_hints_backdrop_draw();
     games_ui_hint_draw(GAMES_UI_HINTS_X, 0, "A", "Open");

@@ -29,7 +29,7 @@
 #include "utils/fs.h"
 #include "baked_art.h"
 
-#define MAX_LOADED      (16)            /* more than the cover row and the selected box's edges ever hold at once */
+#define MAX_LOADED      (36)            /* more than a grid of covers, its pages above and below, or the cover row and the selected box's edges ever hold at once */
 #define MIN_FREE        (160 * 1024)    /* don't load one when memory is this short */
 
 #define PACK_PATH       "sd:/menu/art.pak"
@@ -285,10 +285,10 @@ component_boxart_t *baked_art_load (const char *game_code, file_image_type_t whi
     return load_found(offset, size, name);
 }
 
-component_boxart_t *baked_art_load_row (const char *game_code, file_image_type_t which) {
+component_boxart_t *baked_art_load_row (const char *game_code, file_image_type_t which, bool small) {
     uint32_t offset, size;
     char name[8];
-    if ((which == IMAGE_BOXART_FRONT || which == IMAGE_GAMEPAK_FRONT) && !is_memory_expanded()
+    if ((which == IMAGE_BOXART_FRONT || which == IMAGE_GAMEPAK_FRONT) && (small || !is_memory_expanded())
             && baked_find_side(game_code, which, true, &offset, &size, name) && size > 0 && pad_sector(size) <= PACK_STAGE_MAX) {
         return load_found(offset, size, name);
     }
@@ -390,13 +390,15 @@ bool baked_art_owns (component_boxart_t *art) {
     return false;
 }
 
-bool baked_art_free (component_boxart_t *art) {
+static bool free_loaded (component_boxart_t *art, bool in_use) {
     if (!art) {
         return false;
     }
     for (int i = 0; i < MAX_LOADED; i++) {
         if (loaded[i].art == art) {
-            rspq_wait();    /* nothing may still be drawing from it */
+            if (in_use) {
+                rspq_wait();    /* nothing may still be drawing from it */
+            }
             sprite_free(loaded[i].sprite);
             free(art->image);
             free(art);
@@ -406,6 +408,14 @@ bool baked_art_free (component_boxart_t *art) {
         }
     }
     return false;
+}
+
+bool baked_art_free (component_boxart_t *art) {
+    return free_loaded(art, true);
+}
+
+bool baked_art_free_unused (component_boxart_t *art) {
+    return free_loaded(art, false);
 }
 
 bool baked_art_card_ok (const char *storage_prefix, const char *game_code) {

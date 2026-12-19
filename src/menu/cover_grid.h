@@ -4,8 +4,8 @@
  * view, instead of one row with the selected cover in the middle (option
  * `cover_layout`, Look > Style > Cover Layout).
  *
- * The selected cover has a frame in the accent color, the others are a
- * little darker. The D-Pad or stick moves one cover at a time, C-left and
+ * The selected cover is a little larger, with a frame in the accent color
+ * that glides from cover to cover; the others are a little darker. The D-Pad or stick moves one cover at a time, C-left and
  * C-right a whole page. The title panel sits under the grid, and a position
  * bar down its right side stands in for the one along the bottom
  * (games_ui.h, games_ui_grid_here()). There is no room for button hints.
@@ -39,13 +39,23 @@ bool cover_grid_on (void);
  */
 void cover_grid_draw (menu_t *menu, int bright);
 
+/** Name the tiles for the next draw (the Collections tab's cards: a cover with the name across its foot); NULL for games. */
+void cover_grid_cards (const char *(*name) (int index));
+
+/** Covers kept at once: the ones in view, and a page above and below; without the Expansion Pak one more row only. */
+#define COVER_GRID_KEPT     (27)
+#define COVER_GRID_KEPT_4MB (12)
+
 /**
  * The entries whose art the grid wants, most important first: the selected
- * one, the others in view, then the row about to come into view (or, while
- * the rows slide, the one leaving).
+ * one, the others in view, then the rows just out of view.
+ * @param in_view Out: how many of them are in view.
  * @return how many, `max` at most.
  */
-int cover_grid_wanted (menu_t *menu, int *wanted, int max);
+int cover_grid_wanted (menu_t *menu, int *wanted, int max, int *in_view);
+
+/** A direction is held, so covers fly past: none are worth loading until it stops. */
+bool cover_grid_rapid (void);
 
 /** Where the selected cover's middle is, and the most room a cover has. */
 void cover_grid_selected_place (int *center_x, int *center_y, int *w, int *h);

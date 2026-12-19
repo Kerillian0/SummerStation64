@@ -2765,12 +2765,8 @@ static void carousel_panel_draw (menu_t *menu) {
         }
         is_new = (days >= 0 && days < NEW_BADGE_DAYS);
     }
-    // A grid's position bar has no room for the filter's name: it leads the line under the game's name.
-    static char filter_text[96];
-    const char *filter = (games_ui_grid_here() && covers->list == menu->browser.list) ? games_filter_label() : NULL;
-    if (filter) {
-        snprintf(filter_text, sizeof(filter_text), lead ? "%s  %s" : "%s", filter, lead);
-        lead = filter_text;
+    if (games_ui_grid_here() && covers->list == menu->browser.list) {
+        games_ui_filter_tag_draw(games_filter_tag());    // down the grid's left side
     }
     const char *with = (covers->list == menu->browser.list) ? dd_pair_with_text(menu, selected_entry) : NULL; // a 64DD disk's cartridge
     const char *kind = (selected_entry->type == ENTRY_TYPE_EMULATOR) ? retro_kind(retro_system(selected_entry->name)) : carousel_kind_label(selected_entry->type);
@@ -2860,7 +2856,7 @@ static void carousel_hints_draw (menu_t *menu) {
 #endif
 
 static void draw (menu_t *menu, surface_t *d) {
-    games_ui_set_grid(cover_grid_on() && !folders_tab && !cards_showing() && menu->browser.entries > 0 && !versions_screen_covers_games()); // a grid of covers (cover_grid.h)
+    games_ui_set_grid(cover_grid_on() && !folders_tab && (cards_showing() ? collections_count() > 0 : menu->browser.entries > 0) && !versions_screen_covers_games()); // a grid of covers (cover_grid.h)
     versions_screen_capture(d);     // as it opens, a blurred copy of the Games screen still in this buffer
     if (versions_screen_covers_games()) {
         rdpq_attach(d, NULL);
