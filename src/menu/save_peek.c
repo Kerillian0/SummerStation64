@@ -187,7 +187,8 @@ void save_peek_draw (int x0, int y0, int x1, color_t panel) {
 
     int x = x0 + PAD;
     /* Line 1: name, heart containers, Gold Skulltulas, deaths. Line 2: the
-       medallions, then the spiritual stones, each lit once it's gathered. */
+       spiritual stones, then the medallions, as on the game's own file
+       screen, each lit once it's gathered. */
     if (peek.icons) {
         rdpq_mode_push();
             rdpq_set_mode_standard();
@@ -198,11 +199,11 @@ void save_peek_draw (int x0, int y0, int x1, color_t panel) {
                 int y = y0 + TOP + i * FILE_HEIGHT;
                 icon(OOT_ICON_HEART_CONTAINER, x + HEART_X, y, true);
                 icon(OOT_ICON_GOLD_SKULLTULA, x + TOKEN_X, y, true);
-                for (int m = 0; m < 6; m++) {
-                    icon(OOT_ICON_MEDALLION_FOREST + m, x + m * ICON, y + LINE, (f->quest >> m) & 1);
-                }
                 for (int s = 0; s < 3; s++) {
-                    icon(OOT_ICON_KOKIRI_EMERALD + s, x + 6 * ICON + 10 + s * ICON, y + LINE, (f->quest >> (18 + s)) & 1);
+                    icon(OOT_ICON_KOKIRI_EMERALD + s, x + s * ICON, y + LINE, (f->quest >> (18 + s)) & 1);
+                }
+                for (int m = 0; m < 6; m++) {
+                    icon(OOT_ICON_MEDALLION_FOREST + m, x + 3 * ICON + 10 + m * ICON, y + LINE, (f->quest >> m) & 1);
                 }
             }
         rdpq_mode_pop();
@@ -228,7 +229,7 @@ void save_peek_draw (int x0, int y0, int x1, color_t panel) {
         } else {    /* no icons: the same in words */
             snprintf(buffer, sizeof(buffer), "%d hearts", f->hearts);
             text(x + HEART_X, y + 18, DEATHS_X - HEART_X - 4, ALIGN_LEFT, STL_DEFAULT, buffer);
-            snprintf(buffer, sizeof(buffer), "Medallions %d/6, Stones %d/3", f->medallions, f->stones);
+            snprintf(buffer, sizeof(buffer), "Stones %d/3, Medallions %d/6", f->stones, f->medallions);
             text(x, y + LINE + 18, x1 - PAD - x, ALIGN_LEFT, STL_GRAY, buffer);
         }
     }
