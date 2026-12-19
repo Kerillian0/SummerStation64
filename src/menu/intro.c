@@ -43,7 +43,8 @@
 
 /* The logo turns steadily the whole time, as it does at the start of
    Ocarina of Time. */
-#define LOGO_Y              (160)   /* its middle */
+#define LOGO_Y              (191)   /* its middle; with the title under it, the two together are centered on the screen */
+#define LOGO_ALONE_Y        (DISPLAY_CENTER_Y - 11)     /* without the title: seen from above, it reaches further down than up */
 #define LOGO_SIZE           (52.0f) /* pixels for half its width */
 #define LOGO_TURN_MS        (2600)  /* time for one full turn */
 
@@ -52,11 +53,11 @@
    plain text with the accent line, and the picture is no longer built in.
    The picture's drawing code stays for a future logo: `wordmark` is never
    loaded now, so it is always NULL. */
-#define WORDMARK_Y          (258)
+#define WORDMARK_Y          (289)
 #define WORDMARK_MIN_FREE   (700 * 1024)
 
 #define TITLE_HEIGHT        (40)
-#define TITLE_Y             (272)
+#define TITLE_Y             (303)
 #define BAR_Y               (TITLE_Y + TITLE_HEIGHT + 8)
 #define BAR_HEIGHT          (4)
 #define BAR_WIDTH           (240)
@@ -495,7 +496,7 @@ bool intro_display (menu_t *menu, surface_t *display) {
 
     /* With only one of the two, it sits in the middle of the screen. */
     if (show_logo) {
-        int logo_y = show_title ? LOGO_Y : DISPLAY_CENTER_Y;
+        int logo_y = show_title ? LOGO_Y : LOGO_ALONE_Y;
         intro_logo_draw(DISPLAY_CENTER_X, logo_y, LOGO_SIZE, ((t % LOGO_TURN_MS) * 360.0f) / LOGO_TURN_MS);
     }
 
