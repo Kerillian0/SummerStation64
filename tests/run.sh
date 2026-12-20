@@ -36,6 +36,12 @@ gcc -Wall -Wextra -Werror -std=gnu11 \
 "$out/game_notes_test" || status=1
 
 echo
+echo "== saved assistants =="
+gcc -Wall -Wextra -Werror -std=gnu11 \
+    -o "$out/assistant_saved_test" "$here/assistant_saved_test.c" "$here/../src/menu/assistant_saved.c"
+"$out/assistant_saved_test" || status=1
+
+echo
 echo "== save peek: Ocarina of Time =="
 gcc -Wall -Wextra -Werror -std=gnu11 \
     -o "$out/save_peek_oot_test" "$here/save_peek_oot_test.c" "$here/../src/menu/save_peek_oot.c"

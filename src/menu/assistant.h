@@ -53,7 +53,7 @@ const char *assistant_color_name (int choice);
 /** How many values Fairy Color has: its own, the theme's accent, then named colours. */
 #define ASSISTANT_COLOR_COUNT  (12)
 
-/** How it comes and goes, moves while it stays, and how its glow breathes (Fairy Look). */
+/** How it comes and goes, moves while it stays, and how its glow breathes (My Assistants). */
 #define ASSISTANT_ARRIVAL_COUNT (4)
 #define ASSISTANT_IDLE_COUNT    (4)
 #define ASSISTANT_GLOW_COUNT    (3)
@@ -61,10 +61,22 @@ const char *assistant_arrival_name (int choice);
 const char *assistant_idle_name (int choice);
 const char *assistant_glow_name (int choice);
 
-/** The fairies to choose from: 0 is Vee, the menu's own (named by the player, if they did); 1 on, the skins
- *  baked into the menu file ("" past the last). */
-#define ASSISTANT_SKIN_COUNT    (9)
-const char *assistant_skin_name (int choice);
+/** The fairies, as values of option `assistant_skin`: 0 is Vee, 1-8 the skins baked into the menu file (if any),
+ *  then the menu's other own ones (a butterfly, a wisp, a dragonfly). */
+#define ASSISTANT_SKIN_COUNT    (12)
+/** Those this menu file has, in the order to list them (Vee first, skins last), into `choices`
+ *  (room for ASSISTANT_SKIN_COUNT); how many. */
+int assistant_fairies (int *choices);
+
+/** For the saved assistants (assistant_list.c). A fairy's key stays the same from build to build: "own" for Vee,
+ *  "own-..." for the menu's others, a skin's folder. The choice of a key, or -1 if that fairy isn't in this menu file. */
+const char *assistant_skin_key (int choice);
+int assistant_skin_of_key (const char *key);
+/** A fairy's usual name, and the one the player gave it ("" if none). */
+const char *assistant_usual_name (int choice);
+const char *assistant_given_name (int choice);
+/** The colour fairy `skin` has with `color` as its Fairy Color. */
+color_t assistant_look_color (int skin, int color);
 
 /** The player has used one of the features the tips suggest. */
 void assistant_note_used (assistant_used_t what);

@@ -40,7 +40,7 @@
 #define FAIRY_COLOR     RGBA32(0xFF, 0x7A, 0x6A, 0xFF)  /* its own coral: the edge of its text box */
 #define SWAP_MS         (900)       /* Showy: a new line sweeping in while it stays (420 was too quick to see) */
 #define SPARKLES        (10)
-#define FLAP_MS         (110)
+#define FLAP_MS         (110)       /* Vee's: each of the menu's own fairies has its own */
 
 #define FIRST_TALK_MS   (45000)     /* not in the first moments after switching on */
 #define QUIET_MS        (4000)      /* only once the player has stopped pressing things for this long */
@@ -164,6 +164,7 @@ static const tip_t tips[] = {
 
 static char skin_files[SKINS_MAX][20];
 static char skin_names[SKINS_MAX][24];
+static color_t skin_colors[SKINS_MAX];
 static int skin_count = -1;     /* -1: list not read yet */
 
 static void skins_list (void) {
@@ -183,16 +184,21 @@ static void skins_list (void) {
         }
         snprintf(skin_files[skin_count], sizeof(skin_files[0]), "%s", line);
         snprintf(skin_names[skin_count], sizeof(skin_names[0]), "%s", line);
+        skin_colors[skin_count] = FAIRY_COLOR;
         char path[64];
         snprintf(path, sizeof(path), "rom:/assistant/%s.txt", line);
         FILE *t = fopen(path, "r");
         if (t) {
             char row[160];
             while (fgets(row, sizeof(row), t)) {
+                unsigned int rgb;
                 if (strncmp(row, "name ", 5) == 0) {
                     row[strcspn(row, "\r\n")] = '\0';
                     snprintf(skin_names[skin_count], sizeof(skin_names[0]), "%s", row + 5);
-                    break;
+                } else if (sscanf(row, "color %x", &rgb) == 1) {
+                    skin_colors[skin_count] = RGBA32((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 0xFF);
+                } else if (row[0] == 'e' || row[0] == 's') {
+                    if (row[1] == ' ') break;       /* its lines: the name and color come before them */
                 }
             }
             fclose(t);
@@ -202,26 +208,89 @@ static void skins_list (void) {
     fclose(f);
 }
 
+/* The menu's own fairies beside Vee (assets/images/make_fairy.py): two pictures each, painted in the Fairy Color
+   like Vee. Their choices come after the skins' places, so a skin keeps its number; no skin's folder has a '-'. */
+#define STYLE_FIRST     (SKINS_MAX + 1)
+static const struct { const char *key, *name, *path; uint32_t rgb; int flap_ms; } styles[] = {
+    { "own-butterfly", "Butterfly", "rom:/menu/sprites/fairy_butterfly.sprite", 0xA070FF, 190 },
+    { "own-wisp", "Wisp", "rom:/menu/sprites/fairy_wisp.sprite", 0x5CC8FF, 260 },
+    { "own-dragonfly", "Dragonfly", "rom:/menu/sprites/fairy_dragonfly.sprite", 0x9BE04A, 80 },
+};
+#define STYLES          ((int) (sizeof(styles) / sizeof(styles[0])))
+_Static_assert(STYLE_FIRST + STYLES == ASSISTANT_SKIN_COUNT, "ASSISTANT_SKIN_COUNT: Vee, the skins' places, the styles");
+
+static bool is_skin (int choice) {
+    return choice >= 1 && choice <= skin_count;
+}
+
+static bool is_style (int choice) {
+    return choice >= STYLE_FIRST && choice < STYLE_FIRST + STYLES;
+}
+
 static const char *fairy_key (int choice) {
-    return (choice >= 1 && choice <= skin_count) ? skin_files[choice - 1] : "own";
+    return is_skin(choice) ? skin_files[choice - 1] : is_style(choice) ? styles[choice - STYLE_FIRST].key : "own";
+}
+
+/* Its usual colour. */
+static color_t own_color (int choice) {
+    if (is_style(choice)) {
+        uint32_t rgb = styles[choice - STYLE_FIRST].rgb;
+        return RGBA32((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 0xFF);
+    }
+    return is_skin(choice) ? skin_colors[choice - 1] : FAIRY_COLOR;
+}
+
+/* Its picture (free it with sprite_free()). */
+static sprite_t *fairy_load (int choice) {
+    char path[64];
+    if (is_skin(choice)) {
+        snprintf(path, sizeof(path), "rom:/assistant/%s.sprite", skin_files[choice - 1]);
+    } else {
+        snprintf(path, sizeof(path), "%s", is_style(choice) ? styles[choice - STYLE_FIRST].path : FAIRY_PATH);
+    }
+    return sprite_load(path);
 }
 
 /* The player's own name for a fairy, or NULL. */
 static const char *given_name (int choice);
 
-const char *assistant_skin_name (int choice) {
+const char *assistant_usual_name (int choice) {
     skins_list();
-    if (choice >= 0 && choice <= skin_count) {
-        const char *given = given_name(choice);
-        if (given) {
-            return given;
+    return is_skin(choice) ? skin_names[choice - 1] : is_style(choice) ? styles[choice - STYLE_FIRST].name : FAIRY_NAME;
+}
+
+int assistant_fairies (int *choices) {
+    skins_list();
+    int n = 0;
+    choices[n++] = 0;
+    for (int i = 0; i < STYLES; i++) {
+        choices[n++] = STYLE_FIRST + i;
+    }
+    for (int i = 1; i <= skin_count; i++) {
+        choices[n++] = i;
+    }
+    return n;
+}
+
+const char *assistant_given_name (int choice) {
+    skins_list();
+    const char *given = given_name(choice);
+    return given ? given : "";
+}
+
+const char *assistant_skin_key (int choice) {
+    skins_list();
+    return fairy_key(choice);
+}
+
+int assistant_skin_of_key (const char *key) {
+    skins_list();
+    for (int i = 1; i < ASSISTANT_SKIN_COUNT; i++) {
+        if ((is_skin(i) || is_style(i)) && strcmp(fairy_key(i), key) == 0) {
+            return i;
         }
     }
-    if (choice == 0) {
-        return FAIRY_NAME;
-    }
-    skins_list();
-    return (choice >= 1 && choice <= skin_count) ? skin_names[choice - 1] : "";
+    return strcmp(key, fairy_key(0)) == 0 ? 0 : -1;
 }
 
 /* The skin in use: Vee (choice 0) or one read from its file. */
@@ -264,7 +333,7 @@ static void skin_add (int kind, char mood, const char *key, const char *text) {
 static void skin_load (void) {
     int choice = options_get(OPTION_ASSISTANT_SKIN);
     skins_list();
-    if (choice < 0 || choice > skin_count) {
+    if (!is_skin(choice) && !is_style(choice)) {
         choice = 0;     /* a skin no longer in the menu file */
     }
     if (choice == skin.choice) {
@@ -273,12 +342,11 @@ static void skin_load (void) {
     free(skin.lines);
     memset(&skin, 0, sizeof(skin));
     skin.choice = choice;
-    snprintf(skin.name, sizeof(skin.name), "%s", FAIRY_NAME);
-    skin.color = FAIRY_COLOR;
-    if (choice == 0) {
-        return;
+    snprintf(skin.name, sizeof(skin.name), "%s", assistant_usual_name(choice));
+    skin.color = own_color(choice);
+    if (!is_skin(choice)) {
+        return;     /* the menu's own have no lines of their own */
     }
-    snprintf(skin.name, sizeof(skin.name), "%s", skin_names[choice - 1]);
     char path[64];
     snprintf(path, sizeof(path), "rom:/assistant/%s.txt", skin_files[choice - 1]);
     FILE *f = fopen(path, "r");
@@ -329,7 +397,7 @@ static bool skin_home (const char *code) {
 
 /* Names the player gave their fairies (per player, in assistant.txt as
    "name <fairy> <name>"; the menu's own fairy is "own", a skin its folder). */
-#define NAMES_MAX       (SKINS_MAX + 1)
+#define NAMES_MAX       (ASSISTANT_SKIN_COUNT)
 static struct { char key[20]; char name[ASSISTANT_NAME_MAX + 1]; } names[NAMES_MAX];
 static int name_count = 0;
 
@@ -426,6 +494,10 @@ void assistant_rename (const char *name) {
     while (at < name_count && strcmp(names[at].key, key) != 0) {
         at++;
     }
+    const char *was = (at < name_count) ? names[at].name : "";
+    if (strcmp(was, name ? name : "") == 0) {
+        return;     /* nothing new to write */
+    }
     if (!name || !name[0]) {
         if (at < name_count) {
             names[at] = names[--name_count];    /* back to its usual name */
@@ -490,7 +562,7 @@ const char *assistant_mood_name (int choice) {
     return (choice >= 0 && choice < ASSISTANT_MOOD_COUNT) ? names[choice] : "";
 }
 
-/* The fairy's colour (Settings > Console > Assistant > Fairy Look > Fairy Color): its own,
+/* The fairy's colour (Settings > Console > Assistant > My Assistants > Fairy Color): its own,
    the theme's accent, or one of these. */
 static const struct { const char *name; uint32_t rgb; } fairy_colors[] = {
     { "Coral", 0xFF7A6A }, { "Gold", 0xFFC83C }, { "Lime", 0x9BE04A }, { "Mint", 0x4CE0B0 },
@@ -505,8 +577,7 @@ const char *assistant_color_name (int choice) {
     return (choice >= 2 && choice < 2 + FAIRY_COLORS) ? fairy_colors[choice - 2].name : "";
 }
 
-static color_t fairy_tint (void) {
-    int choice = options_get(OPTION_ASSISTANT_COLOR);
+static color_t look_color (int choice, color_t own) {
     if (choice == 1) {
         return theme_get()->accent;
     }
@@ -514,7 +585,16 @@ static color_t fairy_tint (void) {
         uint32_t rgb = fairy_colors[choice - 2].rgb;
         return RGBA32((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF, 0xFF);
     }
-    return skin.color;
+    return own;
+}
+
+static color_t fairy_tint (void) {
+    return look_color(options_get(OPTION_ASSISTANT_COLOR), skin.color);
+}
+
+color_t assistant_look_color (int skin_choice, int color) {
+    skins_list();
+    return look_color(color, own_color(skin_choice));
 }
 
 static uint64_t gap_ms (int often) {
@@ -593,13 +673,7 @@ static void say (const char *message) {
     skin_load();
     if (!fairy) {
         int before = memory_log_used();
-        if (skin.choice > 0) {
-            char path[64];
-            snprintf(path, sizeof(path), "rom:/assistant/%s.sprite", skin_files[skin.choice - 1]);
-            fairy = sprite_load(path);
-        } else {
-            fairy = sprite_load(FAIRY_PATH);
-        }
+        fairy = fairy_load(skin.choice);
         sparkle = sprite_load(SPARKLE_PATH);
         memory_log_since(before, "assistant's pictures");
     }
@@ -1628,7 +1702,7 @@ static float ease_out (float t) {
 }
 
 /* How it comes and goes, how it moves while it stays, and how its glow
-   breathes (Settings > Console > Assistant > Fairy Look...). */
+   breathes (Settings > Console > Assistant > My Assistants...). */
 enum { ARRIVAL_FLY, ARRIVAL_SPARKLE, ARRIVAL_FADE, ARRIVAL_DROP };
 enum { IDLE_BOB, IDLE_STILL, IDLE_WANDER, IDLE_BOUNCE };
 enum { GLOW_STEADY, GLOW_GENTLE, GLOW_STRONG };
@@ -1731,7 +1805,7 @@ static void burst_draw (sprite_t *star, float x, float y, int size, float e) {
 }
 
 /* The fairy's picture, its middle at x, y, `size` pixels high: a skin turns
-   back and forth like a coin, Vee flaps its wings. */
+   back and forth like a coin, the menu's own flap their wings (the wisp flickers). */
 #define GLOW_PATH       "rom:/menu/sprites/glow.sprite"  /* a soft round glow, tinted (make_fairy.py) */
 #define GLOW_SCALE      (1.9f)              /* across, against the fairy's size */
 #define GLOW_ALPHA      (140)
@@ -1771,7 +1845,7 @@ static void picture_draw (sprite_t *picture, float x, float y, int size, uint64_
         float k = glow_size / 32.0f;
         rdpq_sprite_blit(glow, (int) (x - glow_size / 2), (int) (y - glow_size / 2), &(rdpq_blitparms_t) { .scale_x = k, .scale_y = k });
 
-        if (skin.choice > 0) {
+        if (is_skin(skin.choice)) {
             rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,TEX0), (TEX0,0,PRIM,0)));    /* a skin's own picture, as drawn (fading) */
             rdpq_set_prim_color(RGBA32(0xFF, 0xFF, 0xFF, alpha));
             /* A skin has one picture: it faces one way, then turns (squashed
@@ -1792,12 +1866,13 @@ static void picture_draw (sprite_t *picture, float x, float y, int size, uint64_
                 .flip_x = facing < 0.0f,
             });
         } else {
-            /* Vee, its wings flapping: two pictures side by side, drawn larger.
+            /* Vee and the menu's other fairies, wings flapping: two pictures side by side, drawn larger.
                Its shades of white are painted in its colour: the darkest
                parts the colour itself, its heart white. */
             rdpq_mode_combiner(RDPQ_COMBINER1((1,PRIM,TEX0,PRIM), (TEX0,0,PRIM,0)));
             rdpq_set_prim_color(RGBA32(tint.r, tint.g, tint.b, alpha));
-            int frame = (int) ((now / FLAP_MS) % 2);
+            int flap_ms = is_style(skin.choice) ? styles[skin.choice - STYLE_FIRST].flap_ms : FLAP_MS;
+            int frame = (int) ((now / flap_ms) % 2);
             float scale = size / (float) FAIRY_SIZE;
             rdpq_sprite_blit(picture, (int) x - size / 2, (int) y - size / 2, &(rdpq_blitparms_t) {
                 .s0 = frame * FAIRY_SIZE,
@@ -1928,13 +2003,7 @@ void assistant_portrait_draw (int x, int y, int size) {
         assistant_portrait_free();
     }
     if (!portrait) {
-        char path[64];
-        if (skin.choice > 0) {
-            snprintf(path, sizeof(path), "rom:/assistant/%s.sprite", skin_files[skin.choice - 1]);
-        } else {
-            snprintf(path, sizeof(path), "%s", FAIRY_PATH);
-        }
-        portrait = sprite_load(path);
+        portrait = fairy_load(skin.choice);
         portrait_star = sprite_load(SPARKLE_PATH);
         portrait_choice = skin.choice;
         portrait_since = get_ticks_ms();    /* it arrives as it would on the covers */
@@ -1961,13 +2030,7 @@ static void portrait_load (void) {
         assistant_portrait_free();
     }
     if (!portrait) {
-        char path[64];
-        if (skin.choice > 0) {
-            snprintf(path, sizeof(path), "rom:/assistant/%s.sprite", skin_files[skin.choice - 1]);
-        } else {
-            snprintf(path, sizeof(path), "%s", FAIRY_PATH);
-        }
-        portrait = sprite_load(path);
+        portrait = fairy_load(skin.choice);
         portrait_star = sprite_load(SPARKLE_PATH);
         portrait_choice = skin.choice;
         portrait_since = get_ticks_ms();

@@ -17,8 +17,8 @@ Reference pictures the project owner supplied were used for style only
 intro's spinning logo and its two patterns). Nothing was copied from them.
 The spinning logo's shape is Nintendo's N64 logo.
 
-## fairy.png, sparkle.png
+## fairy.png, fairy_butterfly.png, fairy_wisp.png, fairy_dragonfly.png, sparkle.png
 
-Vee (once called Spark), the menu assistant's own fairy, and the little star of its sparkles:
+Vee (once called Spark), the menu assistant's own fairy, its butterfly, wisp and dragonfly, and the little star of their sparkles:
 drawn from scratch by `make_fairy.py` in this folder (no outside artwork). A player's own fairy
 pictures (skins) are not part of this repository.

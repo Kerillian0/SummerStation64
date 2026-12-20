@@ -6,6 +6,7 @@
 #include "../attract.h"
 #include "../screen_dim.h"
 #include "../assistant_ask.h"
+#include "../assistant_list.h"
 #include "../cover_clip.h"
 #include "../game_info_ui.h"
 #include "../fonts.h"
@@ -663,15 +664,13 @@ static const item_t game_info_items[] = {
         "Color the ring round the cover to match the cover. Game Info does it on a game's info screen; Everywhere also on the rows of covers. Off uses the theme's accent color."),
 };
 
-static void open_fairy_look_row (menu_t *menu);     /* with the fairy's rows, further down */
+static void open_assistants_row (menu_t *menu);     /* with its rows, further down */
 
 static const item_t assistant_items[] = {
     CHOICES("Assistant", OPTION_ASSISTANT, ASSISTANT_COUNT, assistant_often_name, NULL,
         "A fairy that pops in with tips, jokes and a word about the game you pause on (Chatty: any game), and stays to chat when the menu is left alone. Any button sends it away. Rarely, Now and Then or Chatty: how often it comes. Off: never."),
-    CHOICES("Assistant Mood", OPTION_ASSISTANT_MOOD, ASSISTANT_MOOD_COUNT, assistant_mood_name, NULL,
-        "Eager is cheerful and keen to help. Snarky gives the same advice with an attitude."),
-    ACTION_INFO("Fairy Look...", open_fairy_look_row, ask_info,
-        "The fairy itself: its name, which fairy it is, its colour and how it moves. A opens its page, with the fairy shown on it."),
+    ACTION_INFO("My Assistants...", open_assistants_row, ask_info,
+        "Who the assistant is: its name, mood, color and how it moves. Keep up to eight of them and swap between them. A opens the page, with the fairy shown on it."),
     ACTION("Reset Assistant Tips", reset_assistant,
         "The assistant says each tip once, and skips tips about things you already use. This lets it say the ones it has said again."),
 };
@@ -682,12 +681,20 @@ static const item_t help_items[] = {
         "Questions about the menu, answered by the assistant: getting started, finding games, box art, themes, saves, hacks, 64DD, cheats and trouble. Works with the assistant on or off."),
 };
 
-/* How the fairy looks; the page shows it perched on the help panel. */
+static void swap_assistant (menu_t *menu) {
+    (void) menu;
+    assistant_list_open();
+}
+
+/* The assistant in use, and the list to swap it (assistant_list.h): every row but the first is kept with
+   the one in use. The page shows the fairy perched on the help panel. */
 static const item_t fairy_items[] = {
+    ACTION_INFO("Swap Assistant...", swap_assistant, ask_info,
+        "Your saved assistants, up to eight: pick one, add a new one, or delete one with Z. The rows below belong to the one in use, and are kept with it as you change them."),
     ACTION_INFO("Fairy Name", rename_fairy, fairy_name_info,
-        "Give the fairy a name of your own (each fairy keeps its own name). Erase it all and keep the empty name to give it back its usual one."),
-    CHOICES("Character", OPTION_ASSISTANT_SKIN, ASSISTANT_SKIN_COUNT, assistant_skin_name, NULL,
-        "Which fairy the assistant is: Vee, the menu's own, or another one built into the menu. A fairy talks about its own games when you rest on them."),
+        "Give the assistant in use a name of your own. Erase it all and keep the empty name to give it back its usual one."),
+    CHOICES("Assistant Mood", OPTION_ASSISTANT_MOOD, ASSISTANT_MOOD_COUNT, assistant_mood_name, NULL,
+        "Eager is cheerful and keen to help. Snarky gives the same advice with an attitude."),
     CHOICES("Fairy Color", OPTION_ASSISTANT_COLOR, ASSISTANT_COLOR_COUNT, assistant_color_name, NULL,
         "The fairy's colour: the glow behind it, the edge of its text box, its sparkles and its name. Vee itself takes the colour too. Its Own is each fairy's usual colour; Theme Accent follows the theme."),
     CHOICES("Arrival", OPTION_ASSISTANT_ARRIVAL, ASSISTANT_ARRIVAL_COUNT, assistant_arrival_name, NULL,
@@ -697,14 +704,14 @@ static const item_t fairy_items[] = {
     CHOICES("Glow Pulse", OPTION_ASSISTANT_GLOW, ASSISTANT_GLOW_COUNT, assistant_glow_name, NULL,
         "The glow behind the fairy can breathe, slowly growing brighter and dimmer. Off keeps it steady."),
 };
-static const category_t fairy_page = { "Fairy Look", fairy_items, COUNT(fairy_items) };
+static const category_t fairy_page = { "My Assistants", fairy_items, COUNT(fairy_items) };
 
 /* A row that opens another page's rows in its place (Console > Assistant >
-   Fairy Look...); B goes back to the row it was opened from. */
+   My Assistants...); B goes back to the row it was opened from. */
 static const category_t *sub_page = NULL;
 static int sub_from_item = 0;
 
-static void open_fairy_look_row (menu_t *menu) {
+static void open_assistants_row (menu_t *menu) {
     (void) menu;
     open_sub_page(&fairy_page);
 }
@@ -1098,7 +1105,7 @@ static const category_t *current_page (void) {
 typedef struct {
     const item_t *it;
     int8_t group, page, row;        /* where the row is */
-    const category_t *sub;          /* a row's own page (Fairy Look) the row is on, or NULL */
+    const category_t *sub;          /* a row's own page (My Assistants) the row is on, or NULL */
     int8_t sub_row;
 } search_hit_t;
 
@@ -1118,12 +1125,12 @@ static struct {
     const category_t *sub_page;
 } before;
 
-/* The page a row opens in its own place (Fairy Look..., Title Panel Badges...), or NULL: search looks there too. */
+/* The page a row opens in its own place (My Assistants..., Title Panel Badges...), or NULL: search looks there too. */
 static const category_t *row_sub_page (const item_t *it) {
     if (it->type != ITEM_ACTION && it->type != ITEM_INFO) {
         return NULL;
     }
-    if (it->action == open_fairy_look_row) {
+    if (it->action == open_assistants_row) {
         return &fairy_page;
     }
     if (it->action == open_panel_badges_row) {
@@ -1514,6 +1521,9 @@ static void process (menu_t *menu) {
         pick_process(menu);     /* a setting's list of values is open */
         return;
     }
+    if (assistant_list_process(menu)) {
+        return;                 /* My Assistants is open */
+    }
     if (notice) {
         if (menu->actions.enter || menu->actions.back || menu->actions.options || menu->actions.settings || menu->actions.lz_context
             || menu->actions.go_up || menu->actions.go_down || menu->actions.go_left || menu->actions.go_right) {
@@ -1803,7 +1813,7 @@ static void draw_page_icon (int index, int x, int y) {
     rdpq_mode_pop();
 }
 
-#define FAIRY_PREVIEW   (42)    /* the fairy on the Fairy Look page */
+#define FAIRY_PREVIEW   (42)    /* the fairy on the My Assistants page */
 #define GROUP_TAB_WIDTH (100)
 #define GROUP_TAB_GAP   (6)
 #define GROUP_TAB_Y     (TITLE_Y - 2)
@@ -2392,10 +2402,10 @@ static void draw (menu_t *menu, surface_t *d) {
     } else {
         draw_page_help(cat);
     }
-    if (cat->items == fairy_items) {
+    if (cat->items == fairy_items && !assistant_list_active()) {
         /* The fairy as chosen, perched on the help panel's top right corner. */
         assistant_portrait_draw(ITEMS_X + ITEMS_WIDTH + PANEL_PAD - (FAIRY_PREVIEW / 2) - 6, HELP_Y - 4, FAIRY_PREVIEW);
-    } else {
+    } else if (!assistant_list_active()) {     /* the list shows the fairy itself */
         assistant_portrait_free();
     }
 
@@ -2411,6 +2421,7 @@ static void draw (menu_t *menu, surface_t *d) {
     }
 
     pick_draw();
+    assistant_list_draw();
 
     if (confirm_delete >= 0) {
         ui_components_messagebox_draw("Delete this profile?\n\n%s\n\n^%02XA: Delete^00    ^%02XB: Keep^00\nIts saves stay on the SD card.",
@@ -2444,6 +2455,7 @@ void view_settings_menu_init (menu_t *menu) {
     confirm_delete = -1;
     notice = NULL;
     picking = NULL;
+    assistant_list_close();
     theme_browse_close(false);  /* in case Settings was left with a theme shown from the list */
     bool back_from_tool = tool_open;
     tool_open = false;
@@ -2473,7 +2485,7 @@ void view_settings_menu_init (menu_t *menu) {
 void view_settings_menu_display (menu_t *menu, surface_t *display) {
     process(menu);
     if (menu->next_mode != MENU_MODE_SETTINGS_EDITOR) {
-        assistant_portrait_free();  // the Fairy Look page's fairy
+        assistant_portrait_free();  // the My Assistants page's fairy
         art_report_cancel();    // leaving before the report is done
     }
     art_report_step(menu);      // one game a frame while a report is under way

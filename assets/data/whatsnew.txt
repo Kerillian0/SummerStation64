@@ -6,7 +6,7 @@ whatsnew 1
 ;   item <name>     a row (about 30 characters at most)
 ;   go <path>       optional: where A "Show me" goes, as Settings shows it:
 ;                   "Look > Style > Animations" (heading > page > row; a row's
-;                   own page adds one more: "Console > Assistant > Fairy Look... > Fairy Color")
+;                   own page adds one more: "Console > Assistant > My Assistants... > Fairy Color")
 ;   about <text>    what Vee says about it (about 200 characters at most)
 ;
 ; Paths must match settings_menu.c (tests/whats_new_check.py checks them).
@@ -102,7 +102,7 @@ item Ask me a question
 go Help > Questions > Ask a Question
 about Answers about the whole menu, in eight topics. Also last in the Z menu on the covers.
 item Make me your own
-go Console > Assistant > Fairy Look...
+go Console > Assistant > My Assistants...
 about Give me a new name, another colour, a new way to fly in and move about, and a glow that breathes.
 item Showy animations
 go Look > Style > Animations

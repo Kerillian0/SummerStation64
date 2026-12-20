@@ -135,6 +135,8 @@ SRCS = \
 	menu/animations.c \
 	menu/assistant.c \
 	menu/assistant_ask.c \
+	menu/assistant_list.c \
+	menu/assistant_saved.c \
 	menu/cover_clip.c \
 	menu/cover_deal.c \
 	menu/cart_model.c \
@@ -274,6 +276,9 @@ IMAGES = \
 	cart_front.png \
 	cart_bottom.png \
 	fairy.png \
+	fairy_butterfly.png \
+	fairy_wisp.png \
+	fairy_dragonfly.png \
 	sparkle.png \
 	glow.png \
 	settings_icons.png \
@@ -304,8 +309,11 @@ $(FILESYSTEM_DIR)/menu/sprites/logo_stripes.sprite: MKSPRITE_FLAGS=--format RGBA
 $(FILESYSTEM_DIR)/menu/sprites/cart_back.sprite: MKSPRITE_FLAGS=--format RGBA16
 $(FILESYSTEM_DIR)/menu/sprites/cart_front.sprite: MKSPRITE_FLAGS=--format RGBA16
 $(FILESYSTEM_DIR)/menu/sprites/cart_bottom.sprite: MKSPRITE_FLAGS=--format RGBA16
-# The assistant's fairy: shades of white with soft edges, painted in its colour by the menu; its glow in 256 shades.
+# The assistant's fairies: shades of white with soft edges, painted in its colour by the menu; its glow in 256 shades.
 $(FILESYSTEM_DIR)/menu/sprites/fairy.sprite: MKSPRITE_FLAGS=--format IA16
+$(FILESYSTEM_DIR)/menu/sprites/fairy_butterfly.sprite: MKSPRITE_FLAGS=--format IA16
+$(FILESYSTEM_DIR)/menu/sprites/fairy_wisp.sprite: MKSPRITE_FLAGS=--format IA16
+$(FILESYSTEM_DIR)/menu/sprites/fairy_dragonfly.sprite: MKSPRITE_FLAGS=--format IA16
 $(FILESYSTEM_DIR)/menu/sprites/glow.sprite: MKSPRITE_FLAGS=--format I8
 $(FILESYSTEM_DIR)/menu/sprites/sparkle.sprite: MKSPRITE_FLAGS=--format I4
 # The seasonal overlays' snowflake, leaf and petal: 16 shades, tinted by the menu (make_overlay.py).

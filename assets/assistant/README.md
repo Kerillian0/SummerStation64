@@ -48,5 +48,5 @@ menu's own lines for well-known games (`game_lines` in
 `src/menu/assistant.c`).
 
 Then run `python3 assets/assistant/make_skins.py` and build. Settings >
-Look > Assistant > Fairy Look... > Character lists Vee first, then the skins in
-folder-name order.
+Console > Assistant > My Assistants... > Swap Assistant... > New Assistant... lists
+the menu's own fairies first, then the skins in folder-name order.
