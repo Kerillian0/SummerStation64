@@ -91,6 +91,12 @@ a Covers in menu/art.pak come first, so a card picture only shows for games with
 q How do I get title logos and clips?
 a Download the Logos-and-Clips zip from the release and unzip it at the top of the card. The files go into menu/metadata/ beside the box art.
 a Logos work on every console. Clips need the Expansion Pak and play on the info page after a moment (Settings > Look > Game Info > Video Previews).
+q How do I add game manuals?
+a With the Companion on your computer: Card Prep has a Manuals step. Pick your card, tick the games you want, and it downloads the scans and makes the files. PDFs of your own work too.
+a It saves them onto the card, or gives you a zip: drag its menu folder onto the top of the card. Each manual is one file in menu/manuals/, named by the game's code.
+q How do I read a manual?
+a Open an N64 game's info page, go down to the Manual tab and press A. The tab is there only for games with a manual on the card.
+a L and R turn the pages. A zooms in, three steps, and the stick or D-Pad moves around the page. B zooms back out; on the booklet, hold B to close it.
 q What do the check marks mean?
 a They come from the Companion's Card Prep. A green check: a known good dump. An amber ?: the file differs from it, often harmlessly. A red X: the name marks it a bad dump.
 a Turn them off in Settings > Look > Badges > Dump Check Marks.

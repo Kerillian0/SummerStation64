@@ -461,7 +461,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
       <p>The scans are the Internet Archive's
         <a href="https://archive.org/details/Nintendo64Manuals_201812" target="_blank" rel="noopener">Nintendo 64 Manuals</a>, for 192 games.
         Tick the games you want and this page downloads their PDFs from there and makes the files. Or download PDFs there
-        yourself, and choose them here.</p>
+        yourself, and choose them here. How to read them on the console: <a href="#guide-manuals">Game manuals</a> in the Guide.</p>
       <div class="line">
         <button class="go" id="manualFind">List all the manuals</button>
         <button class="go quiet" type="button" id="manualPick">Choose PDFs of my own</button>
@@ -971,6 +971,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
     <nav class="toc" aria-label="Guide sections">
       <a href="#guide-setup">SD card setup</a>
       <a href="#guide-art">Box art and details</a>
+      <a href="#guide-manuals">Game manuals</a>
       <a href="#guide-64dd">64DD disks</a>
       <a href="#guide-cheats">Cheats</a>
       <a href="#guide-themes">Making a theme</a>
@@ -1085,6 +1086,45 @@ short-desc = Mario explores Princess Peach's castle.</code></pre>
       <div class="qa"><b>The page says there's no menu/missingart.txt</b>
         <p>Run Find Missing Metadata on the console first, and pick the card's top folder (picking the <code>menu</code> folder
           works too, but then 64DD and emulator games can't be found).</p></div>
+    </section>
+
+    <section id="guide-manuals">
+      <h2><i style="background:var(--n-green)"></i>Game manuals</h2>
+      <p>An N64 game with a manual on the card gets a <b>Manual</b> tab in its Game info: a booklet whose pages turn, with zoom for
+        the small print. It works with and without the Expansion Pak. Manuals don't come with the release: you add the ones you
+        want, and this page makes the files.</p>
+      <h3>Adding manuals</h3>
+      <ol>
+        <li>Open <a href="#manuals">Card Prep's Manuals step</a> and, if you can, pick your SD card in its step 1 first: you then see the
+          manuals for your own games.</li>
+        <li>Press <b>Find manuals for my games</b> (or <b>List all the manuals</b>, without a card) and tick the ones you want. The page
+          downloads their scans from the Internet Archive's
+          <a href="https://archive.org/details/Nintendo64Manuals_201812" target="_blank" rel="noopener">Nintendo 64 Manuals</a>. For a PDF
+          you have already, use <b>Choose PDFs of my own</b>.</li>
+        <li><b>Make and save to the card</b> (Chrome and Edge) puts the files in place. <b>Make a zip</b> works in every browser: open the
+          zip and drag its <code>menu</code> folder onto the top of the card, where <code>sc64menu.n64</code> is.</li>
+      </ol>
+      <p>Each manual is one file in <code>menu/manuals/</code>, named by the game's code (<code>NSME.pak</code> for the US Super Mario 64).
+        Most take 10 to 30 MB. To take one off, delete its file.</p>
+      <h3>Reading one</h3>
+      <p>Open the game's info page, go down to <b>Manual</b> and press <b>A</b>. A manual opens again at the page you left, until the
+        console is switched off or a game is started.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Button</th><th>In the manual</th></tr></thead>
+        <tbody>
+          <tr><td>L / R</td><td>Turn the page; hold to keep turning</td></tr>
+          <tr><td>A</td><td>Zoom in, three steps</td></tr>
+          <tr><td>D-Pad or stick</td><td>Zoomed in: move around the page. On the booklet: left and right turn it</td></tr>
+          <tr><td>B</td><td>Zoomed in: one step back out. On the booklet: hold it to close the manual</td></tr>
+        </tbody>
+      </table></div>
+      <div class="qa"><b>A game has no Manual tab</b>
+        <p>Check that <code>menu/manuals/</code> holds a file with the game's code (Game info, <b>Details</b> tab). A game from another
+          region also opens the US version's manual, the code ending in <code>E</code>. A hack with a code of its own (the
+          <a href="#hacks">Hacks</a> tab) needs a file named by that code: copy the original's and rename it. 64DD, NES, SNES and Game
+          Boy games have no Manual tab.</p></div>
+      <div class="qa"><b>The page asks which game a PDF is for</b>
+        <p>It couldn't tell from the file's name. Type the game's four-letter code beside it, or pick the game from the list there.</p></div>
     </section>
 
     <section id="guide-64dd">
