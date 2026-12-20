@@ -105,6 +105,7 @@ typedef enum {
     OPTION_SIMPLE_MODE,     /**< 0 off, else the one tab Simple Mode shows (simple_mode.c) */
     OPTION_RETRO_ON_GAMES,  /**< emulator games on the Games tab too: a homebrew_on_games_t value (games_filter.h) */
     OPTION_ATTRACT_STYLE,   /**< an attract_style_t value: Attract Mode on the row of covers drifts, or shows one game at a time (attract.h) */
+    OPTION_ASSISTANT_NOW,   /**< which saved assistant the assistant options above belong to, from 1 (0: not known; assistant_list.c) */
     OPTION_COUNT
 } option_t;
 

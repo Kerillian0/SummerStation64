@@ -154,6 +154,7 @@ static void save_changes (menu_t *menu) {
         settings_save(&menu->settings);
     }
     features_user_flush();
+    assistant_list_keep();      /* what was changed belongs to the assistant in use */
     options_flush();
 }
 
@@ -189,7 +190,7 @@ static void fairy_named (menu_t *menu, const char *name) {
     if (name) {
         char kept[ASSISTANT_NAME_MAX + 1];
         snprintf(kept, sizeof(kept), "%s", name);
-        assistant_rename(kept);
+        assistant_list_rename(kept);
         sound_play_effect(SFX_SETTING);
     }
 }
@@ -686,11 +687,23 @@ static void swap_assistant (menu_t *menu) {
     assistant_list_open();
 }
 
-/* The assistant in use, and the list to swap it (assistant_list.h): every row but the first is kept with
-   the one in use. The page shows the fairy perched on the help panel. */
+static void theme_assistants (menu_t *menu) {
+    (void) menu;
+    assistant_list_open_themes();
+}
+
+static const char *theme_assistants_info (menu_t *menu) {
+    (void) menu;
+    return assistant_list_themes_info();
+}
+
+/* The assistant in use, and the list to swap it (assistant_list.h): the rows from Fairy Name on are
+   kept with the one in use. The page shows the fairy perched on the help panel. */
 static const item_t fairy_items[] = {
     ACTION_INFO("Swap Assistant...", swap_assistant, ask_info,
-        "Your saved assistants, up to eight: pick one, add a new one, or delete one with Z. The rows below belong to the one in use, and are kept with it as you change them."),
+        "Your saved assistants, up to eight: pick one, add a new one, or delete one with Z. The rows from Fairy Name down belong to the one in use, and are kept with it as you change them."),
+    ACTION_INFO("Theme Assistants...", theme_assistants, theme_assistants_info,
+        "Give a theme an assistant of its own: it comes on with the theme, also when a Night Theme, Theme Shuffle or a collection brings that theme. Themes without one have your usual assistant."),
     ACTION_INFO("Fairy Name", rename_fairy, fairy_name_info,
         "Give the assistant in use a name of your own. Erase it all and keep the empty name to give it back its usual one."),
     CHOICES("Assistant Mood", OPTION_ASSISTANT_MOOD, ASSISTANT_MOOD_COUNT, assistant_mood_name, NULL,
@@ -2492,7 +2505,7 @@ void view_settings_menu_display (menu_t *menu, surface_t *display) {
 
     if (settings_backup_restore_active()) {
         /* Restore Backup... is open: after a restore nothing in memory may be written over the files put back. */
-    } else if (menu->next_mode != MENU_MODE_SETTINGS_EDITOR || (unsaved && (get_ticks_ms() - changed_at) >= IDLE_SAVE_MS)) {
+    } else if (menu->next_mode != MENU_MODE_SETTINGS_EDITOR || (unsaved && !assistant_list_active() && (get_ticks_ms() - changed_at) >= IDLE_SAVE_MS)) {
         save_changes(menu);
     }
 

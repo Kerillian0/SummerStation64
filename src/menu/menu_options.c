@@ -113,6 +113,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_ATTRACT_DIRECTION] = { "attract_direction", 0 }, /* right to left */
     [OPTION_SCREEN_DIM] = { "screen_dim", 0 }, /* off */
     [OPTION_ATTRACT_STYLE] = { "attract_style", 0 }, /* drifting covers */
+    [OPTION_ASSISTANT_NOW] = { "assistant_now", 0 }, /* not known */
     [OPTION_RA_TEST] = { "ra_test", 0 }, /* off: the RetroAchievements experiment */
 };
 

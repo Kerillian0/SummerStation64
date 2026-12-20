@@ -83,6 +83,36 @@ int main (void) {
     check(!assistant_saved_remove(&s, 5) && !assistant_saved_remove(&s, -1), "no such place");
     check(assistant_saved_remove(&s, 0) && !assistant_saved_remove(&s, 0) && s.count == 1, "the last one stays");
 
+    /* themes with an assistant of their own */
+    assistant_saved_clear(&s);
+    check(s.usual == -1 && s.count == 0, "cleared");
+    read(&s, "now 2"); read(&s, "own 0 0 0 0 0\tA"); read(&s, "own 0 1 0 0 0\tB"); read(&s, "own 0 2 0 0 0\tC");
+    assistant_saved_settle(&s);
+    check(s.usual == 2, "no usual line (an older file): the one in use");
+    check(read(&s, "usual 1\r\n") && read(&s, "theme b 3 2\n") && read(&s, "theme c 1234567890 0\n") && read(&s, "theme b 0 1"), "their lines");
+    check(!read(&s, "theme x 3 2") && !read(&s, "theme b 3"), "no such themes");
+    read(&s, "theme b 7 5");
+    assistant_saved_settle(&s);
+    check(s.theme_count == 3 && s.usual == 1 && s.now == 2, "one past the list is dropped");
+    check(assistant_saved_theme(&s, 'b', 3) == 2 && assistant_saved_theme(&s, 'c', 1234567890) == 0
+          && assistant_saved_theme(&s, 'c', 3) == -1 && assistant_saved_theme(&s, 'b', 9) == -1, "found, or not");
+    for (int i = 0; i < s.theme_count; i++) {
+        char line[64];
+        assistant_saved_theme_line(&s.themes[i], line, sizeof(line));
+        assistant_saves_t again;
+        assistant_saved_clear(&again);
+        check(assistant_saved_read_line(&again, line) && again.themes[0].who == s.themes[i].who
+              && again.themes[0].value == s.themes[i].value && again.themes[0].kind == s.themes[i].kind, "a theme, there and back");
+    }
+    check(assistant_saved_set_theme(&s, 'b', 3, 0) && s.theme_count == 3 && assistant_saved_theme(&s, 'b', 3) == 0, "changed, not doubled");
+    check(assistant_saved_set_theme(&s, 'b', 3, 2), "and back");
+    check(assistant_saved_remove(&s, 1) && s.now == 1 && s.usual == 0, "the usual one goes: the one before");
+    check(assistant_saved_theme(&s, 'b', 0) == -1 && assistant_saved_theme(&s, 'b', 3) == 1
+          && assistant_saved_theme(&s, 'c', 1234567890) == 0, "its theme has none, the others follow theirs");
+    check(assistant_saved_set_theme(&s, 'b', 3, -1) && assistant_saved_theme(&s, 'b', 3) == -1 && s.theme_count == 1, "the usual one again");
+    for (int i = 0; s.theme_count < ASSISTANT_THEMES_MAX; i++) assistant_saved_set_theme(&s, 'b', 100 + i, 0);
+    check(!assistant_saved_set_theme(&s, 'b', 999, 0) && assistant_saved_set_theme(&s, 'b', 100, 1), "full: no more, but changes");
+
     printf("%d checks, %d failed\n", checks, failed);
     return failed ? 1 : 0;
 }

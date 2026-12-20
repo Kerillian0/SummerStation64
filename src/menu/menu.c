@@ -12,6 +12,7 @@
 
 #include "memory_log.h"
 #include "assistant.h"
+#include "assistant_list.h"
 #include "animations.h"
 #include "screenshot.h"
 #include "clip.h"
@@ -292,6 +293,7 @@ void menu_run (boot_params_t *boot_params) {
             overlay_frame_begin();      // snow, leaves...: only where a screen asks this frame (overlay.h)
             accent_follow_frame_begin();    // the theme's own accent again; a cover row may change it (accent_follow.h)
             collection_theme_poll(menu);    // a collection's own theme while it is open (collection_theme.h)
+            assistant_list_poll();      // a theme's own assistant comes on with the theme (assistant_list.h)
             actions_update(menu);
 
             view_t *view = menu_get_view(menu->mode);

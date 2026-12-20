@@ -486,7 +486,7 @@ static const char *fairy_name (void) {
     return given ? given : skin.name;
 }
 
-void assistant_rename (const char *name) {
+void assistant_name_use (const char *name) {
     skin_load();
     load();
     const char *key = fairy_key(skin.choice);
@@ -512,7 +512,14 @@ void assistant_rename (const char *name) {
         snprintf(names[at].key, sizeof(names[0].key), "%s", key);
         snprintf(names[at].name, sizeof(names[0].name), "%s", name);
     }
-    save();     /* a name is worth keeping at once */
+    dirty = true;   /* saved with the next thing said */
+}
+
+void assistant_rename (const char *name) {
+    assistant_name_use(name);
+    if (dirty) {
+        save();     /* a name is worth keeping at once */
+    }
 }
 
 void assistant_note_used (assistant_used_t what) {

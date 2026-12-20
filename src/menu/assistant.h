@@ -99,6 +99,8 @@ bool assistant_talking (void);
 
 /** Give the fairy in use a name of the player's (per player); empty or NULL gives it back its own. */
 void assistant_rename (const char *name);
+/** The same, for a saved assistant coming into use: nothing is written now (assistant_list.c keeps its name). */
+void assistant_name_use (const char *name);
 
 /** For the Ask page (assistant_ask.c): the fairy in use, its colour and mood. */
 const char *assistant_name (void);
