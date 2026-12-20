@@ -203,6 +203,16 @@ bool animations_cover_take (int screen, int from[4]) {
     return true;
 }
 
+bool animations_cover_last (int rect[4]) {
+    if (!cover_place.set || game_info_screen(cover_place.screen) || (get_ticks_ms() - cover_place.ms) > COVER_FRESH_MS) {
+        return false;
+    }
+    for (int i = 0; i < 4; i++) {
+        rect[i] = cover_place.rect[i];
+    }
+    return true;
+}
+
 bool animations_popup_up (void) {
     return drawn_prev;
 }

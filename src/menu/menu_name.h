@@ -5,7 +5,7 @@
  * MENU_DISPLAY_NAME is the one place the menu's own name is written. Look >
  * Start-up > Menu Name lets the player give the menu a name of their own
  * (one for the whole console, kept in sd:/menu/menuname.txt), which the
- * intro shows under the logo in its place. An empty name brings back
+ * intro shows under the logo in its place, and Simple Mode across the top. An empty name brings back
  * SummerStation64.
  */
 

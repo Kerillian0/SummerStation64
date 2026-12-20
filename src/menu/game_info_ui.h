@@ -100,6 +100,10 @@ int game_info_ui_score (menu_t *menu, char *out, size_t size);
 /** Where the cover was last drawn (x0, y0, x1, y1). @return false if it hasn't been. */
 bool game_info_ui_cover_rect (int rect[4]);
 
+/** A game started without showing this page (quick launch, Simple Mode): its
+ *  cover is where the row had it, and its backdrop is made, for the start animation. */
+void game_info_ui_pass_by (menu_t *menu, component_boxart_t *art);
+
 /** Leave the cover out (the game-start animation has taken it). */
 void game_info_ui_hide_cover (bool hide);
 

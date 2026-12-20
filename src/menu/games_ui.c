@@ -375,7 +375,8 @@ static void bar_arrow (int x, const char *arrow) {
 void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     tab_shown = selected;
     if (simple_mode_on()) {
-        return;     /* one tab, and nothing to switch to (simple_mode.h) */
+        simple_mode_name_draw();    /* one tab, and nothing to switch to: the menu's name instead (simple_mode.h) */
+        return;
     }
     games_tab_t shown[GAMES_TAB_COUNT];
     int count = tabs_list(shown);
@@ -1254,7 +1255,9 @@ void games_ui_position_draw (const char *title, int selected, int count, const c
 void games_ui_fade_rects (void (*rect) (int, int, int, int), bool bare_only) {
     /* Drawn straight on the background: the tab bar with the clock, the
        memory badge under it, the position bar. */
-    rect(VISIBLE_AREA_X0 + TOPBAR_INSET - 2, TOPBAR_Y - 2, VISIBLE_AREA_X1 - TOPBAR_INSET + 2, GAMES_UI_TOPBAR_BOTTOM + 2);
+    bool named = simple_mode_on();     /* the menu's name there, which is taller */
+    rect(VISIBLE_AREA_X0 + TOPBAR_INSET - 2, named ? SIMPLE_MODE_NAME_Y0 : TOPBAR_Y - 2, VISIBLE_AREA_X1 - TOPBAR_INSET + 2,
+         named ? SIMPLE_MODE_NAME_Y1 : GAMES_UI_TOPBAR_BOTTOM + 2);
     if (grid_here) {
         if (!games_ui_minimal()) {
             rect(SIDE_BAR_X0, SIDE_BAR_Y0, SIDE_BAR_X1, SIDE_BAR_Y1);

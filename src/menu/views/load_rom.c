@@ -713,6 +713,15 @@ static bool clip_rested (void) {
    of its own: then its logo and clip, if someone made them, are in that
    code's own folder. Hack or not is the menu's one rule (games_filter_decide()),
    so a game the player marked by hand counts the way they marked it. */
+static bool passing = false;            // started from a row of covers (Simple Mode, quick launch): this page never shows, only the start
+static uint64_t passing_since = 0;
+#define PASSING_ART_MS  (1000)          // a cover still being read from the card is waited for this long
+
+// The cover is there, or there is none to wait for.
+static bool passing_ready (void) {
+    return !(boxart && boxart->loading) || (get_ticks_ms() - passing_since) >= PASSING_ART_MS;
+}
+
 static bool own_code_art (menu_t *menu) {
     const char *path = path_get(menu->load.rom_path);
     char own[4];
@@ -1146,6 +1155,16 @@ static void draw (menu_t *menu, surface_t *d) {
         rdpq_detach_show();
         return;
     }
+    if (passing) { // no page: the start animation over the plain background, or the loading bar
+        ui_components_background_draw();
+        if (game_start_opening()) {
+            game_start_draw(menu);
+        } else if (passing_ready()) {
+            ui_components_loader_draw(0.0f, "Loading ROM...");
+        }
+        rdpq_detach_show();
+        return;
+    }
 
     if (!game_info_ui_backdrop_ready(menu)) ui_components_background_draw(); // the backdrop covers the whole screen
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
@@ -1406,6 +1425,8 @@ static void deinit (void) {
 
 
 void view_load_rom_init (menu_t *menu) {
+    bool launch = controls_consume_launch_request(); // quick launch, or Simple Mode
+    passing = false;
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     if (!menu->settings.rom_autoload_enabled) {
 #endif
@@ -1480,7 +1501,9 @@ void view_load_rom_init (menu_t *menu) {
     ui_components_context_menu_init(&restore_save_context_menu); // shut
     achievements_ui_open(path_get(menu->load.rom_path)); // which achievements the card holds for it (achievements.h)
     logo_free(); // back from the cheat code editor, which doesn't close this screen
-    bool own_art = own_code_art(menu);
+    passing = launch && !rom_requires_missing_expansion_pak(menu);
+    passing_since = get_ticks_ms();
+    bool own_art = !passing && own_code_art(menu); // its logo and clip would never be seen
     if (own_art) {
         logo_load(menu);
     }
@@ -1490,23 +1513,32 @@ void view_load_rom_init (menu_t *menu) {
     video_preview_carry_on(clip_path); // the clip its cover was playing goes on from where it was (cover_clip.h)
     clip_rest_from = get_ticks_ms(); // the box first
 
-    if (controls_consume_launch_request()) { // quick launch
-        if (!rom_requires_missing_expansion_pak(menu)) {
-            menu->load_pending.rom_file = true;
-        } else if (simple_mode_on()) {
-            show_expansion_pak_warning = true; // asks at once: there is no page to stop at
-        }
+    if (passing) {
+        menu->load_pending.rom_file = true;
+    } else if (launch && simple_mode_on()) {
+        show_expansion_pak_warning = true; // asks at once: there is no page to stop at
     }
 }
 
 void view_load_rom_display (menu_t *menu, surface_t *display) {
-    process(menu);
+    bool bar = false;
+    if (!passing) {
+        process(menu);
+    } else if (menu->load_pending.rom_file && passing_ready()) {
+        menu->load_pending.rom_file = false;
+        game_info_ui_pass_by(menu, boxart); // the box leaves from the cover's place on the row
+        bar = !game_start_begin(menu, boxart);
+    }
 
     draw(menu, display);
-    save_peek_poll(menu); // the save and the game's icons, after the first frame is up
-    game_info_box_poll(); // the box's pictures, one a frame
+    if (!passing) {
+        save_peek_poll(menu); // the save and the game's icons, after the first frame is up
+        game_info_box_poll(); // the box's pictures, one a frame
+    }
 
-    if (menu->load_pending.rom_file) {
+    if (bar) {
+        load(menu); // Loading Bar: no opening to wait for
+    } else if (menu->load_pending.rom_file && !passing) {
         menu->load_pending.rom_file = false;
         if (!game_start_begin(menu, boxart)) { // Box Opens plays its opening first (game_start.h)
             load(menu);

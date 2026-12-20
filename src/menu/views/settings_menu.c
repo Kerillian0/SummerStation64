@@ -717,7 +717,7 @@ static const item_t startup_items[] = {
     CHOICES("Intro Title", OPTION_INTRO_TITLE, INTRO_TITLE_COUNT, intro_title_name, NULL,
         "The menu's name under the logo in the intro, in plain letters. Off leaves it out. With the logo or the title off, the other sits in the middle."),
     ACTION_INFO("Menu Name", rename_menu, menu_name_info,
-        "Give the menu a name of your own, shown under the logo in the intro in place of SummerStation64. One name for everyone on this console. Clear it to bring back SummerStation64."),
+        "Give the menu a name of your own, shown under the logo in the intro and across the top in Simple Mode, in place of SummerStation64. One name for everyone on this console. Clear it to bring back SummerStation64."),
     CHOICES("Fade In", OPTION_FADE, FADE_COUNT, intro_fade_name, NULL,
         "When the menu starts, the picture comes up from black and the background music rises, over one or two seconds. Off shows the menu at once."),
     CHOICES("Game Start", OPTION_GAME_START, GAME_START_COUNT, game_start_name, NULL,

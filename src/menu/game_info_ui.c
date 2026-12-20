@@ -1065,6 +1065,11 @@ const char *game_info_ui_layout_name (int choice) {
     return (choice >= 0 && choice < GAME_INFO_LAYOUT_COUNT) ? layout_names[choice] : "";
 }
 
+void game_info_ui_pass_by (menu_t *menu, component_boxart_t *art) {
+    cover_known = animations_cover_last(cover_at);      /* else the box opens in the middle */
+    backdrop_update(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, art_ready(art) ? art->image : NULL, true);
+}
+
 void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_view_t *view) {
     rom_info_t *info = &menu->load.rom_info;
     surface_t *image = art_ready(art) ? art->image : NULL;

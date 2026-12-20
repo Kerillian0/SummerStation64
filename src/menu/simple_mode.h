@@ -5,7 +5,8 @@
  * Settings > Console > Controls > Simple Mode... turns it on, for the games
  * ticked in its checklist (simple_pick.h), or with none ticked for the tab
  * that was open. That is then the only tab: no tab bar, no button hints, and
- * A starts a game at once, without its info page. L, R, Z, START, C-up and
+ * A starts a game at once, without its info page. The Menu Name
+ * (menu_name.h) stands where the tabs were. L, R, Z, START, C-up and
  * C-down do nothing, so Settings, Options, the filters and the Folders tab
  * can't be reached. It stays on through RESET and power-off (option
  * `simple_mode`). Holding L + R + Z for three seconds turns it off; so does,
@@ -19,6 +20,7 @@
 #include <libdragon.h>
 #include "games_ui.h"
 #include "menu_state.h"
+#include "ui_components/constants.h"
 
 /** Simple Mode is on. */
 bool simple_mode_on (void);
@@ -37,6 +39,11 @@ bool simple_mode_list (void);
 
 /** Turn it on for the ticked games, save that, and go there. */
 void simple_mode_start_list (menu_t *menu);
+
+/** The Menu Name across the top, in the tab bar's place (games_ui_topbar_draw()). */
+#define SIMPLE_MODE_NAME_Y0  (VISIBLE_AREA_Y0)
+#define SIMPLE_MODE_NAME_Y1  (GAMES_UI_TOPBAR_BOTTOM + 1)
+void simple_mode_name_draw (void);
 
 /** True once after the ticked games' Simple Mode was left: their tab is gone, so another has to open. */
 bool simple_mode_take_left (void);

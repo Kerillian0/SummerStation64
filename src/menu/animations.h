@@ -85,4 +85,8 @@ void animations_frame_done (int screen);
 void animations_cover_note (int screen, int x0, int y0, int x1, int y1);
 bool animations_cover_take (int screen, int from[4]);
 
+/** Where the row's cover was just now, with Snappy too, for a game started
+ *  straight from the row (game_info_ui_pass_by()). @return false if unknown. */
+bool animations_cover_last (int rect[4]);
+
 #endif

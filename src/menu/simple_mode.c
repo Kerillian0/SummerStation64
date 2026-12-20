@@ -1,13 +1,16 @@
+#include <stdio.h>
 #include <string.h>
 #include <libdragon.h>
 
 #include "games_filter.h"
+#include "menu_name.h"
 #include "menu_options.h"
 #include "my_collections.h"
 #include "safe_mode.h"
 #include "simple_mode.h"
 #include "sound.h"
 #include "tabs.h"
+#include "title_font.h"
 #include "ui_components.h"
 
 #define LEAVE_MS    (3000)      /* L + R + Z held this long turns it off */
@@ -119,6 +122,27 @@ void simple_mode_poll (void) {
         sound_play_effect(SFX_SETTING);
         debugf("simple mode: off\n");
     }
+}
+
+void simple_mode_name_draw (void) {
+    static char picked_for[MENU_NAME_MAX + 1] = "";
+    static uint8_t font = FNT_DEFAULT;
+    const char *name = menu_name_shown();
+    int width = GAMES_UI_CONTENT_X1 - GAMES_UI_CONTENT_X0 + 64;
+    if (strcmp(picked_for, name) != 0) {    /* measuring it is slow: once for a name */
+        snprintf(picked_for, sizeof(picked_for), "%s", name);
+        font = title_font_pick(name, width);
+    }
+    /* The text's box is taller than the bar (a line of the title font is), around the same middle. */
+    int middle = (SIMPLE_MODE_NAME_Y0 + SIMPLE_MODE_NAME_Y1) / 2;
+    rdpq_text_printf(&(rdpq_textparms_t) {
+        .width = width,
+        .height = 40,
+        .align = ALIGN_CENTER,
+        .valign = VALIGN_CENTER,
+        .wrap = WRAP_ELLIPSES,
+        .style_id = STL_DEFAULT,
+    }, font, DISPLAY_CENTER_X - width / 2, middle - 20, "%s", name);
 }
 
 void simple_mode_draw (void) {
