@@ -118,6 +118,10 @@ if command -v node >/dev/null 2>&1; then
     echo "== card prep page =="
     node "$here/prep_tool_test.js" || status=1
     echo
+    echo "== manuals step (its files read by the menu's code) =="
+    mkdir -p "$out/manuals"
+    node "$here/manuals_tab_test.js" "$out/manuals" && "$out/manual_pak_test" "$out/manuals" || status=1
+    echo
     echo "== hacks tab =="
     node "$here/hacks_tab_test.js" || status=1
     echo

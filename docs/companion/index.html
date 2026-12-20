@@ -135,6 +135,9 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
 .tool td.file{overflow-wrap:anywhere}
 .tool .hidden{display:none}
 
+#prep .mancode{width:84px;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
+#prep #manualTable{margin:12px 0}
+
 /* ---------- Hacks ---------- */
 #hacks textarea{resize:vertical;min-height:96px;line-height:1.4}
 #hacks .row{grid-template-columns:130px minmax(0,1fr)}
@@ -387,7 +390,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
   <header>
     <h1 class="page-title">Card Prep</h1>
     <p>Checks the games on your SD card against the No-Intro list of known good dumps, so the menu can show a
-      <b>Verified</b> badge. Everything happens in this browser: no game is uploaded anywhere.</p>
+      <b>Verified</b> badge, and turns PDF <a href="#manuals">manuals</a> into files for the menu's manual reader. Everything happens in this browser: nothing
+      is uploaded anywhere.</p>
   </header>
 
   <div class="panel">
@@ -445,6 +449,51 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <thead><tr><th>File</th><th>Code</th><th>Result</th><th>Known as</th></tr></thead>
         <tbody id="rows"></tbody>
       </table></div>
+    </section>
+  </div>
+
+  <div class="panel" id="manuals">
+    <section>
+      <h2>Manuals</h2>
+      <p>A game with a manual on the card gets a <b>Manual</b> tab in Game info: a booklet you turn page by page, with zoom.
+        This makes the files it opens from PDF scans. Pick your SD card in step 1 above first, to see the manuals for your own games
+        and save straight onto the card. Or get a zip to drag onto it.</p>
+      <p>The scans are the Internet Archive's
+        <a href="https://archive.org/details/Nintendo64Manuals_201812" target="_blank" rel="noopener">Nintendo 64 Manuals</a>, for 192 games.
+        Tick the games you want and this page downloads their PDFs from there and makes the files. Or download PDFs there
+        yourself, and choose them here.</p>
+      <div class="line">
+        <button class="go" id="manualFind">List all the manuals</button>
+        <button class="go quiet" type="button" id="manualPick">Choose PDFs of my own</button>
+        <input type="file" id="manualFiles" accept=".pdf,application/pdf" multiple class="hidden">
+      </div>
+      <p class="hint">Named like the game (<code>Super Mario 64 (USA).pdf</code>) or by its code (<code>NSME.pdf</code>), they find their game
+        by themselves. A scan of two pages side by side is cut in two. Most manuals take 10 to 30 MB on the card. PDFs are read in this browser, never uploaded.</p>
+      <div class="hidden" id="manualTable">
+        <div class="line">
+          <button class="go quiet" type="button" id="manualAll">Tick all</button>
+          <span class="status" id="manualSum"></span>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Make</th><th>PDF</th><th>Game</th><th>Result</th></tr></thead>
+          <tbody id="manualRows"></tbody>
+        </table></div>
+        <p class="hint">The US version's manual also shows for the same game from another region, unless that one has its own.</p>
+      </div>
+      <datalist id="manualCodes"></datalist>
+      <div class="line">
+        <button class="go hidden" id="manualMake" disabled>Make and save to the card</button>
+        <button class="go" type="button" id="manualZip" disabled>Make a zip</button>
+        <button class="go quiet hidden" type="button" id="manualStop">Stop</button>
+        <span class="status" id="manualStatus"></span>
+      </div>
+      <progress id="manualProgress" class="hidden" value="0" max="1"></progress>
+      <div class="hidden" id="manualZips">
+        <div id="manualLinks"></div>
+        <p class="hint">Open the zip and drag its <code>menu</code> folder onto the top of the SD card, where <code>sc64menu.n64</code> is. It joins
+          the <code>menu</code> folder there: say yes if you're asked to merge. <b>On a Mac, never choose Replace</b>, which would
+          delete the card's own <code>menu</code> folder: copy the files inside <code>menu/manuals</code> into the same folder on the card instead.</p>
+      </div>
     </section>
   </div>
 </div>
@@ -2987,6 +3036,319 @@ rounded_corners = 1</code></pre>
 })();
 </script>
 
+<script id="manualLogic">
+// --- manuals logic (also run by tests/manuals_tab_test.js, and by the workers of the Manuals step) ---
+// Makes the files src/menu/manual_pak.c reads: the same layout as assets/manuals/make_manuals.py,
+// where it is described.
+var manualPak = (function () {
+  'use strict';
+  var SECTOR = 512, RECORD = 32, PAGES_MOST = 240;
+  var SMALL_W = 272, SMALL_H = 392, BIG_W = 576, BIG_H = 944;
+
+  function sectors(n) { return Math.ceil(n / SECTOR) * SECTOR; }
+
+  // The size a page gets inside w x h: whole 8-byte rows, for the graphics chip.
+  function fitSize(pw, ph, w, h) {
+    var s = Math.min(w / pw, h / ph);
+    return { w: Math.max(8, Math.min(w, Math.round(pw * s / 8) * 8)), h: Math.max(1, Math.min(h, Math.round(ph * s))) };
+  }
+
+  // A scan of an open spread, wider than tall, is two pages.
+  function isSpread(w, h) { return w > h * 1.15; }
+
+  // Which halves of which sheets make the pages, in reading order: [sheet, 'all' | 'left' | 'right'].
+  // A first sheet that is a spread is the cover laid flat: its right half is the front, its left the back.
+  function pageOrder(spreads) {
+    var out = [], last = null;
+    spreads.forEach(function (spread, i) {
+      if (!spread) out.push([i, 'all']);
+      else if (i === 0 && spreads.length > 1) { out.push([i, 'right']); last = [i, 'left']; }
+      else out.push([i, 'left'], [i, 'right']);
+    });
+    if (last) out.push(last);
+    return out;
+  }
+
+  // Lanczos weights for each pixel of the new size.
+  function weights(from, to) {
+    var scale = from / to, wide = Math.max(1, scale), reach = 3 * wide, out = [];
+    for (var i = 0; i < to; i++) {
+      var mid = (i + 0.5) * scale, a = Math.max(0, Math.ceil(mid - reach - 0.5)), b = Math.min(from - 1, Math.floor(mid + reach - 0.5));
+      var w = new Float32Array(b - a + 1), sum = 0;
+      for (var k = a; k <= b; k++) {
+        var x = (k + 0.5 - mid) / wide, p = Math.PI * x;
+        w[k - a] = Math.abs(x) < 1e-6 ? 1 : Math.abs(x) >= 3 ? 0 : 3 * Math.sin(p) * Math.sin(p / 3) / (p * p);
+        sum += w[k - a];
+      }
+      for (k = 0; k < w.length; k++) w[k] /= sum;
+      out.push({ at: a, w: w });
+    }
+    return out;
+  }
+
+  // RGBA pixels (a canvas's) to RGB of another size.
+  function resize(rgba, w, h, nw, nh) {
+    var across = weights(w, nw), down = weights(h, nh);
+    var mid = new Float32Array(nw * h * 3), out = new Uint8ClampedArray(nw * nh * 3), x, y, k, r, g, b, t, at;
+    for (y = 0; y < h; y++) {
+      for (x = 0; x < nw; x++) {
+        t = across[x]; at = (y * w + t.at) * 4; r = g = b = 0;
+        for (k = 0; k < t.w.length; k++, at += 4) { r += rgba[at] * t.w[k]; g += rgba[at + 1] * t.w[k]; b += rgba[at + 2] * t.w[k]; }
+        at = (y * nw + x) * 3; mid[at] = r; mid[at + 1] = g; mid[at + 2] = b;
+      }
+    }
+    var line = new Float32Array(nw * 3);
+    for (y = 0; y < nh; y++) {
+      t = down[y]; line.fill(0);
+      for (k = 0; k < t.w.length; k++) {
+        at = (t.at + k) * nw * 3;
+        for (x = 0; x < line.length; x++) line[x] += mid[at + x] * t.w[k];
+      }
+      out.set(line, y * nw * 3);      // rounded and kept inside 0-255
+    }
+    return out;
+  }
+
+  function binOf(r, g, b) { return (r >> 3) << 10 | (g >> 3) << 5 | (b >> 3); }
+
+  // 256 colours for a picture: its colours in the N64's own 32 steps are cut into boxes, always the box that
+  // is furthest off and where that helps most (Wu's way), then moved to the middle of what uses them.
+  function palette(rgb) {
+    var n = new Float64Array(32768), sr = new Float64Array(32768), sg = new Float64Array(32768), sb = new Float64Array(32768), i, k;
+    for (i = 0; i < rgb.length; i += 3) {
+      k = binOf(rgb[i], rgb[i + 1], rgb[i + 2]);
+      n[k]++; sr[k] += rgb[i]; sg[k] += rgb[i + 1]; sb[k] += rgb[i + 2];
+    }
+    var bins = [];
+    for (k = 0; k < 32768; k++) if (n[k]) bins.push(k);
+
+    function boxOf(list) {
+      var box = { list: list, gain: 0, shift: 0, cut: 0 }, N = 0, R = 0, G = 0, B = 0;
+      list.forEach(function (c) { N += n[c]; R += sr[c]; G += sg[c]; B += sb[c]; });
+      box.color = [R / N, G / N, B / N];
+      var whole = (R * R + G * G + B * B) / N;
+      [10, 5, 0].forEach(function (shift) {
+        var cn = new Float64Array(32), cr = new Float64Array(32), cg = new Float64Array(32), cb = new Float64Array(32);
+        list.forEach(function (c) { var v = c >> shift & 31; cn[v] += n[c]; cr[v] += sr[c]; cg[v] += sg[c]; cb[v] += sb[c]; });
+        var an = 0, ar = 0, ag = 0, ab = 0;
+        for (var v = 0; v < 31; v++) {
+          an += cn[v]; ar += cr[v]; ag += cg[v]; ab += cb[v];
+          if (!an || an === N) continue;
+          var gain = (ar * ar + ag * ag + ab * ab) / an + ((R - ar) * (R - ar) + (G - ag) * (G - ag) + (B - ab) * (B - ab)) / (N - an) - whole;
+          if (gain > box.gain) { box.gain = gain; box.shift = shift; box.cut = v; }
+        }
+      });
+      return box;
+    }
+    var boxes = [boxOf(bins)];
+    while (boxes.length < 256) {
+      var best = 0;
+      for (i = 1; i < boxes.length; i++) if (boxes[i].gain > boxes[best].gain) best = i;
+      var box = boxes[best];
+      if (box.gain <= 0) break;       // every colour has its own
+      var low = [], high = [];
+      box.list.forEach(function (c) { ((c >> box.shift & 31) <= box.cut ? low : high).push(c); });
+      boxes[best] = boxOf(low);
+      boxes.push(boxOf(high));
+    }
+    var colors = boxes.map(function (x) { return x.color; });
+    for (var pass = 0; pass < 3; pass++) {
+      var sum = colors.map(function () { return [0, 0, 0, 0]; });
+      bins.forEach(function (c) {
+        var s = sum[nearest(colors, sr[c] / n[c], sg[c] / n[c], sb[c] / n[c])];
+        s[0] += sr[c]; s[1] += sg[c]; s[2] += sb[c]; s[3] += n[c];
+      });
+      colors = colors.map(function (old, j) { var s = sum[j]; return s[3] ? [s[0] / s[3], s[1] / s[3], s[2] / s[3]] : old; });
+    }
+    // As the console shows them: 32 steps each.
+    return colors.map(function (c) { return c.map(function (v) { return Math.round(v * 31 / 255); }); });
+  }
+  function nearest(colors, r, g, b) {
+    var best = 0, near = Infinity;
+    for (var i = 0; i < colors.length; i++) {
+      var c = colors[i], dr = c[0] - r, dg = c[1] - g, db = c[2] - b, d = dr * dr + dg * dg + db * db;
+      if (d < near) { near = d; best = i; }
+    }
+    return best;
+  }
+
+  // One page: its palette, then the small picture and the big one. rgba: the page as drawn, about twice the big size.
+  function packPage(rgba, w, h) {
+    var big = fitSize(w, h, BIG_W, BIG_H), small = fitSize(w, h, SMALL_W, SMALL_H);
+    var bigRgb = resize(rgba, w, h, big.w, big.h), smallRgb = resize(rgba, w, h, small.w, small.h);
+    var colors = palette(bigRgb), shown = colors.map(function (c) { return c.map(function (v) { return v * 255 / 31; }); });
+    var smallAt = SECTOR, bigAt = smallAt + sectors(small.w * small.h), size = bigAt + sectors(big.w * big.h);
+    var out = new Uint8Array(size), known = new Int16Array(32768).fill(-1);
+    for (var i = 0; i < 256; i++) {
+      var c = colors[i] || [0, 0, 0], v = c[0] << 11 | c[1] << 6 | c[2] << 1 | 1;
+      out[i * 2] = v >> 8; out[i * 2 + 1] = v & 255;
+    }
+    function put(rgb, at) {
+      for (var i = 0; i < rgb.length; i += 3, at++) {
+        var k = binOf(rgb[i], rgb[i + 1], rgb[i + 2]);
+        if (known[k] < 0) known[k] = nearest(shown, rgb[i], rgb[i + 1], rgb[i + 2]);
+        out[at] = known[k];
+      }
+    }
+    put(bigRgb, bigAt);
+    put(smallRgb, smallAt);
+    return { bytes: out, small: small, big: big, smallAt: smallAt, bigAt: bigAt };
+  }
+
+  // The file's start: the header and a record for each page (packPage()'s answers; only the sizes are read).
+  function head(pages) {
+    var recordsAt = SECTOR, offset = sectors(recordsAt + RECORD * pages.length);
+    var bytes = new Uint8Array(offset), v = new DataView(bytes.buffer);
+    'SS64MAN'.split('').forEach(function (c, i) { bytes[i] = c.charCodeAt(0); });
+    v.setUint32(8, 1); v.setUint32(12, pages.length); v.setUint32(16, RECORD);
+    pages.forEach(function (p, i) {
+      var at = recordsAt + i * RECORD, size = p.bytes.length;
+      v.setUint32(at, offset);
+      v.setUint16(at + 4, p.small.w); v.setUint16(at + 6, p.small.h); v.setUint16(at + 8, p.big.w); v.setUint16(at + 10, p.big.h);
+      v.setUint32(at + 12, p.smallAt); v.setUint32(at + 16, p.bigAt); v.setUint32(at + 20, size);
+      offset += size;
+    });
+    return bytes;
+  }
+
+  // ---- the zip ----
+  // A zip put together file by file, stored as they are. Its parts may be Blobs, so a big one
+  // needn't stand in memory in one piece: add(path, pieces, blob), then parts() for new Blob().
+  var crcTable = null;
+  function crc32(pieces) {
+    var c, n, k, crc = 0xFFFFFFFF;
+    if (!crcTable) {
+      crcTable = new Uint32Array(256);
+      for (n = 0; n < 256; n++) {
+        for (c = n, k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[n] = c;
+      }
+    }
+    pieces.forEach(function (b) { for (var i = 0; i < b.length; i++) crc = crcTable[(crc ^ b[i]) & 0xFF] ^ (crc >>> 8); });
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipFile(when) {
+    var d = when || new Date(), enc = new TextEncoder(), parts = [], central = [], offset = 0, listed = 0, count = 0;
+    var time = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    var date = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    function head(signature, size, at, crc, n, nameLength) {      // what both of a file's headers hold
+      var v = new DataView(new ArrayBuffer(size));
+      v.setUint32(0, signature, true);
+      v.setUint16(at, 20, true); v.setUint16(at + 2, 0x0800, true);
+      v.setUint16(at + 6, time, true); v.setUint16(at + 8, date, true); v.setUint32(at + 10, crc, true);
+      v.setUint32(at + 14, n, true); v.setUint32(at + 18, n, true); v.setUint16(at + 22, nameLength, true);
+      return v;
+    }
+    return {
+      size: function () { return offset + listed + 22; },
+      count: function () { return count; },
+      add: function (path, pieces, blob) {
+        var name = enc.encode(path), crc = crc32(pieces), n = pieces.reduce(function (sum, b) { return sum + b.length; }, 0);
+        var c = head(0x02014b50, 46, 6, crc, n, name.length);
+        c.setUint16(4, 20, true);
+        c.setUint32(42, offset, true);
+        parts.push(new Uint8Array(head(0x04034b50, 30, 4, crc, n, name.length).buffer), name);
+        if (blob) parts.push(blob); else parts = parts.concat(pieces);
+        central.push(new Uint8Array(c.buffer), name);
+        offset += 30 + name.length + n;
+        listed += 46 + name.length;
+        count++;
+      },
+      parts: function () {
+        var e = new DataView(new ArrayBuffer(22));
+        e.setUint32(0, 0x06054b50, true);
+        e.setUint16(8, count, true); e.setUint16(10, count, true);
+        e.setUint32(12, listed, true); e.setUint32(16, offset, true);
+        return parts.concat(central, [new Uint8Array(e.buffer)]);
+      }
+    };
+  }
+
+  // ---- which game a PDF belongs to ----
+  // Named otherwise in No-Intro's list (as in make_manuals.py).
+  var RENAMED = {
+    '007 goldeneye': 'goldeneye 007',
+    'wave race 64': 'wave race 64 kawasaki jet ski',
+    'elmo s letter adventure': 'sesame street elmo s letter adventure',
+    'gt64 championship edition': 'gt 64 championship edition',
+    'kobe bryant s nba courtside': 'kobe bryant in nba courtside',
+    'nfl quarterback club 2001': 'nfl qb club 2001',
+    'superman': 'superman the new superman aventures',
+    'toy story 2': 'toy story 2 buzz lightyear to the rescue'
+  };
+  var REGIONS = ['USA', 'Europe', 'Japan', 'Australia'];
+
+  function plainTitle(name) {
+    var t = String(name).replace(/_/g, ' ').replace(/\s*[(\[][^)\]]*[)\]]/g, '').trim()
+      .replace(/^(.*?), (The|A|An)(?= - |$)/i, '$2 $1').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    return RENAMED[t] || t;
+  }
+  function regionOf(name) {
+    var inside = (String(name).match(/[(\[][^)\]]*[)\]]/g) || []).join(' ');
+    for (var i = 0; i < REGIONS.length; i++) if (inside.indexOf(REGIONS[i]) >= 0) return REGIONS[i];
+    return /[(\[](U|US)[)\],]/.test(inside) ? 'USA' : /[(\[](E|EU|PAL)[)\],]/.test(inside) ? 'Europe' : /[(\[](J|JP)[)\],]/.test(inside) ? 'Japan' : '';
+  }
+  // From the list's dumps ([{ name, code }]): what a name's code is, and what a code's game is called.
+  function gameIndex(dumps) {
+    var byName = new Map(), names = new Map();
+    var early = /\((Beta|Proto|Demo|Kiosk|Sample|Debug)/i;
+    [false, true].forEach(function (second) {       // betas only where there is nothing else
+      dumps.forEach(function (d) {
+        if (!d.code || early.test(d.name) !== second) return;
+        var key = plainTitle(d.name) + '|' + regionOf(d.name);
+        if (!byName.has(key)) byName.set(key, d.code);
+        if (!names.has(d.code)) names.set(d.code, d.name);
+      });
+    });
+    return { byName: byName, names: names };
+  }
+  // "Super Mario 64 (USA).pdf", "super_mario_64_manual.pdf" or "NSME.pdf" -> NSME; '' if it can't be told.
+  function codeOfFile(file, index) {
+    var stem = String(file).replace(/\.pdf$/i, '').replace(/_text$/i, '').trim();      // archive.org's copy with a text layer
+    if (/^[0-9A-Z]{4}$/.test(stem) && (index.names.has(stem) || /^[CN][0-9A-Z]{2}[A-Z]$/.test(stem))) return stem;
+    var region = regionOf(stem), full = plainTitle(stem);
+    var less = plainTitle(stem.replace(/_/g, ' ').replace(/\b(instruction|instructions|manual|booklet|book|nintendo 64|n64|scan|usa|us)\b/gi, ' '));
+    var tries = [full, less];
+    for (var i = 0; i < tries.length; i++) {
+      var asked = region ? [region] : [''].concat(REGIONS);
+      for (var r = 0; r < asked.length; r++) {
+        var code = tries[i] && index.byName.get(tries[i] + '|' + asked[r]);
+        if (code) return code;
+      }
+    }
+    return '';
+  }
+  // archive.org's files ([{ name, size }]) -> one manual a game ([{ name, size, code }]).
+  function manualList(files, index) {
+    var seen = new Set(), out = [];
+    files.forEach(function (f) {
+      if (!/\.pdf$/i.test(f.name) || /_text\.pdf$/i.test(f.name) || isLeaflet(f.name)) return;
+      var code = codeOfFile(f.name, index);
+      if (!code || seen.has(code)) return;
+      seen.add(code);
+      out.push({ name: f.name, size: Number(f.size) || 0, code: code });
+    });
+    return out;
+  }
+  // The ones the menu would open for these game codes: a game's own, else the US version's.
+  function manualsFor(list, codes) {
+    var want = new Set();
+    codes.forEach(function (c) {
+      var own = list.some(function (m) { return m.code === c; });
+      want.add(own ? c : c.slice(0, 3) + 'E');
+    });
+    return list.filter(function (m) { return want.has(m.code); });
+  }
+  // A leaflet that came beside the manual.
+  function isLeaflet(file) { return /reference card|operation card/i.test(file); }
+
+  return { PAGES_MOST: PAGES_MOST, BIG_W: BIG_W, BIG_H: BIG_H, fitSize: fitSize, isSpread: isSpread, pageOrder: pageOrder, resize: resize,
+           palette: palette, packPage: packPage, head: head, plainTitle: plainTitle, regionOf: regionOf, gameIndex: gameIndex,
+           zipFile: zipFile, codeOfFile: codeOfFile, manualList: manualList, manualsFor: manualsFor, isLeaflet: isLeaflet };
+})();
+// --- end manuals logic ---
+</script>
+
 <script>
 (function(){
 'use strict';
@@ -3136,8 +3498,8 @@ async function readOldResults() {
   }
 }
 
-function cardChosen(files, root, oldFile) {
-  card = { root: root, files: files, oldFile: oldFile };
+function cardChosen(files, root, oldFile, manualNames) {
+  card = { root: root, files: files, oldFile: oldFile, manuals: manualNames || [] };
   $('cardStatus').innerHTML = '<b>' + files.length + '</b> game' + (files.length === 1 ? '' : 's') + ' found.' +
     (root ? '' : ' This browser can\'t write to the card: you\'ll get the file to copy.');
   updateButtons();
@@ -3158,15 +3520,16 @@ $('pick').addEventListener('click', async function () {
 });
 
 $('pickOld').addEventListener('change', function () {
-  var files = [], oldFile = null;
+  var files = [], oldFile = null, manualNames = [];
   Array.prototype.forEach.call(this.files, function (f) {
     var parts = f.webkitRelativePath.split('/').slice(1);    // without the chosen folder's own name
     var path = parts.join('/');
     if (path.toLowerCase() === VERIFIED_PATH) oldFile = f;
+    if (/^menu\/manuals\/[0-9a-z]{4}\.pak$/i.test(path)) manualNames.push(f.name);
     if (parts.slice(0, -1).some(skipFolder) || !isRom(f.name)) return;
     files.push({ path: path, file: f });
   });
-  cardChosen(files, null, oldFile);
+  cardChosen(files, null, oldFile, manualNames);
 });
 
 function datLoaded(text, where) {
@@ -3194,6 +3557,7 @@ $('datPick').addEventListener('change', async function () {
 function updateButtons() {
   $('check').disabled = !(card && db && card.files.length);
   $('save').disabled = results.length === 0;
+  manualsRefresh();       // the Manuals step: a card or the list of games arrived
 }
 
 var CHUNK = 8 * 1024 * 1024;
@@ -3309,6 +3673,409 @@ $('save').addEventListener('click', async function () {
   a.click();
   if (!card.root) $('saveStatus').innerHTML = 'Copy <b>verified.txt</b> into the card\'s <b>menu</b> folder.';
 });
+
+// ---------- Manuals: PDFs into the files of the menu's manual reader (manualPak, above) ----------
+
+// pdf.js (docs/companion/pdfjs) draws the pages. A page opened straight from disk may not load
+// files beside it this way: then it comes from the published page.
+var PDFJS = (location.protocol === 'file:' ? 'https://kerillian0.github.io/SummerStation64/companion/' : './') + 'pdfjs/';
+var MANUALS_PATH = 'menu/manuals/';
+// The scans at the Internet Archive. /cors/ is its address for other sites' pages.
+var ARCHIVE = 'Nintendo64Manuals_201812';
+var pdfjs = null;
+var manuals = [];           // { name, file (null: at the Internet Archive), size, code, typed, touched, on, note, bad, zipped }
+var archiveFiles = null, manualFetch = null;
+var ZIP_NAME = 'manuals-for-sd-card', ZIP_MOST = 1e9;       // past 1 GB a second zip is begun
+var manualZips = [];        // { name, url, size, count }
+var manualIndex = null, manualIndexFor = null;
+var manualsThere = new Set();       // codes with a file on the card
+var manualsBusy = false, manualsStop = false;
+
+function manualGames() {
+  if (db && manualIndexFor !== db) {
+    manualIndex = manualPak.gameIndex(Array.from(db.byCrc.values()));
+    manualIndexFor = db;
+    var list = $('manualCodes');
+    list.textContent = '';
+    Array.from(manualIndex.names).sort(function (a, b) { return a[1].localeCompare(b[1]); }).forEach(function (n) {
+      var o = document.createElement('option');
+      o.value = n[0];
+      o.label = n[1];
+      list.appendChild(o);
+    });
+  }
+  return manualIndex || { byName: new Map(), names: new Map() };
+}
+
+async function manualsOnCard() {
+  manualsThere = new Set();
+  try {
+    if (card && card.root) {
+      var dir = await (await card.root.getDirectoryHandle('menu')).getDirectoryHandle('manuals');
+      for await (var name of dir.keys()) if (/^[0-9A-Z]{4}\.pak$/i.test(name)) manualsThere.add(name.slice(0, 4).toUpperCase());
+    } else if (card) {
+      (card.manuals || []).forEach(function (name) { manualsThere.add(name.slice(0, 4).toUpperCase()); });
+    }
+  } catch (e) { /* no such folder yet */ }
+}
+
+// A card or the list of games arrived: name what couldn't be named before.
+async function manualsRefresh() {
+  if (manualsBusy) return;
+  var games = manualGames();
+  await manualsOnCard();
+  manuals.forEach(function (m) { manualSettle(m, games); });
+  drawManuals();
+}
+
+function manualSettle(m, games) {
+  if (!m.typed) m.code = manualPak.codeOfFile(m.name, games);
+  if (!m.touched) m.on = !!m.code && !manualsThere.has(m.code) && !manualPak.isLeaflet(m.name);
+}
+
+function manualState(m) {
+  if (m.note) return m.note;
+  if (!m.code) return 'Which game? Type its code, or pick it from the list.';
+  if (manualPak.isLeaflet(m.name) && !m.on) return 'Looks like a leaflet, not the manual.';
+  var twin = manuals.find(function (x) { return x !== m && x.on && m.on && x.code === m.code; });
+  if (twin) return 'Same game as ' + twin.name + ': tick one.';
+  if (manualsThere.has(m.code)) return m.on ? 'On the card already: it will be replaced.' : 'On the card already.';
+  return m.file ? 'Ready.' : 'Not on the card. ' + (m.size / 1e6).toFixed(1) + ' MB to download.';
+}
+
+function manualsReady() {
+  var picked = manuals.filter(function (m) { return m.on; });
+  return picked.length > 0 && picked.every(function (m) {
+    return /^[0-9A-Z]{4}$/.test(m.code) && !picked.some(function (x) { return x !== m && x.code === m.code; });
+  });
+}
+
+function drawManuals() {
+  var games = manualGames(), body = $('manualRows');
+  body.textContent = '';
+  manuals.forEach(function (m) {
+    var tr = document.createElement('tr');
+    function cell(cls) { var td = document.createElement('td'); if (cls) td.className = cls; tr.appendChild(td); return td; }
+    var tick = document.createElement('input');
+    tick.type = 'checkbox';
+    tick.checked = m.on;
+    tick.disabled = manualsBusy;
+    tick.setAttribute('aria-label', 'Make ' + m.name);
+    tick.addEventListener('change', function () { m.on = tick.checked; m.touched = true; m.note = ''; drawManuals(); });
+    cell().appendChild(tick);
+    cell('file').textContent = m.name;
+    var game = cell(), code = document.createElement('input');
+    code.type = 'text';
+    code.maxLength = 4;
+    code.value = m.code;
+    code.disabled = manualsBusy;
+    code.className = 'mancode';
+    code.setAttribute('list', 'manualCodes');
+    code.setAttribute('aria-label', 'Game code for ' + m.name);
+    code.addEventListener('change', function () {
+      m.code = code.value.trim().toUpperCase();
+      m.typed = true;
+      m.on = /^[0-9A-Z]{4}$/.test(m.code);
+      m.touched = true;
+      m.note = '';
+      drawManuals();
+    });
+    var called = document.createElement('div');
+    called.className = 'hint';
+    called.textContent = games.names.get(m.code) || (m.code ? 'Not in the list of games' : '');
+    game.append(code, called);
+    cell(m.bad ? 'bad' : '').textContent = manualState(m);
+    body.appendChild(tr);
+  });
+  $('manualTable').classList.toggle('hidden', !manuals.length);
+  $('manualMake').disabled = $('manualZip').disabled = manualsBusy || !manualsReady();
+  $('manualMake').classList.toggle('hidden', !(card && card.root));
+  $('manualZip').classList.toggle('quiet', !!(card && card.root));
+  var links = $('manualLinks');
+  links.textContent = '';
+  manualZips.forEach(function (z) {
+    var a = document.createElement('a'), line = document.createElement('div');
+    a.href = z.url;
+    a.download = z.name;
+    a.textContent = z.name;
+    line.append(a, ' (' + z.count + ' manual' + (z.count === 1 ? '' : 's') + ', ' + Math.ceil(z.size / 1e6) + ' MB)');
+    links.appendChild(line);
+  });
+  $('manualZips').classList.toggle('hidden', !manualZips.length);
+  $('manualPick').disabled = $('manualFind').disabled = manualsBusy;
+  $('manualFind').textContent = card ? 'Find manuals for my games' : 'List all the manuals';
+  var offered = manuals.filter(manualOffered), ticked = manuals.filter(function (m) { return m.on; });
+  var allOn = offered.every(function (m) { return m.on; });
+  $('manualAll').classList.toggle('hidden', !offered.length);
+  $('manualAll').disabled = manualsBusy;
+  $('manualAll').textContent = allOn ? 'Untick all' : 'Tick all';
+  var down = ticked.reduce(function (sum, m) { return sum + (m.file ? 0 : m.size); }, 0);
+  $('manualSum').textContent = !ticked.length ? 'None ticked.' : ticked.length + ' ticked' +
+    (down ? ', ' + Math.ceil(down / 1e6) + ' MB to download' : '') + ', about ' + ticked.length * 18 + ' MB on the card.';
+  $('manualStop').classList.toggle('hidden', !manualsBusy);
+}
+
+// What Tick all ticks: the manuals at the Internet Archive that aren't on the card.
+function manualOffered(m) { return !m.file && !!m.code && !manualsThere.has(m.code) && !m.zipped; }
+
+$('manualAll').addEventListener('click', function () {
+  var offered = manuals.filter(manualOffered), on = !offered.every(function (m) { return m.on; });
+  offered.forEach(function (m) { m.on = on; m.touched = true; m.note = ''; m.bad = false; });
+  drawManuals();
+});
+
+// The codes of the games on the card, from the first bytes of each.
+async function manualCardCodes(status) {
+  var codes = new Set(), files = card.files;
+  for (var i = 0; i < files.length; i++) {
+    if (i % 20 === 0) status.textContent = 'Reading your games: ' + i + ' of ' + files.length + '…';
+    try {
+      var head = new Uint8Array(await files[i].file.slice(0, 64).arrayBuffer()), order = byteOrder(head);
+      var code = order ? gameCode(toZ64(head, order)) : '';
+      if (code) codes.add(code);
+    } catch (e) { /* one that can't be read has no manual */ }
+  }
+  return Array.from(codes);
+}
+
+$('manualFind').addEventListener('click', async function () {
+  var status = $('manualStatus');
+  if (!db) { status.textContent = 'This needs the list of games first: see step 2 above.'; return; }
+  manualsBusy = true;
+  drawManuals();
+  $('manualStop').classList.add('hidden');
+  try {
+    if (!archiveFiles) {
+      status.textContent = 'Asking the Internet Archive what it has…';
+      var r = await fetch('https://archive.org/metadata/' + ARCHIVE + '/files');
+      var got = r.ok ? (await r.json()).result : null;
+      if (!Array.isArray(got)) throw new Error('no list');
+      archiveFiles = got;
+    }
+    var games = manualGames(), list = manualPak.manualList(archiveFiles, games);
+    if (card) list = manualPak.manualsFor(list, await manualCardCodes(status));
+    await manualsOnCard();
+    manuals = manuals.filter(function (m) { return m.file || m.on || m.zipped; });
+    list.forEach(function (f) {
+      if (manuals.some(function (m) { return m.code === f.code; })) return;
+      manuals.push({ name: f.name, file: null, size: f.size, code: f.code, typed: true, touched: true, on: false, note: '', bad: false, zipped: false });
+    });
+    manuals.sort(function (a, b) { return a.name.localeCompare(b.name); });
+    status.innerHTML = '<b>' + list.length + '</b> manual' + (list.length === 1 ? '' : 's') + (card ? ' for the games on your card.' : ' in all.') +
+      (list.length ? ' Tick the ones you want.' : '');
+  } catch (e) {
+    status.innerHTML = '<span class="bad">The Internet Archive didn\'t answer. Try again in a while, or download the PDFs there and choose them here.</span>';
+  }
+  manualsBusy = false;
+  drawManuals();
+});
+
+// One PDF from the Internet Archive, in memory until its file is made.
+async function manualDownload(m, onPart) {
+  manualFetch = new AbortController();
+  try {
+    var r = await fetch('https://archive.org/cors/' + ARCHIVE + '/' + encodeURIComponent(m.name), { signal: manualFetch.signal });
+    if (!r.ok) throw new Error('answer ' + r.status);
+    var reader = r.body.getReader(), parts = [], have = 0, part;
+    while (!(part = await reader.read()).done) {
+      parts.push(part.value);
+      have += part.value.length;
+      onPart(have);
+    }
+    if (m.size && have !== m.size) throw new Error('it ended early');
+    return new Blob(parts);
+  } catch (e) {
+    throw new Error(manualsStop ? 'stopped' : 'download');
+  } finally {
+    manualFetch = null;
+  }
+}
+
+$('manualPick').addEventListener('click', function () { $('manualFiles').click(); });
+$('manualFiles').addEventListener('change', function () {
+  var games = manualGames();
+  Array.prototype.forEach.call(this.files, function (f) {
+    if (!/\.pdf$/i.test(f.name) || manuals.some(function (m) { return m.file && m.name === f.name && m.size === f.size; })) return;
+    var m = { name: f.name, file: f, size: f.size, code: '', typed: false, touched: false, on: false, note: '', bad: false, zipped: false };
+    manualSettle(m, games);
+    manuals.push(m);
+  });
+  this.value = '';
+  manuals.sort(function (a, b) { return a.name.localeCompare(b.name); });
+  $('manualStatus').textContent = manuals.length ? '' : 'Those were no PDFs.';
+  drawManuals();
+});
+$('manualStop').addEventListener('click', function () {
+  manualsStop = true;
+  if (manualFetch) manualFetch.abort();
+  $('manualStatus').textContent = 'Stopping…';
+});
+
+// Shrinking a page and choosing its colours, on a few processor cores at once.
+function manualWorkers() {
+  var source = document.getElementById('manualLogic').textContent +
+    '\nonmessage = function (e) { var d = e.data; try { var p = manualPak.packPage(new Uint8ClampedArray(d.rgba), d.w, d.h);' +
+    ' postMessage({ page: p }, [p.bytes.buffer]); } catch (x) { postMessage({ error: String(x && x.message || x) }); } };';
+  var url = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+  var count = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1)), idle = [], waiting = [], all = [];
+  for (var i = 0; i < count; i++) { var w = new Worker(url); all.push(w); idle.push(w); }
+  function next() {
+    if (!idle.length || !waiting.length) return;
+    var w = idle.pop(), job = waiting.shift();
+    function done() { w.onmessage = w.onerror = null; idle.push(w); next(); }
+    w.onmessage = function (e) { done(); if (e.data.error) job.no(new Error(e.data.error)); else job.ok(e.data.page); };
+    w.onerror = function (e) { done(); job.no(new Error(e.message || 'the page could not be made')); };
+    w.postMessage({ rgba: job.rgba, w: job.w, h: job.h }, [job.rgba]);
+  }
+  return {
+    count: count,
+    pack: function (image) {
+      return new Promise(function (ok, no) { waiting.push({ rgba: image.data.buffer, w: image.width, h: image.height, ok: ok, no: no }); next(); });
+    },
+    close: function () { all.forEach(function (w) { w.terminate(); }); URL.revokeObjectURL(url); }
+  };
+}
+
+// One PDF into the pieces of its file.
+async function makeManual(file, workers, onPage) {
+  var loading = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false });
+  try {
+    var pdf = await loading.promise, spreads = [], i;
+    if (pdf.numPages > manualPak.PAGES_MOST) throw new Error('it has ' + pdf.numPages + ' pages; ' + manualPak.PAGES_MOST + ' at most');
+    for (i = 1; i <= pdf.numPages; i++) {
+      var v = (await pdf.getPage(i)).getViewport({ scale: 1 });
+      spreads.push(manualPak.isSpread(v.width, v.height));
+    }
+    var order = manualPak.pageOrder(spreads);
+    if (order.length > manualPak.PAGES_MOST) throw new Error('it has ' + order.length + ' pages; ' + manualPak.PAGES_MOST + ' at most');
+    var pages = new Array(order.length), under = new Set(), failed = null, made = 0;
+    var canvas = document.createElement('canvas'), ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+    for (i = 0; i < spreads.length; i++) {
+      if (manualsStop) throw new Error('stopped');
+      if (failed) throw failed;
+      while (under.size > workers.count + 1) await Promise.race(under);     // a page is about 9 MB on the way
+      var page = await pdf.getPage(i + 1), one = page.getViewport({ scale: 1 });
+      var pw = spreads[i] ? one.width / 2 : one.width;
+      var scale = 2 * Math.min(manualPak.BIG_W / pw, manualPak.BIG_H / one.height);     // twice the size kept, for smooth letters
+      var view = page.getViewport({ scale: scale });
+      canvas.width = Math.max(2, Math.round(view.width));
+      canvas.height = Math.max(1, Math.round(view.height));
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({ canvasContext: ctx, viewport: view, intent: 'print' }).promise;     // 'print' goes on in a tab that isn't showing
+      order.forEach(function (o, at) {
+        if (o[0] !== i) return;
+        var half = canvas.width >> 1, w = o[1] === 'all' ? canvas.width : half;
+        var image = ctx.getImageData(o[1] === 'right' ? canvas.width - half : 0, 0, w, canvas.height);
+        var job = workers.pack(image).then(function (p) { pages[at] = p; onPage(++made, order.length); }, function (e) { failed = e; })
+          .then(function () { under.delete(job); });
+        under.add(job);
+      });
+      page.cleanup();
+    }
+    await Promise.all(under);
+    if (failed) throw failed;
+    if (manualsStop) throw new Error('stopped');
+    var pieces = [manualPak.head(pages)].concat(pages.map(function (p) { return p.bytes; }));
+    return { pages: order.length, pieces: pieces, blob: new Blob(pieces) };
+  } finally {
+    loading.destroy();
+  }
+}
+
+function manualTrouble(e) {
+  if (e.name === 'PasswordException') return 'This PDF has a password.';
+  if (e.name === 'InvalidPDFException') return 'This file can\'t be read as a PDF.';
+  if (e.name === 'QuotaExceededError') return 'The card is full.';
+  if (e.message === 'stopped') return 'Stopped.';
+  if (e.message === 'download') return 'The download didn\'t finish. Tick it and try again, or download it at the Internet Archive and choose it here.';
+  return 'Not made: ' + e.message + '.';
+}
+
+// A full zip, or the last one: into the browser's downloads, with a link to get it again.
+function manualZipDone(zip) {
+  if (!zip || !zip.count()) return;
+  var n = manualZips.length + 1, a = document.createElement('a');
+  var blob = new Blob(zip.parts(), { type: 'application/zip' });
+  var z = { name: ZIP_NAME + (n > 1 ? '-' + n : '') + '.zip', url: URL.createObjectURL(blob), size: blob.size, count: zip.count() };
+  manualZips.push(z);
+  a.href = z.url;
+  a.download = z.name;
+  a.click();
+}
+
+$('manualMake').addEventListener('click', function () { return manualsMake(true); });
+$('manualZip').addEventListener('click', function () { return manualsMake(false); });
+
+async function manualsMake(toCard) {
+  var status = $('manualStatus'), bar = $('manualProgress'), jobs = manuals.filter(function (m) { return m.on; });
+  var started = performance.now(), done = 0, bytes = 0, workers = null, zip = null;
+  manualsBusy = true;
+  manualsStop = false;
+  if (!toCard) {
+    manualZips.forEach(function (z) { URL.revokeObjectURL(z.url); });
+    manualZips = [];
+  }
+  drawManuals();
+  bar.value = 0;
+  bar.classList.remove('hidden');
+  try {
+    if (!pdfjs) {
+      status.textContent = 'Getting the PDF reader…';
+      var lib = await import(PDFJS + 'pdf.min.mjs');
+      lib.GlobalWorkerOptions.workerSrc = new URL(PDFJS + 'pdf.worker.min.mjs', location.href).href;
+      pdfjs = lib;
+    }
+    workers = manualWorkers();
+    var folder = null;
+    if (toCard) folder = await (await card.root.getDirectoryHandle('menu', { create: true })).getDirectoryHandle('manuals', { create: true });
+    for (var i = 0; i < jobs.length && !manualsStop; i++) {
+      var m = jobs[i];
+      m.bad = false;
+      try {
+        var which = 'Manual ' + (i + 1) + ' of ' + jobs.length + ': ';
+        var pdf = m.file || await manualDownload(m, function (have) {
+          status.textContent = which + 'downloading, ' + (have / 1e6).toFixed(1) + ' of ' + (m.size / 1e6).toFixed(1) + ' MB, ' + m.name;
+        });
+        var made = await makeManual(pdf, workers, function (n, of) {
+          status.textContent = which + 'page ' + n + ' of ' + of + ', ' + m.name;
+          bar.value = (i + n / of) / jobs.length;
+        });
+        if (folder) {
+          status.textContent = 'Saving ' + m.code + '.pak to the card…';
+          var w = await (await folder.getFileHandle(m.code + '.pak', { create: true })).createWritable();      // a side file, swapped in on close
+          try { await w.write(made.blob); await w.close(); } catch (e) { try { await w.abort(); } catch (x) { /* already gone */ } throw e; }
+          manualsThere.add(m.code);
+        } else {
+          if (zip && zip.size() + made.blob.size > ZIP_MOST) { manualZipDone(zip); zip = null; }
+          zip = zip || manualPak.zipFile();
+          zip.add(MANUALS_PATH + m.code + '.pak', made.pieces, made.blob);
+          m.zipped = true;
+        }
+        m.note = (folder ? 'Saved: ' : 'In the zip: ') + made.pages + ' pages, ' + (made.blob.size / 1e6).toFixed(1) + ' MB.';
+        m.on = false;
+        m.touched = true;
+        done++;
+        bytes += made.blob.size;
+      } catch (e) {
+        m.note = manualTrouble(e);
+        m.bad = e.message !== 'stopped';
+        if (e.name === 'QuotaExceededError') manualsStop = true;
+      }
+      drawManuals();
+    }
+    manualZipDone(zip);
+    status.innerHTML = '<b>' + done + '</b> of ' + jobs.length + (folder ? ' saved in <b>' + MANUALS_PATH + '</b>' : ' in the zip') + ' (' +
+      (bytes / 1e6).toFixed(0) + ' MB) in ' + Math.round((performance.now() - started) / 1000) + ' s.';
+  } catch (e) {
+    status.innerHTML = '<span class="bad"></span>';
+    status.firstChild.textContent = pdfjs ? 'Could not start: ' + e.message + '.' : 'Could not load the PDF reader (' + e.message + '). Check the internet connection and try again.';
+  }
+  if (workers) workers.close();
+  bar.classList.add('hidden');
+  manualsBusy = false;
+  drawManuals();
+}
 })();
 </script>
 
@@ -7697,7 +8464,7 @@ $('picMake').addEventListener('click', async function () {
   var panes = ['themes', 'prep', 'hacks', 'art', 'coll', 'clips', 'sounds', 'pics', 'cheats', 'guide'];
   function show() {
     var hash = (location.hash || '#themes').slice(1);
-    var tab = hash.indexOf('guide') === 0 ? 'guide' : (panes.indexOf(hash) >= 0 ? hash : 'themes');
+    var tab = hash.indexOf('guide') === 0 ? 'guide' : hash === 'manuals' ? 'prep' : (panes.indexOf(hash) >= 0 ? hash : 'themes');
     panes.forEach(function (p) {
       document.getElementById(p).hidden = (p !== tab);
       var link = document.querySelector('.tabs a[data-tab="' + p + '"]');

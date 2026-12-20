@@ -15,6 +15,10 @@ Public License 2.0 like the code it comes from, so it stays a file of its own
 with that notice. The page also opens straight from disk in a browser (keep
 `vadpcm.js` beside it; without it, button sounds are written uncompressed).
 
+`pdfjs/` is Mozilla's pdf.js (Apache License 2.0), unchanged, for the Manuals
+step under Card Prep; it is loaded only when that step makes a file. A page
+opened from disk loads it from the published page.
+
 ## Theme Maker
 
 Designs a theme for the menu with a preview of its 640x480 screens and exports
@@ -69,6 +73,30 @@ writes `menu/verified.txt`, which the menu reads for its dump check marks
   file, `U` a game the list doesn't know (homebrew, prototypes).
 
 A second run reuses the CRC of every file whose path and size are unchanged.
+
+### The Manuals step
+
+Under Card Prep (`#manuals`): turns a player's own PDFs into the files of the
+menu's manual reader, `menu/manuals/<game code>.pak`, the same files as
+`assets/manuals/make_manuals.py` makes (the layout is described there; the
+menu reads it in `src/menu/manual_pak.c`). Nothing is uploaded.
+
+- `manualPak` (the script `manualLogic`) holds the sums: which sheets are
+  spreads, the order of the pages, the shrinking, the 256 colours, the file,
+  and which game a file name belongs to (No-Intro's list, or a code such as
+  `NSME.pdf`). Web workers run that same script, so it may not use the page.
+  Tested by `tests/manuals_tab_test.js`, whose files `manual_pak_test.c`
+  then reads with the menu's own code.
+- The scans come from the Internet Archive's
+  [Nintendo 64 Manuals](https://archive.org/details/Nintendo64Manuals_201812):
+  the step lists the ones for the games on the card (each game's code, else the
+  US version's) and downloads those a player ticks, one at a time, from
+  archive.org's `/cors/` address, which other sites' pages may use. PDFs of
+  their own work too. No scan is kept in this repository or on the page.
+- pdf.js draws each sheet at twice the size kept. Chrome and Edge can save
+  each manual onto the card as it is done. Every browser can put them in
+  `manuals-for-sd-card.zip`, whose `menu` folder is dragged onto the card
+  (a second zip is begun past 1 GB).
 
 ## Hacks
 

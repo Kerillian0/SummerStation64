@@ -7,3 +7,6 @@
 metadata/** eol=lf
 
 src/libs/** linguist-vendored
+
+# Mozilla's files, kept byte for byte
+docs/companion/pdfjs/** -text linguist-vendored
