@@ -38,6 +38,12 @@ uint32_t manual_pak_head_bytes (int pages);
 /** Read a page's record. @return false if it can't be right. */
 bool manual_pak_page (const uint8_t *record, uint32_t file_bytes, manual_page_t *out);
 
+/**
+ * A game's name as the metadata pack writes it ("Super Mario⁶⁴ (USA | REVx)"), made plain
+ * ("Super Mario 64"): no brackets, raised numbers as ordinary ones, "Name : Part" as "Name: Part".
+ */
+void manual_pak_name (const char *raw, char *out, int size);
+
 /** The opening a page is in: the cover alone on the right, then pages 1 and 2 (counted from 0), 3 and 4... */
 int manual_spread_of (int page);
 /** The openings in a manual. */

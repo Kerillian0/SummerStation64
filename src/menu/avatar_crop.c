@@ -36,6 +36,7 @@ static surface_t pic;                   /* the cover, copied (16-bit) */
 static float cx, cy, size;              /* the frame: its middle and side, in cover pixels */
 static uint32_t last_ms = 0;
 static char base_name[36];
+static char game_name[96];
 static char note[96];
 static bool note_ready = false;
 
@@ -65,6 +66,9 @@ static void make_base_name (const char *game) {
     int n = 0;
     for (const char *c = game; *c && n < (int) sizeof(base_name) - 4; c++) {
         unsigned char ch = (unsigned char) *c;
+        if (ch == 0xC3 && (unsigned char) c[1] == 0xA9) {
+            ch = 'e';       /* Pokémon */
+        }
         if ((ch >= 'A' && ch <= 'Z') || (ch >= 'a' && ch <= 'z') || (ch >= '0' && ch <= '9') || ch == ' ' || ch == '-' || ch == '_' || ch == '\'') {
             base_name[n++] = (char) ch;
         }
@@ -103,7 +107,7 @@ bool avatar_crop_open (menu_t *menu, int index) {
     cx = pic.width / 2.0f;
     cy = pic.height / 2.0f;
     const cover_list_t *list = cover_list_current(menu);
-    make_base_name((index >= 0 && index < list->entries) ? display_name(&list->list[index]) : "Cover");
+    snprintf(game_name, sizeof(game_name), "%s", (index >= 0 && index < list->entries) ? display_name(&list->list[index]) : "Cover");
     last_ms = get_ticks_ms();
     open_now = true;
     return true;
@@ -152,7 +156,8 @@ static void picture_line (int y, uint8_t *rgb, void *context) {
     }
 }
 
-static void take (void) {
+bool avatar_crop_save (const char *game, int profile, shot_png_line_t line) {
+    make_base_name(game);
     /* A name of its own: never over a picture already there (someone may be using it). */
     char file[48], path[96], temp[104];
     snprintf(file, sizeof(file), "%s.png", base_name);
@@ -168,7 +173,7 @@ static void take (void) {
     /* directory_create() returns true when it fails. */
     bool ok = directory_exists(AVATAR_DIR) || !directory_create(AVATAR_DIR);
     FILE *f = ok ? fopen(temp, "wb") : NULL;
-    ok = (f != NULL) && shot_png_write(f, OUT_SIZE, OUT_SIZE, picture_line, NULL);
+    ok = (f != NULL) && shot_png_write(f, OUT_SIZE, OUT_SIZE, line, NULL);
     if (f) {
         ok = (fclose(f) == 0) && ok;
     }
@@ -177,16 +182,17 @@ static void take (void) {
         snprintf(note, sizeof(note), "Couldn't save the picture to the SD card.");
         note_ready = true;
         sound_play_effect(SFX_ERROR);
-        return;
+        return false;
     }
     char ref[PROFILE_PICTURE_LENGTH];
     snprintf(ref, sizeof(ref), "sd:%s", file);
     avatars_rescan();
-    profiles_set_picture(profiles_current(), ref);
+    profiles_set_picture(profile, ref);
     snprintf(note, sizeof(note), "Saved as %s. It's your picture now.", file);
     note_ready = true;
     sound_play_effect(SFX_SETTING);
-    debugf("avatar crop: saved %s (frame %d at %d,%d)\n", path, (int) size, (int) cx, (int) cy);
+    debugf("avatar crop: saved %s\n", path);
+    return true;
 }
 
 /* ---------- the frame ---------- */
@@ -201,7 +207,7 @@ bool avatar_crop_process (menu_t *menu) {
         return true;
     }
     if (menu->actions.enter) {
-        take();
+        avatar_crop_save(game_name, profiles_current(), picture_line);
         close_frame();
         return true;
     }

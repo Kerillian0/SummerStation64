@@ -57,6 +57,22 @@ int main (int argc, char **argv) {
     check(manual_pak_pages(h, 600) == 0, "a cut-off file");
     check(manual_pak_head_bytes(1) == 1024 && manual_pak_head_bytes(16) == 1024 && manual_pak_head_bytes(17) == 1536, "the records' size");
 
+    static const char *names[][2] = {
+        { " Super Mario\u2076\u2074 (USA | REVx)\r\n", "Super Mario 64" },
+        { "The Legend of Zelda : Ocarina of Time\n", "The Legend of Zelda: Ocarina of Time" },
+        { "Pok\u00e9mon Snap", "Pok\u00e9mon Snap" },
+        { "Star Fox 64", "Star Fox 64" },
+        { "", "" },
+        { "  ", "" },
+    };
+    char name[50], tight[5];
+    for (int i = 0; i < 6; i++) {
+        manual_pak_name(names[i][0], name, sizeof(name));
+        check(strcmp(name, names[i][1]) == 0, names[i][0]);
+    }
+    manual_pak_name("Pok\u00e9mon", tight, sizeof(tight));
+    check(strcmp(tight, "Pok") == 0, "a name cut short in a letter");
+
     make_record(r);
     check(manual_pak_page(r, size, &p) && p.big_h == 840 && p.small_w == 272 && p.offset == 1024, "a good page");
     check(!manual_pak_page(r, size - 512, &p), "a page past the file's end");

@@ -605,7 +605,7 @@ static void turn (int dir) {
 }
 
 /* L (-1) or R (1): pressed, or held long enough to go again. */
-static int turn_button (void) {
+int manual_reader_turn_button (void) {
     static int held_dir = 0;
     static uint64_t again_at = 0;
     joypad_buttons_t pressed = screenshot_pressed();
@@ -685,7 +685,7 @@ void manual_reader_process (menu_t *menu) {
         zoom_to(level + 1);
         return;
     }
-    int dir = turn_button();
+    int dir = manual_reader_turn_button();
     if (!dir && level == 0) {
         dir = menu->actions.go_right ? 1 : (menu->actions.go_left ? -1 : 0);
     }

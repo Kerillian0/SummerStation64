@@ -69,6 +69,7 @@ SRCS = \
 	menu/manual_pak.c \
 	menu/manual_file.c \
 	menu/manual_reader.c \
+	menu/manual_crop.c \
 	menu/game_notes.c \
 	menu/game_notes_parse.c \
 	menu/save_peek.c \

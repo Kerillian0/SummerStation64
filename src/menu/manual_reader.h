@@ -36,6 +36,9 @@ bool manual_reader_showing (void);
 void manual_reader_process (menu_t *menu);
 void manual_reader_draw (void);
 
+/** L (-1) or R (1), pressed or held long enough to go again: turns a page here and in manual_crop.c. */
+int manual_reader_turn_button (void);
+
 /** The Manual tab, in the box (x0, y0, x1, y1): the manual's cover and what it holds. */
 void manual_reader_tab_draw (int x0, int y0, int x1, int y1);
 

@@ -17,6 +17,43 @@ static uint16_t get16 (const uint8_t *p) {
     return (uint16_t) ((p[0] << 8) | p[1]);
 }
 
+void manual_pak_name (const char *raw, char *out, int size) {
+    int n = 0;
+    while (*raw == ' ') {
+        raw++;
+    }
+    for (const unsigned char *c = (const unsigned char *) raw; *c && *c != '(' && *c != '\r' && *c != '\n' && n < size - 1; c++) {
+        int digit = -1;
+        if (c[0] == 0xE2 && c[1] == 0x81 && (c[2] == 0xB0 || (c[2] >= 0xB4 && c[2] <= 0xB9))) {     /* a raised 0, 4..9 */
+            digit = c[2] - 0xB0;
+            c += 2;
+        }
+        if (digit >= 0) {
+            if (n > 0 && n < size - 2 && out[n - 1] != ' ' && !(out[n - 1] >= '0' && out[n - 1] <= '9')) {
+                out[n++] = ' ';
+            }
+            out[n++] = (char) ('0' + digit);
+        } else {
+            if (*c == ':' && n > 0 && out[n - 1] == ' ') {
+                n--;
+            }
+            out[n++] = (char) *c;
+        }
+    }
+    while (n > 0 && out[n - 1] == ' ') {
+        n--;
+    }
+    if (*raw && n == size - 1) {        /* cut short: not in the middle of a letter */
+        while (n > 0 && ((unsigned char) out[n - 1] & 0xC0) == 0x80) {
+            n--;
+        }
+        if (n > 0 && (unsigned char) out[n - 1] >= 0xC0) {
+            n--;
+        }
+    }
+    out[n] = '\0';
+}
+
 uint32_t manual_pak_head_bytes (int pages) {
     uint32_t bytes = MANUAL_PAK_HEADER + (uint32_t) pages * MANUAL_PAK_RECORD;
     return (bytes + 511) & ~511UL;

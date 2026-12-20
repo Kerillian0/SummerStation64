@@ -4,7 +4,9 @@
 #include "avatars.h"
 #include "fonts.h"
 #include "games_ui.h"
+#include "manual_crop.h"
 #include "profiles.h"
+#include "screenshot.h"
 #include "sound.h"
 #include "theme.h"
 #include "ui_components.h"
@@ -25,12 +27,14 @@ static bool open = false;
 static int profile;
 static int selected;
 static int top_row;
+static bool manuals;       /* the card has some */
 
 void avatar_pick_open (int which) {
     avatars_rescan();
     profile = which;
     selected = avatars_find(profiles_picture(profile));
     top_row = 0;
+    manuals = manual_crop_any();
     open = true;
 }
 
@@ -43,7 +47,28 @@ static void close_grid (void) {
     avatars_forget_unused();    /* keep only the players' own pictures */
 }
 
+static void show_selected (void) {
+    int row = selected / COLS;
+    if (row < top_row) {
+        top_row = row;
+    } else if (row >= top_row + ROWS) {
+        top_row = row - ROWS + 1;
+    }
+}
+
 void avatar_pick_process (menu_t *menu) {
+    if (manual_crop_active()) {
+        if (manual_crop_process(menu)) {
+            selected = avatars_find(profiles_picture(profile));     /* the new one, read in by then */
+            show_selected();
+        }
+        return;
+    }
+    if (manuals && screenshot_pressed().z) {
+        avatars_forget_unused();    /* a page needs the room */
+        manual_crop_open(profile);
+        return;
+    }
     int count = avatars_count();
     int was = selected;
     if (menu->actions.go_left && selected > 0) {
@@ -68,11 +93,12 @@ void avatar_pick_process (menu_t *menu) {
     if (selected != was) {
         sound_play_effect(SFX_CURSOR);
     }
-    int row = selected / COLS;
-    if (row < top_row) {
-        top_row = row;
-    } else if (row >= top_row + ROWS) {
-        top_row = row - ROWS + 1;
+    show_selected();
+}
+
+void avatar_pick_poll (void) {
+    if (open && manual_crop_active()) {
+        manual_crop_poll();
     }
 }
 
@@ -88,6 +114,10 @@ static void text (int x, int y, int width, rdpq_align_t align, menu_font_style_t
 }
 
 void avatar_pick_draw (void) {
+    if (manual_crop_active()) {
+        manual_crop_draw();
+        return;
+    }
     const theme_t *t = theme_get();
     int count = avatars_count();
     char title[64];
@@ -122,4 +152,7 @@ void avatar_pick_draw (void) {
     text(VISIBLE_AREA_X0, LABEL_Y, VISIBLE_AREA_WIDTH, ALIGN_CENTER, STL_DEFAULT, label);
 
     ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "A: Choose\nB: Back");
+    if (manuals) {
+        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, "Z: From a manual\n");
+    }
 }
