@@ -1,11 +1,14 @@
 #include "views.h"
+#include "../simple_mode.h"
+#include "../games_ui.h"
 #include "../sound.h"
 
 
 static void process (menu_t *menu) {
-    if (menu->actions.back) {
+    bool simple = simple_mode_on(); // back to its one tab, which may not be the browser's; A does too
+    if (menu->actions.back || (simple && menu->actions.enter)) {
         sound_play_effect(SFX_EXIT);
-        menu->next_mode = MENU_MODE_BROWSER;
+        menu->next_mode = simple ? games_ui_origin() : MENU_MODE_BROWSER;
     }
 }
 

@@ -10,6 +10,7 @@
 #include "games_ui.h"
 #include "intro.h"
 #include "profile_pick.h"
+#include "simple_mode.h"
 #include "profiles.h"
 #include "sound.h"
 #include "theme.h"
@@ -41,7 +42,7 @@ static uint64_t shown_at;
 static bool started;
 
 void profile_pick_begin (menu_t *menu) {
-    if (!intro_power_on() || profiles_count() < 2) {
+    if (!intro_power_on() || profiles_count() < 2 || simple_mode_on()) {    /* Simple Mode keeps the player it was turned on for */
         return;
     }
     after = intro_hold(menu);

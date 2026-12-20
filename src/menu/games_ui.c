@@ -14,6 +14,7 @@
 #include "dump_check.h"
 #include "games_ui.h"
 #include "party.h"
+#include "simple_mode.h"
 #include "tabs.h"
 #include "game_index.h"
 #include "game_data.h"
@@ -373,6 +374,9 @@ static void bar_arrow (int x, const char *arrow) {
 
 void games_ui_topbar_draw (menu_t *menu, games_tab_t selected) {
     tab_shown = selected;
+    if (simple_mode_on()) {
+        return;     /* one tab, and nothing to switch to (simple_mode.h) */
+    }
     games_tab_t shown[GAMES_TAB_COUNT];
     int count = tabs_list(shown);
 
@@ -498,7 +502,7 @@ const char *games_ui_clock_style_name (int value) {
 }
 
 bool games_ui_minimal (void) {
-    return options_get(OPTION_MINIMAL) != 0;
+    return options_get(OPTION_MINIMAL) != 0 || simple_mode_on();
 }
 
 const char *games_ui_minimal_name (int value) {

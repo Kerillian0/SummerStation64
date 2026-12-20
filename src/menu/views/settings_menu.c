@@ -40,6 +40,7 @@
 #include "../box_motion.h"
 #include "../carousel_art.h"
 #include "../cover_grid.h"
+#include "../simple_pick.h"
 #include "../memory_note.h"
 #include "../menu_features.h"
 #include "../menu_options.h"
@@ -264,6 +265,10 @@ static void open_setup_wizard (menu_t *menu) {
 
 static void open_library_stats (menu_t *menu) {
     library_stats_open(menu);
+}
+
+static void open_simple_mode (menu_t *menu) {
+    simple_pick_open(menu);
 }
 
 static void open_pad_test (menu_t *menu) {
@@ -719,6 +724,22 @@ static const item_t startup_items[] = {
         "What shows while a game starts. Box Opens: the box opens and the cartridge comes out, spins and snaps into place while the game loads. Loading Bar is the plain bar. Spinning Logo: the intro's logo spins over a loading bar."),
 };
 
+/* Games > Library > Shown on Games...: kinds of game kept to tabs of their own, or on the Games tab as well. */
+static const item_t shown_items[] = {
+    CHOICES("Homebrew on Games", OPTION_HOMEBREW_ON_GAMES, HOMEBREW_ON_GAMES_COUNT, games_filter_homebrew_name, resort_browser,
+        "Hide keeps homebrew off the Games tab and its filters, on the Homebrew tab only (add it in Settings > Games > Tabs). Folders, Recent, Favorites and your own collections still show it."),
+    CHOICES("Hacks on Games", OPTION_HACKS_ON_GAMES, HACKS_ON_GAMES_COUNT, games_filter_homebrew_name, resort_browser,
+        "Hide keeps ROM hacks off the Games tab, on the Hacks tab (add it in Settings > Games > Tabs) and the Hacks step only. Folders, Recent, Favorites and your own collections still show them."),
+    CHOICES("Retro on Games", OPTION_RETRO_ON_GAMES, HOMEBREW_ON_GAMES_COUNT, games_filter_homebrew_name, resort_browser,
+        "Show puts NES, SNES, Game Boy and other emulator games on the Games tab too, under All. Hide keeps them to the Retro tab (add it in Settings > Games > Tabs) and your own collections."),
+};
+static const category_t shown_page = { "Shown on Games", shown_items, COUNT(shown_items) };
+
+static void open_shown_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&shown_page);
+}
+
 static const item_t library_items[] = {
     CHOICES("Sort By", OPTION_SORT_ORDER, SORT_COUNT, sort_order_name, resort_browser,
         "Type: folders, then each kind of file. Name A-Z or Z-A. Recently Played: your latest games first. Also Release Date and Developer (learned while the Games tab rests), Recently Added, Time Played, and Status and Review Score while those are switched on."),
@@ -728,12 +749,10 @@ static const item_t library_items[] = {
         "One Cover shows a game kept in several regions once under All; A lists its copies. Start another region's copy three times in a row and it becomes the cover. Fixed Cover always shows the Preferred Region's. Z on a cover, \"Cover\", picks one by hand."),
     CHOICES("Preferred Region", OPTION_PREFERRED_REGION, PREFERRED_COUNT, region_pick_preferred_name, change_preferred_region,
         "Whose copy gives a game's cover with Region Copies on One Cover or Fixed Cover. Changing it forgets the covers learned from play; covers you picked with Z stay."),
-    CHOICES("Homebrew on Games", OPTION_HOMEBREW_ON_GAMES, HOMEBREW_ON_GAMES_COUNT, games_filter_homebrew_name, resort_browser,
-        "Hide keeps homebrew off the Games tab and its filters, on the Homebrew tab only (add it in Settings > Games > Tabs). Folders, Recent, Favorites and your own collections still show it."),
+    ACTION("Shown on Games...", open_shown_row,
+        "Which kinds of game the Games tab shows beside your N64 games: homebrew, ROM hacks, and retro games (NES, SNES, Game Boy). Each has a tab of its own as well."),
     FEATURE("Game Status", FEATURE_GAME_STATUS, "Mark games Playing, Beaten, 100% or Backlog with Z on a cover or in Game info's Options. The mark shows under the cover, C-up / C-down step to each, and Backlog and Beaten become collections. Off hides it all; marks are kept."),
     FEATURE("Never Played Step", FEATURE_NEVER_PLAYED_STEP, "C-up and C-down on the Games tab also step to Never Played: the games (and 64DD disks) you haven't started yet, each version on its own."),
-    CHOICES("Hacks on Games", OPTION_HACKS_ON_GAMES, HACKS_ON_GAMES_COUNT, games_filter_homebrew_name, resort_browser,
-        "Hide keeps ROM hacks off the Games tab, on the Hacks tab (add it in Settings > Games > Tabs) and the Hacks step only. Folders, Recent, Favorites and your own collections still show them."),
 };
 
 static const item_t name_items[] = {
@@ -847,6 +866,8 @@ static const item_t control_items[] = {
     SWITCH("Wrap File List", wrap_file_list_scrolling, true, NULL, "Going past the last item jumps back to the first. On the cover rows the last game then sits to the left of the first."),
     CHOICES("Name Entry", OPTION_NAME_ENTRY, NAME_ENTRY_COUNT, name_keyboard_entry_name, NULL,
         "How names are typed (collections, profiles, themes, renaming files). Keyboard is an on-screen keyboard: A types, B erases, R is Shift, C-down a space, START or OK keeps the name. Dial spells it round a circle with the stick."),
+    ACTION("Simple Mode...", open_simple_mode,
+        "For a console others play on. Tick the games to show (N64, homebrew, retro), or none for the tab you came from. A starts a game at once; Settings, Options and the tabs are out of reach, also after power-off. Hold L + R + Z for 3 seconds to leave."),
 };
 
 static const item_t sound_items[] = {
@@ -1111,6 +1132,9 @@ static const category_t *row_sub_page (const item_t *it) {
     }
     if (it->action == open_night_row) {
         return &night_page;
+    }
+    if (it->action == open_shown_row) {
+        return &shown_page;
     }
     if (it->action == open_clip_row) {
         return &clip_page;

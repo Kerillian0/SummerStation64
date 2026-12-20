@@ -91,6 +91,9 @@ const char *tabs_place_name (int place);
 /** The tab the menu opens on. */
 games_tab_t tabs_first (void);
 
+/** The tab that is open, or that Settings was opened from. */
+games_tab_t tabs_current (void);
+
 /** The tab before (-1) or after (+1) `from`, going round at the ends. */
 games_tab_t tabs_step (games_tab_t from, int direction);
 

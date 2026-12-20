@@ -61,6 +61,8 @@
 #include "../accent_follow.h"
 #include "../cover_list.h"
 #include "../cover_grid.h"
+#include "../simple_mode.h"
+#include "../simple_pick.h"
 #include "../cover_grid_move.h"
 #include "../carousel.h"
 #include "../tabs.h"
@@ -1798,6 +1800,13 @@ static void browser_step_tab (menu_t *menu, int direction) {
 }
 
 static void process (menu_t *menu) {
+    if (simple_mode_take_left()) {
+        tabs_open(menu, tabs_first());  // the ticked games' own tab went with Simple Mode
+        if (menu->next_mode == MENU_MODE_BROWSER) {
+            view_browser_init(menu);
+        }
+        return;
+    }
     if (avatar_crop_process(menu)) {
         return;     // framing a profile picture on a cover (avatar_crop.h)
     }
@@ -1964,7 +1973,7 @@ static void process (menu_t *menu) {
                 menu->next_mode = MENU_MODE_MUSIC_PLAYER;
                 break;
             case ENTRY_TYPE_ROM:
-                if (!versions_open(menu, menu->browser.entry, true)) {
+                if (simple_mode_on() || !versions_open(menu, menu->browser.entry, true)) { // Simple Mode starts the cover's own file
                     menu->next_mode = MENU_MODE_LOAD_ROM;
                 }
                 break;
@@ -3063,6 +3072,7 @@ static void draw (menu_t *menu, surface_t *d) {
     animations_draw_late(menu->mode);  // Showy: a pop-up just closed shrinks away
     if (!folders_tab) attract_draw_dim();  // attract mode: the tab bar, panel and hints dimmed
     assistant_draw(menu);   // the assistant's fairy and bubble, when it is talking
+    simple_mode_draw();     // L + R + Z held: leaving Simple Mode
     if (versions_screen_active()) {
         versions_screen_draw(menu);     // the end of folding back: the flat cover lands on the real Games screen
     }
@@ -3139,6 +3149,9 @@ void view_browser_init (menu_t *menu) {
 }
 
 void view_browser_display (menu_t *menu, surface_t *display) {
+    if (simple_pick_frame(menu, display)) {
+        return;     // Simple Mode's checklist (simple_pick.h)
+    }
     process(menu);
     static char tab_key[8];
     snprintf(tab_key, sizeof(tab_key), "tab%d:", (int) (pinned_tab - GAMES_TAB_PINNED1) + 1);
@@ -3158,7 +3171,7 @@ void view_browser_display (menu_t *menu, surface_t *display) {
     if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER) carousel_art_update(menu, features_enabled(FEATURE_SIDE_COVERS));
     if (cards_showing() && menu->next_mode == MENU_MODE_BROWSER) collections_ui_after_draw(menu); // the selected card's covers
     if (!folders_tab && menu->next_mode == MENU_MODE_BROWSER) game_learn_update(menu); // while idle, read the headers of games not known yet
-    if (!folders_tab && menu->next_mode == MENU_MODE_BROWSER) folder_hint_update(menu); // then, once: other folders with games the Games tab doesn't show?
+    if (!folders_tab && !simple_mode_on() && menu->next_mode == MENU_MODE_BROWSER) folder_hint_update(menu); // then, once: other folders with games the Games tab doesn't show?
     if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER) dd_pair_after_draw(menu, menu->browser.entry); // a disk's ID, for "With ..." on its panel
 
     if (menu->next_mode != MENU_MODE_BROWSER) carousel_art_reset(); // free the cover before another screen loads its own

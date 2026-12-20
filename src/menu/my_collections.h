@@ -57,6 +57,9 @@ bool my_collections_has (int k, const char *path);
  */
 bool my_collections_set (int k, const char *path, bool in);
 
+/** Several changes in a row: while held they are only in memory; letting go writes them, once. */
+void my_collections_hold (bool hold);
+
 /** Which collections the game is in: bit k for collection k. */
 uint32_t my_collections_of (const char *path);
 

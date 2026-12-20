@@ -4,6 +4,7 @@
 #include "controls.h"
 #include "cover_grid_move.h"
 #include "screenshot.h"
+#include "simple_mode.h"
 #include "letter_wheel.h"
 #include "menu_features.h"
 #include "box_motion.h"
@@ -31,6 +32,11 @@ static void controls_tap_or_hold (menu_t *menu) {
 
     launch_request = false;
 
+    if (simple_mode_on()) {
+        launch_request = menu->actions.enter;   /* A starts the game: no info page (simple_mode.h) */
+        a_pending = false;
+        return;
+    }
     if (!quick && !hybrid) {
         a_pending = false;
         return;
@@ -150,7 +156,7 @@ bool controls_consume_launch_request (void) {
 void controls_remap_tabs (menu_t *menu, bool horizontal) {
     row_request = 0;
     /* Z held on the Games list's covers: the letter dial (letter_wheel.h). */
-    letter_wheel_state_t wheel = horizontal ? letter_wheel_process(menu) : LETTER_WHEEL_IDLE;
+    letter_wheel_state_t wheel = (horizontal && !simple_mode_on()) ? letter_wheel_process(menu) : LETTER_WHEEL_IDLE;
     if (wheel == LETTER_WHEEL_BUSY) {
         memset(&menu->actions, 0, sizeof(menu->actions));
         filter_request = 0;

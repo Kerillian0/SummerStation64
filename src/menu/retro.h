@@ -5,7 +5,7 @@
  *
  * The Retro tab is the Games list on a shelf of its own (games_filter.c);
  * C-up / C-down step through All, NES, SNES, Game Boy and Game Boy Color.
- * Emulator games stay off the Games tab. Each system's cover has its own
+ * Emulator games stay off the Games tab unless Retro on Games says Show. Each system's cover has its own
  * box shape until its picture arrives, and the picture comes from
  * sd:/menu/metadata/<system>/<file name without extension>/boxart_front.png
  * (and boxart_back.png, boxart_spine.png for the 3D box's sides and

@@ -9,6 +9,7 @@
 #include "animations.h"
 #include "memory_log.h"
 #include "assistant.h"
+#include "simple_mode.h"
 #include "game_start.h"
 #include "fonts.h"
 #include "games_ui.h"
@@ -1386,6 +1387,9 @@ static bool game_held (menu_t *menu, uint64_t now) {
 }
 
 void assistant_update (menu_t *menu) {
+    if (simple_mode_on()) {
+        return;     /* its tips are about buttons that do nothing now (simple_mode.h) */
+    }
     if (menu->next_mode == MENU_MODE_BOOT || game_start_opening()) {
         return;     /* a game is starting: the cart's copy of the menu file (rom:/, its pictures) is being overwritten */
     }
@@ -1810,7 +1814,7 @@ bool assistant_talking (void) {
 }
 
 void assistant_draw (menu_t *menu) {
-    if (state == QUIET || menu->mode != talk_screen || !fairy || !words) {
+    if (state == QUIET || menu->mode != talk_screen || !fairy || !words || simple_mode_on()) {
         return;
     }
     uint64_t now = get_ticks_ms();

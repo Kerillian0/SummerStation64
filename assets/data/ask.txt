@@ -35,6 +35,9 @@ a START opens Settings, and Z there searches every setting. Hold START for a sec
 q Can I see more games at once?
 a Yes! Settings > Look > Style > Cover Layout: Grid shows nine covers instead of one big one.
 a The D-Pad or stick moves one cover at a time, C-left and C-right turn a whole page, and A, Z and START work as always. It has no button hints, so now you know!
+q Can guests use the menu without changing anything?
+a Yes: Settings > Console > Controls > Simple Mode. Tick the games they may play, from any system, and press START: only those show, and A starts one at once.
+a Settings, Options and the other tabs are out of reach, also after power-off. Hold L + R + Z for three seconds to get everything back.
 q How do I play a game faster?
 a Settings > Console > Controls has Quick Launch (tap A to play, hold A for the info page) and Hold A To Launch (the other way round).
 q What are the two downloads?
@@ -143,7 +146,7 @@ q Can a hack have its own cover?
 a Yes. The Companion's Hacks tab gives a hack a code of its own (it writes menu/hacks.txt), so it can have its own art and details. It also suggests known hacks.
 q Where's my homebrew?
 a Homebrew is spotted by its game code. Add the Homebrew tab in Settings > Games > Tabs.
-a If one is missed, press Z on it: "Mark as homebrew". Settings > Games > Library can keep homebrew and hacks off the Games tab.
+a If one is missed, press Z on it: "Mark as homebrew". Settings > Games > Library > Shown on Games can keep homebrew and hacks off the Games tab.
 
 topic 64DD and more
 q How do I play 64DD disks?

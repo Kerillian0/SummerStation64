@@ -24,6 +24,7 @@
 #include "../games_ui.h"
 #include "../cover_row.h"
 #include "../tabs.h"
+#include "../simple_mode.h"
 #include "../start_menu.h"
 #include "../favorite_toggle.h"
 #include "../game_status.h"
@@ -188,7 +189,7 @@ static void open_selected (menu_t *menu) {
     if (item_list[selected_item].primary_path && !file_exists(path_get(item_list[selected_item].primary_path))) {
         debugf("recent/favorites: %s is no longer on the card\n", path_get(item_list[selected_item].primary_path));
         controls_consume_launch_request();  // a quick launch must not carry over to another game
-        confirm_missing = true;
+        confirm_missing = !simple_mode_on();    // nothing is taken off the list there (simple_mode.h)
         sound_play_effect(SFX_ERROR);
         return;
     }
@@ -417,6 +418,7 @@ static void draw(menu_t *menu, surface_t *display) {
         animations_draw_late(menu->mode);  // Showy: a pop-up just closed shrinks away
         attract_draw_dim();     // attract mode: the tab bar, panel and hints dimmed
         assistant_draw(menu);   // the assistant's fairy and bubble, when it is talking
+        simple_mode_draw();     // L + R + Z held: leaving Simple Mode
         debug_stats_overlay_draw(); // Performance Overlay, if it is on
         rdpq_detach_show();
         return;

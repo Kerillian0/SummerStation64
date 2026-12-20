@@ -1,6 +1,7 @@
 #include "../cart_load.h"
 #include "boot/boot.h"
 #include "utils/fs.h"
+#include "../simple_mode.h"
 #include "../sound.h"
 #include "views.h"
 #include "../game_info_more.h"
@@ -175,6 +176,7 @@ void view_load_emulator_init (menu_t *menu) {
 
     game_info_more_open_retro(menu, path_get(path));
     path_free(path);
+    menu->load_pending.emulator_file = simple_mode_on(); // started at once (simple_mode.h)
 }
 
 void view_load_emulator_display (menu_t *menu, surface_t *display) {

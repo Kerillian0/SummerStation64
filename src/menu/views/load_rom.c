@@ -17,6 +17,7 @@
 #include "../games_ui.h"
 #include "views.h"
 #include "../controls.h"
+#include "../simple_mode.h"
 #include "../display_name.h"
 #include "../game_info_ui.h"
 #include "../game_info_box.h" // the game's box, floating in the cover's place
@@ -1084,6 +1085,17 @@ static void process (menu_t *menu) {
         } else if (menu->actions.back) {
             show_expansion_pak_warning = false;
             sound_play_effect(SFX_EXIT);
+            if (simple_mode_on()) menu->next_mode = games_ui_origin();
+        }
+        return;
+    }
+
+    if (simple_mode_on()) { // this page only passes by on the way to the game (simple_mode.h): start it, or go back
+        if (menu->actions.enter) {
+            menu->load_pending.rom_file = true;
+        } else if (menu->actions.back) {
+            sound_play_effect(SFX_EXIT);
+            menu->next_mode = games_ui_origin();
         }
         return;
     }
@@ -1478,7 +1490,13 @@ void view_load_rom_init (menu_t *menu) {
     video_preview_carry_on(clip_path); // the clip its cover was playing goes on from where it was (cover_clip.h)
     clip_rest_from = get_ticks_ms(); // the box first
 
-    if (controls_consume_launch_request() && !rom_requires_missing_expansion_pak(menu)) menu->load_pending.rom_file = true; // quick launch
+    if (controls_consume_launch_request()) { // quick launch
+        if (!rom_requires_missing_expansion_pak(menu)) {
+            menu->load_pending.rom_file = true;
+        } else if (simple_mode_on()) {
+            show_expansion_pak_warning = true; // asks at once: there is no page to stop at
+        }
+    }
 }
 
 void view_load_rom_display (menu_t *menu, surface_t *display) {

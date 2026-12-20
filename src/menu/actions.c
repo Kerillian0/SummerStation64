@@ -4,6 +4,7 @@
 #include "attract.h"
 #include "screen_dim.h"
 #include "screenshot.h"
+#include "simple_mode.h"
 #include "actions.h"
 
 
@@ -107,7 +108,7 @@ static void actions_update_buttons (menu_t *menu) {
 
     JOYPAD_PORT_FOREACH (i) {
         pressed = joypad_get_buttons_pressed(i);
-        if (screenshot_button(i, &pressed)) {
+        if (!simple_mode_buttons(&pressed) && screenshot_button(i, &pressed)) { // Simple Mode keeps some buttons from the menu (simple_mode.h)
             pressed.raw = 0;    // kept from the menu: it takes a screenshot (screenshot.c)
             continue;
         }
@@ -146,6 +147,7 @@ void actions_update (menu_t *menu) {
     actions_clear(menu);
     actions_update_direction(menu);
     actions_update_buttons(menu);
+    simple_mode_poll();     // L + R + Z held: leave Simple Mode
     bool woke = screen_dim_wake();     // Dim Screen (screen_dim.h)
     woke = attract_wake() || woke;     // attract mode (attract.h): both wake on the same press
     if (woke) {

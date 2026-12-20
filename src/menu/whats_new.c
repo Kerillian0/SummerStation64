@@ -15,6 +15,7 @@
 #include "ui_components.h"
 #include "ui_components/constants.h"
 #include "whats_new.h"
+#include "simple_mode.h"
 
 #define LIST_PATH       "rom:/whatsnew.txt"
 #define LIST_MAX_BYTES  (16 * 1024)
@@ -130,7 +131,7 @@ static int newest_in_file (void) {
 }
 
 void whats_new_begin_startup (menu_t *menu) {
-    if (safe_mode_active()) {
+    if (safe_mode_active() || simple_mode_on()) {    /* its items lead into Settings */
         return;
     }
     int seen = options_get(OPTION_WHATS_NEW_SEEN);

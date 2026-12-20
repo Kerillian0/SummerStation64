@@ -89,6 +89,9 @@ const char *games_filter_label (void);
 /** The same for a grid's filter tag: "All" too, on a tab whose filter can be stepped. NULL where there is none. */
 const char *games_filter_tag (void);
 
+/** Back to All, on the Games tab and the Retro shelf (Simple Mode turning on). */
+void games_filter_show_all (menu_t *menu);
+
 /**
  * The Homebrew tab: the Games list showing only homebrew (games whose code
  * homebrew tools write, game_index_is_homebrew()). C-up / C-down do nothing

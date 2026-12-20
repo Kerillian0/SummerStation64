@@ -10,6 +10,7 @@
 #include "menu_options.h"
 #include "collections.h"
 #include "tab_names.h"
+#include "simple_mode.h"
 #include "tabs.h"
 
 static bool folders_wanted = false;
@@ -44,6 +45,10 @@ const char *tabs_choice_name (int choice) {
 }
 
 int tabs_pinned_collection (games_tab_t tab) {
+    if (simple_mode_list()) {
+        int k = simple_mode_collection();   /* the ticked games, in the first place whatever that holds (simple_mode.h) */
+        return (tab == GAMES_TAB_PINNED1 && k >= 0) ? collections_mine_id(k) : -1;
+    }
     if (tab < GAMES_TAB_PINNED1 || tab > GAMES_TAB_PINNED8) {
         return -1;
     }
@@ -86,7 +91,7 @@ const char *tabs_place_usual_name (int place) {
 }
 
 const char *tabs_pinned_folder (games_tab_t tab) {
-    if (tab < GAMES_TAB_PINNED1 || tab > GAMES_TAB_PINNED8) {
+    if (simple_mode_list() || tab < GAMES_TAB_PINNED1 || tab > GAMES_TAB_PINNED8) {
         return NULL;
     }
     int place = tab - GAMES_TAB_PINNED1;
@@ -100,7 +105,8 @@ const char *tabs_pinned_folder (games_tab_t tab) {
 int tabs_folders (const char **out) {
     int count = 0;
     for (int i = 0; i < TABS_PLACES; i++) {
-        if (tab_of(i) != GAMES_TAB_COUNT && tabs_pinned_folder((games_tab_t) (GAMES_TAB_PINNED1 + i))) {
+        /* Read from the options: while Simple Mode shows its ticked games there are no folder tabs, but some of the games may live there. */
+        if (options_get(places[i]) == TAB_CHOICE_FOLDER && tab_names_folder(i)[0] && tab_of(i) != GAMES_TAB_COUNT) {
             out[count++] = tab_names_folder(i);
         }
     }
@@ -225,6 +231,10 @@ static games_tab_t tab_of (int place) {
 }
 
 int tabs_list (games_tab_t *out) {
+    if (simple_mode_on()) {
+        out[0] = simple_mode_tab();     /* the only one (simple_mode.h) */
+        return 1;
+    }
     bool seen[GAMES_TAB_COUNT + 1] = { false };
     int count = 0;
 
@@ -346,6 +356,20 @@ void tabs_open (menu_t *menu, games_tab_t tab) {
             menu->next_mode = MENU_MODE_BROWSER;    /* Games, Folders and the shelves are one screen */
             break;
     }
+}
+
+games_tab_t tabs_current (void) {
+    switch (games_ui_origin()) {
+        case MENU_MODE_HISTORY: return GAMES_TAB_RECENT;
+        case MENU_MODE_FAVORITE: return GAMES_TAB_FAVORITES;
+        default: break;
+    }
+    return folders_wanted ? GAMES_TAB_FOLDERS
+        : (pinned_wanted != GAMES_TAB_COUNT) ? pinned_wanted
+        : homebrew_wanted ? GAMES_TAB_HOMEBREW
+        : collections_wanted ? GAMES_TAB_COLLECTIONS
+        : retro_wanted ? GAMES_TAB_RETRO
+        : hacks_wanted ? GAMES_TAB_HACKS : GAMES_TAB_GAMES;
 }
 
 bool tabs_browser_shows_folders (void) {

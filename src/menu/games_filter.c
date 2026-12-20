@@ -30,6 +30,7 @@
 #include "retro_compat.h"
 #include "folder_index.h"
 #include "rom_hacks.h"
+#include "simple_mode.h"
 #include "sort_order.h"
 
 typedef enum {
@@ -166,7 +167,7 @@ static uint32_t classify (menu_t *menu, entry_t *e) {
         return m | (1 << FILTER_64DD);
     }
     if (e->type == ENTRY_TYPE_EMULATOR) {
-        return 1 << FILTER_RETRO;   /* not under All: emulator games live on the Retro tab */
+        return 1 << FILTER_RETRO;   /* under All only with Retro on Games (matches()) */
     }
     if (e->type != ENTRY_TYPE_ROM) {
         return m;
@@ -272,7 +273,11 @@ static bool matches (const entry_t *e, filter_t f) {
     }
     bool in = (f == FILTER_COLLECTION) ? (collections_has(collection, e))
             : (f == FILTER_PARTY) ? (players && party >= 2 && e->index >= 0 && e->index < marks_count && players[e->index] >= party)
-            : ((marks[e->index] & (1 << f)) != 0);
+            : ((marks[e->index] & (1 << f)) != 0)
+              || (f == FILTER_ALL && e->type == ENTRY_TYPE_EMULATOR && options_get(OPTION_RETRO_ON_GAMES) == HOMEBREW_ON_GAMES_SHOW);   /* retro games on the Games tab too */
+    if (f == FILTER_COLLECTION && simple_mode_list()) {
+        return in;      /* Simple Mode's ticked games: exactly those, no copy folded under another's cover */
+    }
     return e->index >= 0 && e->index < marks_count && in
         && !((marks[e->index] & MARK_FOLDED) && folding(f))
         && !((marks[e->index] & MARK_REGION_FOLDED) && region_folding(f));
@@ -808,7 +813,22 @@ const char *games_filter_label (void) {
     return (current == FILTER_ALL || shelf) ? NULL : names[current];
 }
 
+void games_filter_show_all (menu_t *menu) {
+    bool filtered = (!shelf && current < FILTER_STEPS && current != FILTER_ALL) || stepped != FILTER_ALL || retro_step != RETRO_OTHER;
+    if (filtered) {
+        if (!shelf && current < FILTER_STEPS) {
+            current = FILTER_ALL;
+        }
+        stepped = FILTER_ALL;
+        retro_step = RETRO_OTHER;
+        menu->browser.reload = true;    /* the list is made again when its tab opens */
+    }
+}
+
 const char *games_filter_tag (void) {
+    if (simple_mode_on()) {
+        return NULL;    /* always All (simple_mode.h) */
+    }
     const char *label = games_filter_label();
     if (!label && (current == FILTER_RETRO || (current == FILTER_ALL && !shelf))) {
         label = names[FILTER_ALL];

@@ -110,8 +110,15 @@ static void load (void) {
     debugf("my collections: %d\n", count);
 }
 
+static bool held = false;       /* my_collections_hold() */
+static bool held_change = false;
+
 /* Written to a temporary file first, so a power cut can't leave half a file. */
 static void save (void) {
+    if (held) {
+        held_change = true;
+        return;
+    }
     FILE *f = fopen(FILE_TMP_PATH, "w");
     if (!f) {
         debugf("my collections: could not write %s\n", FILE_TMP_PATH);
@@ -127,6 +134,14 @@ static void save (void) {
     bool ok = (fclose(f) == 0);
     if (!ok || !safe_file_replace(FILE_TMP_PATH, FILE_PATH)) {
         debugf("my collections: could not replace %s\n", FILE_PATH);
+    }
+}
+
+void my_collections_hold (bool hold) {
+    held = hold;
+    if (!hold && held_change) {
+        held_change = false;
+        save();
     }
 }
 

@@ -102,6 +102,8 @@ typedef enum {
     OPTION_FOLDER_HINT,     /**< the set of folders with games last pointed out (folder_hint.h), as a key; the same for every player */
     OPTION_GAME_INFO_LAYOUT,    /**< a game_info_layout_t value: Game info as Box or Hero (game_info_ui.h) */
     OPTION_COVER_LAYOUT,    /**< a cover_layout_t value: the cover tabs as a row or a grid (cover_grid.h) */
+    OPTION_SIMPLE_MODE,     /**< 0 off, else the one tab Simple Mode shows (simple_mode.c) */
+    OPTION_RETRO_ON_GAMES,  /**< emulator games on the Games tab too: a homebrew_on_games_t value (games_filter.h) */
     OPTION_COUNT
 } option_t;
 

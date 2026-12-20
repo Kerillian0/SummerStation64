@@ -1,6 +1,7 @@
 #include "../cart_load.h"
 #include "../disk_info.h"
 #include "boot/boot.h"
+#include "../simple_mode.h"
 #include "../sound.h"
 #include "../games_ui.h"
 #include "views.h"
@@ -141,6 +142,7 @@ static void process (menu_t *menu) {
         } else if (menu->actions.back) {
             alone_warning = false;
             sound_play_effect(SFX_EXIT);
+            if (simple_mode_on()) menu->next_mode = games_ui_origin();
         }
         return;
     }
@@ -527,6 +529,12 @@ void view_load_disk_init (menu_t *menu) {
     ui_components_context_menu_init(&options_context_menu);
     boxart = NULL;  // the page has its own pictures (game_info_more.c)
     game_info_more_open_disk(menu, path_get(menu->load.disk_slots.primary.disk_path), menu->load.disk_slots.primary.disk_info.id);
+
+    if (simple_mode_on()) { // started at once, as A on this page would (simple_mode.h)
+        alone_warning = !menu->load.rom_path && dd_pair_needs(menu->load.disk_slots.primary.disk_info.id) != NULL;
+        menu->load_pending.disk_file = !alone_warning;
+        menu->load.combined_disk_rom = (menu->load.rom_path != NULL);
+    }
 }
 
 void view_load_disk_display (menu_t *menu, surface_t *display) {
