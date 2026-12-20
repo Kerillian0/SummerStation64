@@ -15,6 +15,7 @@
 #include "dump_check.h"
 #include "games_filter.h"
 #include "games_ui.h"
+#include "manual_reader.h"
 #include "menu_features.h"
 #include "menu_options.h"
 #include "path.h"
@@ -1139,6 +1140,9 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     }
     if (game_info_tabs_current() != GAME_INFO_TAB_OVERVIEW) {
         game_info_tabs_draw_rows(CONTENT_X, base->rows_y, X1, DESC_Y + DESC_HEIGHT, panel_color());
+        if (game_info_tabs_current() == GAME_INFO_TAB_MANUAL) {
+            manual_reader_tab_draw(CONTENT_X, base->rows_y, X1, DESC_Y + DESC_HEIGHT);
+        }
     } else {
         if (!hero) {
             draw_accessories(info, data, TEXT_X - 6, BADGES_Y, X1);

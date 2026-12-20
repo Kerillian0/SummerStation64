@@ -27,10 +27,11 @@
 #define PAD             (10)
 #define LABEL_WIDTH     (124)   /* "Expansion Pak", "Boot address" */
 
-static const char *tab_names[GAME_INFO_TABS] = { "Overview", "Details", "Saves", "Notes", "Cheats" };
+static const char *tab_names[GAME_INFO_TABS] = { "Overview", "Details", "Saves", "Notes", "Cheats", "Manual" };
 
 static game_info_tab_t shown = GAME_INFO_TAB_OVERVIEW;     /* kept from game to game, until power-off */
 static bool greyed[GAME_INFO_TABS];
+static bool hidden[GAME_INFO_TABS];
 static bool rows_wanted = true;
 static bool inside = false;     /* in the shown tab, not on the rail */
 
@@ -95,6 +96,7 @@ void game_info_tabs_open (void) {
     block_forget();
     rows_shrink();
     memset(greyed, 0, sizeof(greyed));
+    memset(hidden, 0, sizeof(hidden));
     inside = false;
     row_count = 0;
     picked = -1;
@@ -114,6 +116,15 @@ game_info_tab_t game_info_tabs_current (void) {
 void game_info_tabs_grey (game_info_tab_t tab, bool grey) {
     if (tab < GAME_INFO_TABS) {
         greyed[tab] = grey;
+    }
+}
+
+void game_info_tabs_hide (game_info_tab_t tab) {
+    if (tab < GAME_INFO_TABS) {
+        hidden[tab] = true;
+        if (shown == tab) {
+            shown = GAME_INFO_TAB_OVERVIEW;     /* the last game had it */
+        }
     }
 }
 
@@ -184,8 +195,11 @@ static int view_height = 200;   /* the rows' box, from the last draw */
 
 static void show_tab (int step) {
     int to = (int) shown + step;
+    while (to >= 0 && to < GAME_INFO_TABS && hidden[to]) {
+        to += step;
+    }
     if (to < 0 || to >= GAME_INFO_TABS) {
-        return;     /* the rail ends at Overview and Cheats */
+        return;     /* the rail ends at Overview and the last tab */
     }
     shown = (game_info_tab_t) to;
     rows_shrink();
@@ -278,7 +292,7 @@ int game_info_tabs_action (void) {
 
 const char *game_info_tabs_a_hint (void) {
     if (!inside) {
-        return "Open";
+        return (shown == GAME_INFO_TAB_MANUAL) ? "Read" : "Open";
     }
     return game_info_tabs_action() ? rows[picked].verb : NULL;
 }
@@ -311,13 +325,20 @@ void game_info_tabs_draw_rail (int x0, int y0, int x1, int y1) {
     color_t panel = RGBA32(t->panel.r, t->panel.g, t->panel.b, 0xD8);
     color_t lit = RGBA32(t->tab_active.r, t->tab_active.g, t->tab_active.b, 0xFF);
     color_t accent = RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF);
-    int tab_height = (y1 - y0 + BUTTON_GAP) / GAME_INFO_TABS - BUTTON_GAP;
+    int count = 0, at = 0;
+    for (int i = 0; i < GAME_INFO_TABS; i++) {
+        count += !hidden[i];
+    }
+    int tab_height = (y1 - y0 + BUTTON_GAP) / count - BUTTON_GAP;
     if (tab_height > RAIL_TAB_HEIGHT) {
         tab_height = RAIL_TAB_HEIGHT;
     }
     tab_height &= ~1;   /* even, so the names don't shimmer on 240p */
     for (int i = 0; i < GAME_INFO_TABS; i++) {
-        int y = y0 + i * (tab_height + BUTTON_GAP);
+        if (hidden[i]) {
+            continue;
+        }
+        int y = y0 + (at++) * (tab_height + BUTTON_GAP);
         if (i != (int) shown) {
             games_ui_round_fill(x0, y, x1, y + tab_height, panel);
         } else {

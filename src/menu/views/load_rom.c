@@ -38,6 +38,7 @@
 #include "../video_preview.h" // the game's clip in the cover's place
 #include "../achievements_ui.h" // L: the game's achievements
 #include "../game_info_tabs.h" // the tabs: Overview, Details, Saves, Notes, Cheats
+#include "../manual_reader.h" // the Manual tab and its reader
 #include "../game_data.h"
 #include "../dump_check.h"
 #include "../game_notes.h" // the Notes tab: the player's own note on the game
@@ -1059,6 +1060,11 @@ static void process (menu_t *menu) {
         || menu->actions.enter || menu->actions.back || menu->actions.options || menu->actions.settings || menu->actions.lz_context) {
         clip_rest_from = get_ticks_ms(); // a button: the box comes back, the clip waits
     }
+    if (manual_reader_showing()) { // reading the manual (manual_reader.h)
+        manual_reader_process(menu);
+        clip_rest_from = get_ticks_ms();
+        return;
+    }
     if (letter_wheel_naming()) { // writing a note (Notes tab)
         letter_wheel_name_process(menu);
         return;
@@ -1109,6 +1115,11 @@ static void process (menu_t *menu) {
         return;
     }
 
+    if (menu->actions.enter && game_info_tabs_current() == GAME_INFO_TAB_MANUAL) { // the tab is the way into the reader
+        video_preview_stop(); // its memory for the pages; the clip starts again on the way back
+        manual_reader_start();
+        return;
+    }
     bool tab_used = game_info_tabs_process(menu); // on the rail up/down pick a tab and A goes in; inside, B comes back out
     if (tab_rows_stale || game_info_tabs_wants_rows()) {
         tab_rows_stale = false;
@@ -1162,6 +1173,13 @@ static void draw (menu_t *menu, surface_t *d) {
         } else if (passing_ready()) {
             ui_components_loader_draw(0.0f, "Loading ROM...");
         }
+        rdpq_detach_show();
+        return;
+    }
+
+    if (manual_reader_showing()) {
+        manual_reader_draw();
+        debug_stats_overlay_draw();
         rdpq_detach_show();
         return;
     }
@@ -1323,6 +1341,7 @@ static void draw_creating_save (float progress) {
 
 static void load (menu_t *menu) {
     debugf("Load ROM: load function called\n");
+    manual_reader_close(); // the game is about to go over its cart memory
     video_preview_stop(); // its memory and the RSP back before the game is loaded
     save_backup_before_launch(menu); // keep a copy of the save as it is before this session
     cart_load_err_t err;
@@ -1408,6 +1427,7 @@ static void load (menu_t *menu) {
 
 static void deinit (void) {
     game_start_end();
+    manual_reader_close();
     achievements_ui_close();
     logo_free();
     video_preview_stop();
@@ -1496,6 +1516,9 @@ void view_load_rom_init (menu_t *menu) {
     game_info_box_open(menu); // the box's side pictures or cartridge, after the first frame
     game_info_tabs_grey(GAME_INFO_TAB_NOTES, !game_notes_get(path_get(menu->load.rom_path), NULL, 0, NULL)); // a note: not greyed
     note_clear_asking = false;
+    if (launch || !manual_reader_open(menu->load.rom_info.game_code)) {
+        game_info_tabs_hide(GAME_INFO_TAB_MANUAL); // no manual on the card
+    }
     game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !menu->load.rom_info.settings.cheats_enabled);
     game_info_tabs_grey(GAME_INFO_TAB_SAVES, rom_info_get_save_type(&menu->load.rom_info) == SAVE_TYPE_NONE && !menu->load.rom_info.features.controller_pak);
     ui_components_context_menu_init(&restore_save_context_menu); // shut
@@ -1534,6 +1557,9 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
     if (!passing) {
         save_peek_poll(menu); // the save and the game's icons, after the first frame is up
         game_info_box_poll(); // the box's pictures, one a frame
+        if (!game_start_opening() && !menu->load_pending.rom_file) {
+            manual_reader_poll(game_info_tabs_current() == GAME_INFO_TAB_MANUAL); // its pages, while the tab or the reader shows
+        }
     }
 
     if (bar) {

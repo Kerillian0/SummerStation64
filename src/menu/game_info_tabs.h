@@ -1,7 +1,7 @@
 /**
  * @file game_info_tabs.h
  * @brief The tabs of a game's Game info screen: Overview, Details, Saves,
- *        Notes and Cheats, down the left under the cover.
+ *        Notes, Cheats and Manual, down the left under the cover.
  *
  * Two levels. On the rail (where the screen opens) ▲▼ pick a tab, its
  * content showing at once, and A goes into it. Inside a tab ▲▼ scroll it or
@@ -28,6 +28,7 @@ typedef enum {
     GAME_INFO_TAB_SAVES,
     GAME_INFO_TAB_NOTES,
     GAME_INFO_TAB_CHEATS,
+    GAME_INFO_TAB_MANUAL,   /* only for a game with one (manual_reader.h); A opens the reader */
     GAME_INFO_TABS,
 } game_info_tab_t;
 
@@ -41,6 +42,9 @@ game_info_tab_t game_info_tabs_current (void);
 
 /** Show a tab greyed in the rail (it has nothing for this game). It can still be looked at. */
 void game_info_tabs_grey (game_info_tab_t tab, bool grey);
+
+/** Leave a tab out of the rail (a game without a manual). Until the next game_info_tabs_open(). */
+void game_info_tabs_hide (game_info_tab_t tab);
 
 /** True once each time the shown tab's rows need filling (it was just opened or changed to). */
 bool game_info_tabs_wants_rows (void);

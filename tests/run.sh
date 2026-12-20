@@ -42,6 +42,12 @@ gcc -Wall -Wextra -Werror -std=gnu11 \
 "$out/save_peek_oot_test" || status=1
 
 echo
+echo "== game manuals =="
+gcc -Wall -Wextra -Werror -std=gnu11 \
+    -o "$out/manual_pak_test" "$here/manual_pak_test.c" "$here/../src/menu/manual_pak.c"
+"$out/manual_pak_test" "$here/../output/menu/manuals" || status=1
+
+echo
 echo "== hacks told from originals =="
 gcc -std=gnu11 -Wall -Werror -I"$here/../src/menu" \
     -o "$out/rom_hacks_test" "$here/rom_hacks_test.c" "$here/../src/menu/rom_hacks.c"
