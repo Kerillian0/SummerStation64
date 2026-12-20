@@ -6,7 +6,8 @@
  * profile is named. "None" (the player's initial) comes first, then the
  * pictures built into the menu file, then those in sd:/menu/avatars/. A
  * chooses, B leaves it as it was. Z, with manuals on the card, makes a new
- * one from a manual's page (manual_crop.h).
+ * one from a manual's page (manual_crop.h). START renames one of the card's
+ * pictures; the players who have it keep it.
  *
  * It is a page of Settings, not a screen of its own: Settings hands it the
  * buttons and the drawing while it is open.

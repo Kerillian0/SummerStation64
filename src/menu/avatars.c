@@ -3,6 +3,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <strings.h>
+#include <fatfs/ff.h>
 
 #include "avatars.h"
 #include "fonts.h"
@@ -140,7 +141,7 @@ int avatars_find (const char *ref) {
 }
 
 const char *avatars_label (const char *ref) {
-    static char label[LABEL_LENGTH];
+    static char label[PROFILE_PICTURE_LENGTH];
     if (!ref || !ref[0]) {
         return "None";
     }
@@ -383,6 +384,73 @@ void avatars_forget_unused (void) {
             slot_free(&slots[i]);
         }
     }
+}
+
+static bool rename_file (const char *from, const char *to) {
+    return f_rename(strip_fs_prefix((char *) from), strip_fs_prefix((char *) to)) == FR_OK;
+}
+
+avatar_rename_t avatars_rename (const char *ref, const char *name, char *new_ref, size_t size) {
+    if (strncmp(ref, "sd:", 3) != 0) {
+        return AVATAR_RENAME_FAILED;    /* one built into the menu */
+    }
+    /* The card can't end a name in a dot or a space, nor list one that starts with a dot. */
+    while (*name == ' ' || *name == '.') {
+        name++;
+    }
+    int length = (int) strlen(name);
+    while (length > 0 && (name[length - 1] == '.' || name[length - 1] == ' ')) {
+        length--;
+    }
+    if (length == 0) {
+        return AVATAR_RENAME_EMPTY;
+    }
+    if (length > AVATAR_NAME_MOST) {
+        return AVATAR_RENAME_LONG;
+    }
+    char old_ref[PROFILE_PICTURE_LENGTH], made[PROFILE_PICTURE_LENGTH], from[96], to[96];
+    snprintf(old_ref, sizeof(old_ref), "%s", ref);      /* the caller's may be avatars_ref()'s, used again below */
+    const char *ending = strrchr(old_ref, '.');
+    snprintf(made, sizeof(made), "sd:%.*s%s", length, name, ending ? ending : ".png");
+    snprintf(new_ref, size, "%s", made);
+    if (strcmp(made, old_ref) == 0) {
+        return AVATAR_RENAMED;          /* the same name */
+    }
+    snprintf(from, sizeof(from), CARD_DIR "/%s", old_ref + 3);
+    snprintf(to, sizeof(to), CARD_DIR "/%s", made + 3);
+    bool case_only = (strcasecmp(made, old_ref) == 0);
+    if (!case_only && (file_exists(to) || directory_exists(to))) {
+        return AVATAR_RENAME_TAKEN;
+    }
+    for (int i = 0; i < SLOTS; i++) {
+        if (slots[i].state != SLOT_EMPTY && strcmp(slots[i].ref, old_ref) == 0) {
+            slot_free(&slots[i]);       /* its file may be open */
+        }
+    }
+    bool ok;
+    if (case_only) {
+        /* The card takes "bowser" and "Bowser" for one name: by way of another. */
+        const char *passing = CARD_DIR "/~renaming.png";
+        ok = rename_file(from, passing);
+        if (ok && !rename_file(passing, to)) {
+            rename_file(passing, from);
+            ok = false;
+        }
+    } else {
+        ok = rename_file(from, to);
+    }
+    if (!ok) {
+        debugf("avatars: could not rename %s\n", from);
+        return AVATAR_RENAME_FAILED;
+    }
+    debugf("avatars: %s -> %s\n", from, to);
+    for (int p = 0; p < profiles_count(); p++) {
+        if (strcasecmp(profiles_picture(p), old_ref) == 0) {
+            profiles_set_picture(p, made);
+        }
+    }
+    avatars_rescan();
+    return AVATAR_RENAMED;
 }
 
 void avatars_shape_changed (void) {

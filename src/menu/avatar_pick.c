@@ -1,9 +1,11 @@
 #include <stdio.h>
+#include <string.h>
 
 #include "avatar_pick.h"
 #include "avatars.h"
 #include "fonts.h"
 #include "games_ui.h"
+#include "letter_wheel.h"
 #include "manual_crop.h"
 #include "profiles.h"
 #include "screenshot.h"
@@ -28,6 +30,8 @@ static int profile;
 static int selected;
 static int top_row;
 static bool manuals;       /* the card has some */
+static char renaming[PROFILE_PICTURE_LENGTH];   /* the picture being renamed */
+static uint64_t failed_until = 0;               /* "Couldn't rename" shows until then */
 
 void avatar_pick_open (int which) {
     avatars_rescan();
@@ -56,6 +60,42 @@ static void show_selected (void) {
     }
 }
 
+/* Only the card's pictures have a file to rename. */
+static bool can_rename (void) {
+    return strncmp(avatars_ref(selected), "sd:", 3) == 0;
+}
+
+static void renamed (menu_t *menu, const char *name) {
+    (void) menu;
+    if (!name) {
+        return;     /* given up: nothing changed */
+    }
+    char tried[104], now[PROFILE_PICTURE_LENGTH];
+    snprintf(tried, sizeof(tried), "%s", name);
+    switch (avatars_rename(renaming, tried, now, sizeof(now))) {
+        case AVATAR_RENAMED: {
+            int at = avatars_find(now);
+            selected = (at > 0) ? at : selected;
+            show_selected();
+            sound_play_effect(SFX_SETTING);
+            return;
+        }
+        case AVATAR_RENAME_TAKEN:
+            letter_wheel_file_name_begin("That name is taken", tried, renamed);
+            break;
+        case AVATAR_RENAME_LONG:
+            letter_wheel_file_name_begin("40 letters at most", tried, renamed);
+            break;
+        case AVATAR_RENAME_EMPTY:
+            letter_wheel_file_name_begin("Type a name", NULL, renamed);
+            break;
+        default:
+            failed_until = get_ticks_ms() + 3000;
+            break;
+    }
+    sound_play_effect(SFX_ERROR);
+}
+
 void avatar_pick_process (menu_t *menu) {
     if (manual_crop_active()) {
         if (manual_crop_process(menu)) {
@@ -67,6 +107,12 @@ void avatar_pick_process (menu_t *menu) {
     if (manuals && screenshot_pressed().z) {
         avatars_forget_unused();    /* a page needs the room */
         manual_crop_open(profile);
+        return;
+    }
+    if (menu->actions.settings && can_rename()) {
+        snprintf(renaming, sizeof(renaming), "%s", avatars_ref(selected));
+        letter_wheel_file_name_begin("Rename picture", avatars_label(renaming), renamed);
+        sound_play_effect(SFX_ENTER);
         return;
     }
     int count = avatars_count();
@@ -152,7 +198,12 @@ void avatar_pick_draw (void) {
     text(VISIBLE_AREA_X0, LABEL_Y, VISIBLE_AREA_WIDTH, ALIGN_CENTER, STL_DEFAULT, label);
 
     ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "A: Choose\nB: Back");
-    if (manuals) {
-        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, "Z: From a manual\n");
+    if (manuals || can_rename()) {
+        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, "%s\n%s",
+            can_rename() ? "START: Rename" : "", manuals ? "Z: From a manual" : "");
+    }
+    letter_wheel_draw();    /* the new name being spelled */
+    if (get_ticks_ms() < failed_until) {
+        ui_components_messagebox_draw("Couldn't rename the picture\non the SD card.");
     }
 }

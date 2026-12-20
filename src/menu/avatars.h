@@ -57,6 +57,20 @@ void avatars_draw (const char *ref, int x, int y, int size, color_t color, const
 /** Let go of every loaded picture that no profile uses (after the choosing grid). */
 void avatars_forget_unused (void);
 
+/**
+ * Rename a card picture's file ("sd:Bowser.png" to `name`, its ending
+ * kept), and every profile that has it goes along. The list is read again.
+ */
+typedef enum {
+    AVATAR_RENAMED,
+    AVATAR_RENAME_TAKEN,    /**< another picture has that name: nothing touched */
+    AVATAR_RENAME_LONG,     /**< longer than AVATAR_NAME_MOST */
+    AVATAR_RENAME_EMPTY,
+    AVATAR_RENAME_FAILED,   /**< the card said no */
+} avatar_rename_t;
+#define AVATAR_NAME_MOST    (40)
+avatar_rename_t avatars_rename (const char *ref, const char *name, char *new_ref, size_t size);
+
 /** The shape changed: let go of every picture, so each is cut again when next drawn. */
 void avatars_shape_changed (void);
 
