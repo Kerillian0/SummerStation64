@@ -891,7 +891,9 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
     <h1 class="page-title">Cheats</h1>
     <p>Put GameShark / Action Replay codes on the card for a game. Codes come from
       <a href="https://github.com/libretro/libretro-database" target="_blank" rel="noopener">libretro-database</a>
-      (fetched when you open a game, never bundled), or paste your own. Everything else happens in this browser.</p>
+      (fetched when you open a game), or paste your own. Everything else happens in this browser.</p>
+    <p class="hint">From v0.7 the menu comes with up to 50 cheats each for 377 games, picked on the console with no card work: see
+      <a href="#guide-cheats">Cheats</a> in the Guide. This page is for everything else: the full lists, hacks, and codes of your own.</p>
   </header>
 
   <div class="panel">
@@ -927,7 +929,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <span class="status" id="chtSourceStatus"></span>
       </div>
       <p class="hint">Tick the cheats to put on the card; on the console, Game info's <b>Cheats</b> tab lists them to switch on and off. Keep any <b>enable code</b> ("Must be on", codes starting F1, FF, EE or DE)
-        ticked when a list has one. Codes that need a button held may not work yet. At most 64 code lines in all.</p>
+        ticked when a list has one. At most 64 code lines in all.</p>
       <div class="line" style="margin-top:8px">
         <input type="text" id="chtFilter" placeholder="Search codes" aria-label="Search codes" style="max-width:280px">
         <span class="status" id="chtCount"></span>
@@ -1152,18 +1154,38 @@ short-desc = Mario explores Princess Peach's castle.</code></pre>
     <section id="guide-cheats">
       <h2><i style="background:var(--n-green)"></i>Cheats</h2>
       <p>The menu runs <b>GameShark</b> and <b>Action Replay</b> codes. They need the <b>Expansion Pak</b> (the codes live in
-        its memory). The cart doesn't come with any: each game's codes go in a small text file beside it.</p>
+        its memory). From v0.7 the menu comes with up to 50 cheats each for 377 games; the Companion can add more.</p>
+      <h3>The menu's own cheats</h3>
+      <ol>
+        <li><b>Open the list.</b> In the game's Game info, go down to the <b>Cheats</b> tab, press <b>A</b> and pick
+          <b>Add cheats...</b></li>
+        <li><b>Tick the ones you want</b> and press <b>B</b>. They show on the Cheats tab, switched on.</li>
+        <li><b>Play.</b> The cheats that are on run from the start.</li>
+      </ol>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Button</th><th>In the list</th></tr></thead>
+        <tbody>
+          <tr><td>A</td><td>Tick or untick a cheat. Unticking takes it off the Cheats tab</td></tr>
+          <tr><td>Up / Down</td><td>Move; C-up and C-down go a page at a time</td></tr>
+          <tr><td>L / R</td><td>The previous or next group</td></tr>
+          <tr><td>Z</td><td>Find cheats by words, such as <i>moon</i>. <b>B</b> then shows them all again</td></tr>
+          <tr><td>B</td><td>Save and go back</td></tr>
+        </tbody>
+      </table></div>
+      <p>On the Cheats tab, <b>A</b> switches a cheat on or off; leaving the tab saves them. Switching any cheat on turns
+        <b>Use Cheats</b> on for the game; switching them all off turns it off. An orange <b>Cheats</b> badge shows on the page
+        while they're on. If a game needs a code that must always be on, the menu adds it by itself.</p>
+      <p>The cheats are picked from <a href="https://github.com/libretro/libretro-database" target="_blank" rel="noopener">libretro-database</a>
+        (CC-BY-SA 4.0). They haven't all been tried: if one does nothing or upsets the game, switch it off.</p>
+      <h3>More cheats, from the Companion</h3>
       <ol>
         <li><b>Put codes on the card.</b> Open the <a href="#cheats">Cheats</a> tab, pick the card and a game. The page fetches
           that game's codes from <a href="https://github.com/libretro/libretro-database" target="_blank" rel="noopener">libretro-database</a>;
           tick the ones you want (and any <b>enable code</b> the list has), or paste codes from elsewhere, such as
           <a href="https://gamehacking.org" target="_blank" rel="noopener">GameHacking.org</a>. <b>Save to card</b> writes
           <code>Game.datel</code> beside the game.</li>
-        <li><b>Switch them on.</b> On the console, open the game's Game info, go down to the <b>Cheats</b> tab and press <b>A</b>: each of the
-          game's cheats is a row, and <b>A</b> switches it on or off; leaving the tab saves them. Switching any cheat on
-          turns <b>Use Cheats</b> on for the game; switching them all off turns it off. An orange <b>Cheats</b> badge
-          shows on the page while they're on.</li>
-        <li><b>Play.</b> The cheats that are on run from the start.</li>
+        <li><b>Switch them on.</b> On the console they are rows on the game's <b>Cheats</b> tab, beside any you ticked in the
+          menu's own list.</li>
       </ol>
       <h3>By hand</h3>
       <p>The file is named like the game with <code>.datel</code> at the end (<code>Super Mario 64 (USA).z64</code> →
@@ -1174,10 +1196,17 @@ short-desc = Mario explores Princess Peach's castle.</code></pre>
       <p>A line starting <code>:</code> is a code switched off (the console's list writes these); <code>#</code> starts a
         comment. To type codes in on the console, turn on <b>Settings &gt; Look &gt; Game Info &gt; Advanced Game Options</b>: Game
         info's Options (<b>Z</b>) then has the <b>Datel Code Editor</b>.</p>
+      <div class="qa"><b>A game has no "Add cheats..." row</b>
+        <p>The row needs the Expansion Pak and a list for that exact version of the game: cheat codes differ between regions and
+          revisions. It's also left out for hacks, as the original game's codes could crash them; the
+          <a href="#cheats">Cheats</a> tab here can still give a hack codes made for it.</p></div>
+      <div class="qa"><b>"That's more than a game can run at once"</b>
+        <p>A game runs up to 64 code lines at once, and some cheats take many. Untick a cheat, or switch one off on the Cheats
+          tab: from v0.7, switched-off ones don't count.</p></div>
       <div class="qa"><b>A cheat doesn't work</b>
-        <p>Keep the list's enable code ticked ("Must be on", or codes starting F1, FF or EE). Codes that need a button held
-          (starting D0 to D3) may not work yet, and codes starting DE are skipped. The menu reads up to 64 code lines per
-          game. Some games, mostly new homebrew, can't take cheats at all. Codes from a list made for another region or
+        <p>If its name says to hold a button, hold it while you play. For codes from the Companion or your own, keep the list's
+          enable code ticked ("Must be on", or codes starting F1, FF or EE). Codes for a GameShark's own button (starting 88 or
+          89) and codes starting DE are skipped. Some games, mostly new homebrew, can't take cheats at all. Codes from a list made for another region or
           version of the game usually don't work: pick the list that matches your copy.</p></div>
     </section>
 

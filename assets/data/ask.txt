@@ -160,10 +160,17 @@ q How do I play 64DD disks?
 a Put the .ndd files in a folder and add it to Games. They show under the 64DD filter step.
 a A disk that adds to a cartridge game (F-Zero X's Expansion Kit) pairs with it by itself when the cartridge is in a Games folder. Z on the disk picks a cartridge by hand.
 q How do I use cheats?
-a They need the Expansion Pak. The Companion's Cheats tab writes a game's codes to a .datel file beside it.
-a Then on the game's Game info, go down to the Cheats tab and press A: each cheat is a row, and A switches it on or off. They run from the start.
+a They need the Expansion Pak. On Game info, go down to the Cheats tab, press A and pick "Add cheats...". Tick the ones you want with A, then press B.
+a They show on the Cheats tab, already on, and run when the game starts. A on one there switches it off or on again.
+a In the list, L and R change group, C-up and C-down go a page, and Z finds cheats by words.
+q There's no "Add cheats..." for my game.
+a I have cheats for 377 games, but codes only fit the exact version they were made for, so some regions and revisions have none. Hacks have none either: the original game's codes could crash them.
+a The Companion's Cheats tab can add others: it writes a game's codes to a .datel file beside it, and they show on the same Cheats tab.
 q A cheat doesn't work.
-a Keep the list's enable code on ("Must be on"). Codes for another region or version usually don't work: pick the list matching your copy. Some homebrew can't take cheats at all.
+a If its name says to hold a button, hold it while you play. Some codes are simply bad: switch that one off and try another.
+a Added it with the Companion? Keep the list's enable code ("Must be on"), and pick the list matching your copy: codes for another region or version usually don't work. Some homebrew can't take cheats at all.
+q It says that's more than can run.
+a A game can run 64 lines of codes at once, and some cheats take many. Untick one, or switch one off on the Cheats tab: those don't count.
 q Can I play NES, SNES, Game Boy?
 a Yes, with emulators: put them in menu/emulators/ on the card (neon64bu.rom for NES, sodium64.z64 for SNES, gb.v64 and gbc.v64 for Game Boy).
 a Put the games in a Games folder and add the Retro tab in Settings > Games > Tabs. Their art goes in menu/metadata/nes/ (or snes, gb, gbc).
