@@ -69,6 +69,9 @@ void set_cheat_codes(cheat_file_code_t *cheats);
  */
 void load_cheats_from_file(char *path);
 
+/** SummerStation64: the same, leaving out the switched-off ones, so they don't take room from the others. */
+void load_switched_on_cheats(char *path);
+
 /** * @brief Save cheats to a file.
  * 
  * @param path Path to the file where cheat codes should be saved.

@@ -1,0 +1,2856 @@
+# The well-known games' essential cheats, picked by hand (at most 50 a game).
+# make_cheats.py reads this; games not here get theirs from its rules.
+#
+# = Game title        its No-Intro name up to the " ("; "A | B" when regions differ
+# [group]
+# Source name > Name shown        "A | B" takes the first one a version has
+# @ Car: % = A | B | C            shows A, B and C as "Car: A" and so on
+# - Source name                   never shown
+#
+# Games whose list is 50 cheats or fewer get all of it: lines here only put
+# theirs first and give them better names.
+
+= Super Mario 64
+[stay alive]
+Infinite Energy/Breath | Infinite Health > Infinite Health and Air
+Always Invulnerable To Most Things > Invincible
+Infinite Lives
+Invincible When Falling From Very High | Always Land Safely From Any Height > No Damage From Falling
+Walk On Lava
+Walk On Quicksand
+Never Get Crushed By Thwomp/Whomp > Never Crushed by Thwomps and Whomps
+Can't Be Grabbed By Big Bomb-omb > Big Bob-omb Can't Grab You
+Wind Has No Effect On You
+[unlocked]
+Have All Normal Stars (120) | Have All Normal Stars > Have All 120 Stars
+All Star-Sealed Doors Unlock Without Any Stars > Star Doors Open Without Stars
+Have Key To Basement
+Have Key To Second Floor
+All 3 Switches Are Activated > All 3 Cap Switches Pressed
+Cannon Always Open > Cannons Always Open
+Have Maxed Out Coin Records For All Levels > Best Coin Record in Every Level
+Always Have 8 Red Coins On Bowser Levels > 8 Red Coins in Bowser Levels
+No Red Coins Needed > Red Coin Star Needs No Coins
+Exit Option Enabled On Pause Menu While Moving > Exit Course While Moving
+[power]
+L Button For Moon Jump > Moon Jump (hold L)
+Improved L Button To Levitate Code > Levitate
+Mega Jump
+Instant Triple Jump
+Can Always Fly On Triple Jump > Triple Jump Always Flies
+Infinite Cap Usage > Caps Never Run Out
+Picking Up Any Cap Gives You All 3 Powers > Any Cap Gives All 3 Powers
+Quick Long Jump
+Fast Butt Stomp > Fast Ground Pound
+Mario Is A Bit Faster And Climbs Hills > Mario Runs a Bit Faster
+Hills Don't Slow You Down
+Always Kill Enemies On Contact > Enemies Die When Touched
+1-Hit Kills Dark Bowser > Dark World Bowser: One Hit
+1-Hit Kills Fire Sea/Sky Bowser > Fire Sea and Sky Bowser: One Hit
+Stop Timer On Princess Slide > Princess Slide Timer Stopped
+0'00''0 Time In All Races > Races Finish at 0'00"0
+Press L To Stop Time > Stop Time
+[fun]
+Play as Yoshi (only works outside of castle) | Play As Yoshi While Outside Castle > Play as Yoshi (castle grounds)
+Play as a Star | Play As Star > Play as a Star
+Giant Mario
+Tiny Mario
+Always Look Metallic > Mario Is Always Metal
+Invisible Mario/Holding Hat > Invisible Mario, Cap in Hand
+Press Up For A Shell > Shell to Ride
+Fire Mario > Fire Mario Colors
+Somewhat-Looking Luigi > Luigi Colors
+See Mario's Breath
+Skip Intro
+Skip Level Intros
+Widescreen
+
+= Mario Kart 64
+[win]
+P1 Instant Win
+P2 Instant Win
+Start In 1st Starting Position > Start in First Place
+No Laps To Race P1 > P1 No Laps to Race
+Stop Timer
+P1 Infinite Balloons
+P2 Infinite Balloons
+CPU Racers Just Sit There > Other Racers Don't Move
+CPU Racers Never Use Items > Other Racers Never Use Items
+[unlocked]
+Only Use PRESS B FOR ALL GOLDCUP > All Gold Cups (press B)
+Have Extra Option Open > Extra Mode Open
+Mirror Mode Flag > Mirror Mode
+Mario Kart 300 CC Cup > 300 cc Cup
+All Players Can Choose The Same Character > Everyone Can Pick the Same Racer
+4 Player Grand Prix > Four-Player Grand Prix
+[power]
+P1 Moon Jump
+Super Acceleration From A Standing Start > Super Fast Start
+Always Mushroom Boosting > Always Mushroom Boosting
+Cruise Control P1 > P1 Cruise Control
+Drive Through Walls
+P1 Never Gets Stuck
+Players Don't Tumble
+Lakitu Never Comes To Rescue Kart When Stuck > Lakitu Never Picks You Up
+Weapons Have No Effect > Items Have No Effect on Karts
+Bananna Peels Have No Effect > Bananas Have No Effect
+Green Shells Have No Effect
+Red/Blue Shells And Stars Have No Effect > Red and Blue Shells Have No Effect
+[fun]
+No Items
+P1 Always The Bomb > P1 Is Always a Bomb
+P1 Is Computer Controled | Automatic Mario > The Game Drives for P1
+Rainbow Road Has No Walls
+Outer Space Mode
+Invisible Racers
+Mario Kart Slow-Mo Cup > Slow Motion
+Widescreen
+
+= Legend of Zelda, The - Ocarina of Time
+[stay alive]
+Infinite Energy | Infinite Health (ASM) > Infinite Health
+Totally Invincible > Invincible
+Infinite Magic
+Nayru's Love Always On
+Double Defense Power > Double Defense
+[never run out]
+Infinite Rupees
+Have Arrows/Infinite Arrows > Infinite Arrows
+Have Bombs/Infinite Bombs > Infinite Bombs
+Have Bombchus/Infinite Bombchu's > Infinite Bombchus
+Have Deku Nuts/Infinite Deku Nuts > Infinite Deku Nuts
+Have Deku Stick/Infinite Deku Sticks > Infinite Deku Sticks
+Have Slingshot/Infinite Slingshots > Infinite Slingshot Seeds
+Infinite Magic Beans
+Infinite Carrots Geurdo Valley/Hyrule Field > Infinite Carrots (Hyrule Field, Gerudo Valley)
+[have it]
+All Equipment
+All Quest/Status Items > All Medallions, Stones and Songs
+Max Heart > 20 Hearts
+Max Skulltulas Killed > 100 Gold Skulltulas
+Have Big Key, Compass, & Map > Boss Key, Compass and Map
+Giant Wallet > Giant's Wallet
+Golden Gauntlet + 2nd Bomb Bag + 2nd Quiver + Golden Scale > Gold Gauntlets, Gold Scale, Bigger Bags
+Turn Giant's Knife Into Biggoron's Sword > Giant's Knife Becomes Biggoron's Sword
+Have Ocarina of Time
+Always Have Hookshot > Have Hookshot
+Always Have Longshot > Have Longshot
+Always Have Boomerang > Have Boomerang
+Always Have Lens of Truth > Have Lens of Truth
+Always Have Megaton Hammer > Have Megaton Hammer
+Have Din's Fire (MP6) > Have Din's Fire
+Have Fairie's Wind (MP6) > Have Farore's Wind
+Have Nayru's Love (MP12) > Have Nayru's Love
+Have Fire Arrow (MP2) > Have Fire Arrows
+Have Ice Arrow (MP2) > Have Ice Arrows
+[power]
+L Button For Moon Jump > Moon Jump
+Turbo Mode > Run Fast
+Walk Through Walls / Climb Most Steep Hills > Walk Through Walls
+L Button for Health Refill > Refill Health
+L Button for Fast Time Flow > Time Passes Fast
+Hover Boots Last While Holding L & R Buttons > Hover Boots Last (hold L+R)
+Use Any Item In Most Houses > Use Items in Most Houses
+Use The Boomerang As Adult Link > Adult Link Can Use the Boomerang
+Swim Everywhere
+[fun]
+Skip Opening Cutscene
+Enable Level Select > Level Select
+Have 2 Links > Two Links
+Make Dark Link Appear In ToT > Dark Link in the Temple of Time
+Dark Blue Tunic
+Dark Red Tunic
+Big Epona (Hyrule Field Only) > Big Epona (Hyrule Field)
+Link Rides Horse Sideways > Link Rides Epona Sideways
+
+= Legend of Zelda, The - Majora's Mask
+[stay alive]
+Max Infinite Health > Infinite Health and Most Hearts
+Disable 3-day Timer > Three-Day Timer Stopped
+[have it]
+Enable All Owl Statues > All Owl Statues
+Complete Bomber's Notebook > Complete Bombers' Notebook
+Have Ocarina Of Time > Have Ocarina of Time
+Have Hero's Bow
+Have Fire Arrow (MP2) > Have Fire Arrows
+Have Ice Arrow (MP2) > Have Ice Arrows
+Have Bomb > Have Bombs
+Have Bombchu > Have Bombchus
+Have Deku Stick > Have Deku Sticks
+Have Deku Nut > Have Deku Nuts
+Have Magic Beans
+Have Powder Keg
+Have Pictograph Box
+Have Lens Of Truth > Have Lens of Truth
+Have Hookshot
+[masks]
+Have Deku Mask > Deku Mask
+Have Goron Mask > Goron Mask
+Have Zora Mask > Zora Mask
+Have Fierce Deity's Mask > Fierce Deity's Mask
+Have Giant's Mask > Giant's Mask
+Have Bunny Hood > Bunny Hood
+Have Blast Mask > Blast Mask
+Have Stone Mask > Stone Mask
+Have Great Fairy's Mask > Great Fairy's Mask
+Have Keaton Mask > Keaton Mask
+Have Breman Mask > Bremen Mask
+Have Don Gero's Mask > Don Gero's Mask
+Have Mask of Scents > Mask of Scents
+Have Romani's Mask > Romani's Mask
+Have Circus Leader's Mask > Circus Leader's Mask
+Have Kafei's Mask > Kafei's Mask
+Have Couple Mask > Couple's Mask
+Have Mask of Truth > Mask of Truth
+Have Postman's Mask > Postman's Hat
+Have All-Night Mask > All-Night Mask
+Have Kamaro's Mask > Kamaro's Mask
+Have Gibdo Mask > Gibdo Mask
+Have Garo's Mask > Garo's Mask
+Have Captain's Hat > Captain's Hat
+[fun]
+Hookshot Grabs Anything It Can Reach | Hookshot/Longshot Grabs Anything It Can Reach > Hookshot Grabs Anything
+
+= GoldenEye 007
+[stay alive]
+Invincible
+Improved Infinite Health For 007 Mode > Infinite Health in 007 Mode
+Infinite Health & Armor P1 > P1 Infinite Health and Armor
+[never run out]
+Infinite Ammo (All Levels) | Infinite Ammo For All Guns | Infinite Ammo > Infinite Ammo
+Infinite Ammo For Tank > Infinite Tank Shells
+Infinite Time On Train
+Always Have 00:00 Time (All Levels) > Timer Stays at 00:00
+[unlocked]
+Level Select > All Levels Open
+Have 19 In-Game Cheats Permanently | Get Some In-Game Cheats Permanently > In-Game Cheats Unlocked
+All Guns
+P1 Start With All Guns > P1 All Guns in Multiplayer
+P2 Start With All Guns > P2 All Guns in Multiplayer
+Have All 64 Players > All 64 Multiplayer Characters
+Unlock/Lock Doors > Unlock Doors
+[power]
+Quick Weapon Change & Rapid Fire
+Very Good and Very Fast Rapid Fire | Rapid Fire > Rapid Fire
+All Guns Are Accurate
+All Guns Are Silenced
+All Guns Can Shoot Through Objects, Guards, Doors, etc > Shoot Through Doors and Objects
+Fast Bond
+Bond Can Fly Mode | Flying Bond > Bond Can Fly
+Extra Ammo
+[fun]
+Turbo Mode Cheat | Turbo Mode > Turbo Mode
+DK Mode Cheat | DK Mode > DK Mode
+Tiny Bond Cheat | Tiny Bond > Tiny Bond
+Paint Ball Cheat > Paintball Mode
+Fast Animation Cheat | Fast Animation > Fast Animation
+Moon Gravity
+Slow Motion
+Fat Mode
+Paper-Flat People > Paper People
+Giant Guards
+Enemies Have Super Weapons
+Invisible Guns | Invisible Weapons > Invisible Guns
+Line Mode
+Invincible Enemies
+Debug Mode
+
+= Perfect Dark
+[stay alive]
+Infinite Health (All Levels) > Infinite Health
+Infinite Shields
+Never Die From Falling
+[never run out]
+Infinite Ammo On Clip All Guns (All Levels) | Infinite Ammo Both Guns > Infinite Ammo, Never Reload
+Infinite Reloads (All Levels - No Cheat) > Infinite Spare Ammo
+Infinite Laptop Sentry Ammo > Infinite Laptop Sentry Ammo
+Infinite Ammo Firing Range > Infinite Ammo in the Firing Range
+Infinite Psychosis Gun Ammo
+Infinite Cloaking
+Infinite Time
+[unlocked]
+All Missions Complete
+All Challenges Finished (Extras Unlocked) > All Challenges Finished
+All Arenas Unlocked
+All Levels > All Levels Open
+Have All Combat Sim Cheats > All Combat Simulator Cheats
+Have Solo/Co-Op Cheats > All Solo and Co-Op Cheats
+Have Classic Weapons Cheats > Classic Weapons Cheats
+Unlock All Simulant Types, Unlock 1-Hit Kills > All Simulants, One-Hit Kills
+Unlock Have 8 Simulants > Eight Simulants
+All Gold In Firing Range
+Have All Weapons In Firing Range > All Weapons in the Firing Range
+All Stars On Co-Op Missions
+Unlock Perfect Darkness Cheat
+Unlock Golden Magnum Set
+[power]
+All Guns (All Levels - No Cheat) | Have All Guns > Have All Guns
+Press L For Double Guns > Double Guns
+Moon Jump (Press B) > Moon Jump (hold B)
+Walk Thru Walls > Walk Through Walls
+Have X-Ray Scope For All Weapons (Press L/R) > X-Ray Scope on All Guns (press L/R)
+All Guns Fire Armor Piercing Rounds > Armor-Piercing Rounds in All Guns
+Cloaking Device Activated > Cloaked
+Fast Joanna
+CMP150's Rapid Fire > CMP150 Rapid Fire
+Cyclone's Rapid Fire > Cyclone Rapid Fire
+Callisto NTG's Rapid Fire > Callisto NTG Rapid Fire
+SuperDragon's Rapid Fire > SuperDragon Rapid Fire
+[fun]
+Unlock Perfect Menu > Perfect Menu Open
+Slow Motion
+Super Pushing Power, Push A Hovercrate > Super Pushing Power
+
+= Donkey Kong 64
+[stay alive]
+Better Infinite Health | Infinite Health > Infinite Health
+[never run out]
+Infinite Ammo (Donkey Kong)
+Infinite Homing Ammo
+Infinite Oranges (Donkey Kong) > Infinite Oranges
+Infinite Crystal Coconuts
+Infinite Banana Camera Film
+Max Coins
+[have it]
+Have Moves > Have All Moves
+Have Weapon | Have Weapons > Have Weapons
+Have Musical Instrument > Have Musical Instruments
+Max Magical Instruments > Instruments Always Full
+All Gold Bananas - Jungle Japes > All Golden Bananas: Jungle Japes
+All Gold Bananas - Angry Aztec > All Golden Bananas: Angry Aztec
+All Gold Bananas - Frantic Factory > All Golden Bananas: Frantic Factory
+All Gold Bananas - Gloomy Galleon > All Golden Bananas: Gloomy Galleon
+All Gold Bananas - Fungi Forest > All Golden Bananas: Fungi Forest
+All Gold Bananas - Crystal Caves > All Golden Bananas: Crystal Caves
+All Gold Bananas - Creepy Castle > All Golden Bananas: Creepy Castle
+All Gold Bananas - DK Isles > All Golden Bananas: DK Isles
+[power]
+Moon Jump - DK Isles > Moon Jump (DK Isles)
+No Collisions (Walk Through Walls) > Walk Through Walls
+[fun]
+Play As Rhino > Play as Rambi
+Play As Parrot > Play as Squawks
+Play as Krusha in Versus Mode > Krusha in Battles
+Kong Scares Enemies
+Always Moonwalk/Strafe > Moonwalk
+Turn Off Pop-Up DK Initials > No DK Initials Pop-Up
+Light Kong
+Tan Kong
+
+= Banjo-Kazooie
+[stay alive]
+Infinite Health
+Invincible
+Infinite Lives
+Infinite Air
+[never run out]
+Infinite Eggs
+Infinite Red Feathers
+Infinite Gold Feathers
+Infinite Mumbo Tokens
+Infinite Blubbers Gold > Infinite Blubber's Gold
+Infinite Oranges
+Infinite Jokers (On Gruntys Board Game) > Infinite Jokers on Grunty's Board
+Infinite Time On Jigsaw Puzzles
+Time Is Always 00:00.00
+[unlocked]
+Game 100% Complete
+Extra Jiggies
+You have 99 Notes | Extra Notes > 99 Notes
+Always Have All Jinjos
+Have Red Honeycombs
+Have All Secret Items | Can get all Secrets > All Stop 'n' Swop Items
+Enable Beak Buster Attack > Know the Beak Buster
+Enable Kazooie Stilt Walk > Know the Talon Trot
+[power]
+L Button For Moon Jump > Moon Jump
+Mega Jump
+Take Off And Fly From Anywhere > Fly From Anywhere
+Do Shock Spring Jump From Anywhere > Shock Spring Jump Anywhere
+Banjo Glides
+Walk through Walls > Walk Through Walls
+Have Swamp Boots (Invisible) > Wading Boots Always On
+Only Need 1 Twinkle To Win The Mini Game > Twinklies: Only One Needed
+Easy Win For You > Easy Win Against Mr. Vile
+
+= Banjo-Tooie
+[stay alive]
+Infinite Energy > Infinite Health
+Infinite Air
+No High Falls > No Damage From Falling
+Walk Thru Enemies And Items > Walk Through Enemies and Items
+[never run out]
+Infinite Eggs, Feathers, All Items
+Infinite Egg Ammo
+Infinite Clockwork Time > Clockwork Kazooie Never Runs Out
+Uncapped Blue Egg Shots
+Uncapped Grenade Egg Shots
+[have it]
+Enable All Moves | Have All Moves - Press Top D-Pad > Have All Moves
+Have Dragon Kazooie
+Finished Game
+Broken Egg Access > All Egg Types Open
+Access Golden Eggs and Mine Eggs > Golden and Mine Eggs
+Have LOTS Blue Eggs > Lots of Blue Eggs
+Have LOTS Fire Eggs > Lots of Fire Eggs
+Have LOTS Ice Eggs > Lots of Ice Eggs
+Have LOTS Grenade Eggs > Lots of Grenade Eggs
+Have LOTS Clockwork Eggs > Lots of Clockwork Eggs
+Free Jamjars techniques > Jamjars' Moves Need No Notes
+[power]
+Moon Jump - Hold C-Up > Moon Jump (hold C-Up)
+Fly At Anytime - Hold D-Up > Fly Anytime (hold D-Up)
+Shock Spring At Anytime - Hold D-Down > Shock Spring Anytime (hold D-Down)
+Feathery Flap Midair Jumps > Jump Again in Mid-Air
+Always Springy Steps On Trotting > Talon Trot Always Springy
+Swim Anywhere
+Walk Underwater
+Walk On Walls
+Walk On Water
+No Sliding On Slopes
+Instant Turning
+Freeze Time
+[fun]
+Normal Kazooie Breathes Fire
+Baddies Always On Fire
+Bonus Large Head > Big Head
+Bonus Tiny Head > Tiny Head
+Bonus Large Feet > Big Feet
+Bonus Large Hands > Big Hands
+Bonus Long Torso > Long Body
+Bonus Big Kazooie Head > Big Kazooie Head
+Bonus Big Kazooie Wings > Big Kazooie Wings
+Bottle's Revenge Mode > Bottles' Revenge Mode
+Restore BK Jump Sounds > Banjo-Kazooie's Jump Sounds
+Stop Motion Animations > Stop-Motion Movement
+Anamorphic Widescreen > Widescreen
+
+= Star Fox 64 | Lylat Wars
+[stay alive]
+Infinite Energy | Infinite Health (All Levels) > Infinite Shield
+Infinite Lives
+Infinite Health (Peppy, Slippy, and Falco) > Teammates Never Go Down
+Never Lose Wings
+Start Out With Long Life | Have Full Lifebar/Start With 2 Gold Rings > Start With a Long Shield Bar
+[never run out]
+Infinite Smart Bombs | Never Lose Bombs > Infinite Smart Bombs
+Infinite Dual Blue Lasers > Always Twin Blue Lasers
+Infinite Boost P1 | Infinite Boost (Alternate Method) > Infinite Boost
+Infinite Boost (Braking) > Infinite Braking
+Infinite Boost (U-Turns) > Infinite U-Turns
+Infinite Boost (Backflips) > Infinite Somersaults
+Infinite Boost (Tank) > Infinite Boost in the Landmaster
+Infinite Boost (Sub) > Infinite Boost in the Blue-Marine
+Infinite Time In Time Trial
+[unlocked]
+Have All Medals
+Maximum Kills
+Always Go To Sound Select In Menu > Sound Test Open
+[power]
+P1 Rapid Fire > Rapid Fire
+Reflector Always On > Always Deflect Shots
+All Major Bosses Have One Hit Left > Big Bosses: One Hit Left
+Crew Never Gets Chased > Teammates Never Get Chased
+Stop Real Fortuna/Katina Timer! Fixed | Stop Real Fortuna/Katina Timer! > Fortuna, Katina Timer Stopped
+Moon Jump for Fox (L button) > Fox on Foot: Moon Jump (hold L)
+P1 Has Infinite Bombs > Battle: P1 Infinite Bombs
+P2 Has Infinite Bombs > Battle: P2 Infinite Bombs
+2P Has Infinite Armor > Battle: P2 Infinite Shield
+P2 Rapid Fire > Battle: P2 Rapid Fire
+[fun]
+Corneria Is Covered In Snow > Snow on Corneria
+Always Have No Fog > No Fog
+Camera Far > Camera Further Back
+Play Upside Down
+Big Mode
+Don't View Any Character Text > No Radio Messages
+
+= Super Smash Bros.
+[stay alive]
+Infinite Health P1 (All Levels, All Modes) > P1 Infinite Health
+Infinite Lives P1 > P1 Infinite Lives
+Infinite Lives P2 > P2 Infinite Lives
+Invincible/Untouchable P1 > P1 Can't Be Touched
+Infinite Time
+[unlocked]
+Enable All Hidden Characters > All Characters Unlocked
+Enable All Prizes > Everything Unlocked
+Level Select
+Debug Menus
+[power]
+Super Strong > P1 Super Strong
+Weak Enemies
+Hit Anywhere > Hits Land From Anywhere
+Infinite Bullets On Raygun > Infinite Ray Gun Shots
+Skip Straight To Master Hand
+Millions Of Points
+Always Get Pacifist (60,000 points) > Always Get Pacifist Bonus
+[items and stages]
+Item Shower
+Press Down On Control Pad To Make Items Appear In Random Spots > Items Appear (press D-Down)
+Tornadoes/ Wind Always ON > Hyrule Castle: Tornado Always On
+(Sector Z) Arwings Always ON > Sector Z: Arwing Always There
+(Planet Zebes) Acid Always Down > Planet Zebes: Acid Always Low
+Platforms Don't Fall In Mushroom Kingdom > Mushroom Kingdom: Platforms Don't Fall
+[fun]
+Improved Super Mario Code | Play As Super Mario > Play as Giant Mario
+Play As Invisible Mario > Invisible Mario
+Giant DK
+Metal Mario > P1 Plays as Metal Mario
+Master Hand > P1 Plays as Master Hand
+Camera Zooms Out Farther When You Press Start > Pause Camera Zooms Out Further
+Widescreen
+
+= Diddy Kong Racing
+[unlocked]
+Have 47 Balloons/All Characters > 47 Balloons, All Characters
+Have All Trophies
+Have All Keys
+Have All Amulets
+Have Drumstick
+All Time Trials Complete
+[win]
+Everyone Always Has 50 Bananas
+Always Have 50 Bananas (Ancient Lake)
+Always Have 8 Coins In Fossil Canyon > 8 Silver Coins in Fossil Canyon
+Dino Boss Cannot Move > Tricky Can't Move
+Octo Boss Cannot Move > Bubbler Can't Move
+[power]
+Get Upgraded Items In One Balloon > Best Item From One Balloon
+Press Up For A Homing Missile > Homing Missile (press D-Up)
+Press Right For A Bubble > Bubble (press D-Right)
+Press Down For A Lightning Shield > Shield (press D-Down)
+Press Left For A Green Magnet > Magnet (press D-Left)
+Press L For A Purple Rocket Booster > Best Boost (press L)
+Press Z+Up For 127 Of Whatever Item You Have > 127 of Your Item (press Z+D-Up)
+Drive Fast On Land When Using Car > Car Is Fast off the Road
+Drive Fast In Water When Using Car > Car Is Fast in Water
+Drive Fast On Land When Using Hovercraft > Hovercraft Is Fast on Land
+Use Brake In Plane To Fly Fast Over Land > Plane Is Fast When Braking
+[fun]
+Always Use Plane In Tracks Mode Only > Tracks Mode: Always Plane
+Always Use Hover In Tracks Mode Only > Tracks Mode: Always Hovercraft
+Always Use Car In Tracks Mode Only > Tracks Mode: Always Car
+Play As Rhino Boss P1 > P1 Plays as Tricky
+Play As Walrus Boss P1 > P1 Plays as Bluey
+
+= Paper Mario
+[stay alive]
+Infinite HP
+Max HP
+Infinite FP | FP Never Decreases > Infinite FP
+Max FP
+Infinite Star Spirits > Infinite Star Power
+[never run out]
+Infinite Coins
+Max Star Pieces
+Max BP
+No Badge Limit Useage > Badges Need No BP
+[have it]
+All Badges
+Level 27
+Quick Level Gain > Level Up After Every Battle
+Have All Star Spirits
+Have Goombario
+Have Kooper
+Have Bombette
+Have Parakarry
+Have Bow
+Have Watt
+Have Sushie
+Have Lakilester
+Ultra Rank Goombario
+Ultra Rank Kooper
+Ultra Rank Bombette
+Ultra Rank Parakarry
+Ultra Rank Bow
+Ultra Rank Watt
+Ultra Rank Sushie
+Ultra Rank Lakilester
+Chuck Quizmo Quiz 100% Complete! > Chuck Quizmo: Every Quiz Done
+[power]
+Moon Jump
+Walk Through Walls (Hold R) | Walk Though Walls > Walk Through Walls (hold R)
+Stop Game Time > Play Time Stopped
+Widescreen
+
+= Turok - Dinosaur Hunter
+[stay alive]
+Invincible
+Infinite Health
+Infinite Lives
+Infinite Air
+Infinite Body Armor
+Take Half Damage
+[never run out]
+Infinite Ammo For All Weapons > Infinite Ammo
+Infinite Gems
+Infinite Item Pickups > Pickups Never Run Out
+Stop Training Mode Timer > Training Timer Stopped
+[have it]
+Levels 1-8 All Main Keys | All Keys > All Level Keys
+All Weapons On > All Weapons
+All Map On > Whole Map Shown
+Always Have Backpack For Bullets > Backpack for Bullets
+Always Have Backpack For Shells > Backpack for Shells
+Have Chronoscepter
+Have Fusion Cannon
+Have Particle Accelerator
+Have Quad Rocket Launcher
+Have Alien Weapon
+Have Pulse Rifle
+Have Mini Gun
+Have Grenade Launcher
+Have Assault Rifle
+Have Automatic Shotgun
+Have Shotgun
+[power]
+Moon Jump
+Fly Mode On > Fly Mode
+Rapid Fire
+All Enemies Die In 1 Hit > Enemies Die in One Hit
+Gain Health When Taking Damage > Damage Heals You
+Open 1st Gate In Level 1 > First Gate in Level 1 Open
+[fun]
+Tiny Enemy Mode On > Tiny Enemies
+Big Head Sesh On > Big Heads
+Screen Doesn't Turn Red When You Take Damage > No Red Flash When Hurt
+
+= Turok 2 - Seeds of Evil
+[stay alive]
+Invincible
+No Damage From Being Underwater Too Long > Infinite Air
+Infinite Health Refills At Save Points
+[never run out]
+Infinite Ammo (All Guns) > Infinite Ammo
+Infinite Ammo Refills At Save Points
+Infinite Flare Gun > Infinite Flares
+99 Gems > 99 Life Forces
+[have it]
+Have All Weapons
+Have Cerebral Bore #2 > Have Cerebral Bore
+Have Gate Keys
+Have Graveyard Keys
+Have Cave Keys
+Have Satchel Charges
+Have Power Cells
+Have Breath of Life
+Have Eye of Truth
+Have Leap of Faith
+Have Whispers
+Have Firewalk
+[power]
+L Button Moon Jump | Good Moon Jump > Moon Jump
+Mega Jump
+Fly Mode
+One Hit Kills > One-Hit Kills
+Rapid Fire For Some Guns > Rapid Fire
+Save Anywhere
+1 Lifeforce For Extra Life > One Life Force Gives a Life
+Open Raptor's Closet (Level 1)
+[fun]
+Activate All Cheats > All In-Game Cheats On
+3rd Person Mode > Third-Person View
+No Fogging Solo & Multi > No Fog
+Let The Dinos Bleed More > More Blood
+
+= Turok 3 - Shadow of Oblivion
+[stay alive]
+Invincible
+Infinite Health
+Infinite Life Force
+Have 99 Gems > 99 Life Forces
+[never run out]
+Infinite Ammo (All Guns) > Infinite Ammo
+[have it]
+Have All Secrets
+Have Razor Wind
+Have Tek Bow
+Have Mag 60
+Have Assault Rifle
+Have Firestorm Cannon
+Have Shotgun
+Have Fireswarm
+Have Vampire Gun
+Have Grenade Launcher
+Have RPG
+Have Cerebral Bore
+Have Cerebral Burst
+Have PSG
+Have Energy Grapple
+[power]
+Moon Jump > Moon Jump (hold R)
+
+= Conker's Bad Fur Day
+[stay alive]
+Infinite Health P1 > Infinite Health
+Infinite Lives
+Infinite Air P1 > Infinite Air
+Don't Take Damage From Enemies > No Damage From Enemies
+Don't Take Damage From Objects > No Damage From Objects
+Don't Take Damage From Falling > No Damage From Falling
+[never run out]
+Infinite Money
+Infinite Bombs P1 > Infinite Bombs
+Stop Countdown - War Levels > War Countdown Stopped
+Infinite Bags - Heist > Heist: Infinite Bags
+[unlocked]
+Unlock All Levels > All Levels Open
+Unlock Gregg, Tedi Leader, Frenchies Leader in Multi > Multiplayer: Gregg and the Leaders
+Unlock Matrix Mode
+Unlock Debug > Debug Menu
+Disable Cheat Menu Swear Filter > Cheat Menu Without the Swearing Filter
+[power]
+Press L For Moon Jump P1 > Moon Jump
+Fast Conker
+Super Fast Conker
+P1 Move While Using Weapons > Move While Aiming
+Infinite Health P2 > Multiplayer: P2 Infinite Health
+Stop Timer In Multi > Multiplayer: Timer Stopped
+[fun]
+Matrix Mode (Anywhere) > Matrix Mode Anywhere
+Pee Anywhere Mod > Pee Anywhere
+Invisible Character > Invisible Conker
+Hold L For Trippy Animation > Trippy Animation (hold L)
+
+= WWF No Mercy
+[unlocked]
+Have All Characters/Costumes/Moves > All Characters, Costumes and Moves
+Infinite Money (Championship Mode) > Infinite Money: Championship
+Infinite Money (Smackdown Mall Shop) > Infinite Money: SmackDown Mall
+Edit All Wrestlers
+Max Creation Stats (All) > Created Wrestlers: Best Stats
+[power]
+Always Special P1 > P1 Always Has the Special
+Always Special P2 > P2 Always Has the Special
+P1 Max Spirit > P1 Full Spirit
+P2 Max Spirit > P2 Full Spirit
+Max Health
+Super Speed
+[fun]
+Back Grapple to Super Heavyweights > Back Grapple Super Heavyweights
+Always 4 people in a match > Always Four in a Match
+Invisible Countout > No Count-Out Shown
+Giant wrestler > Giant Wrestler
+Small wrestler > Small Wrestler
+
+= WWF WrestleMania 2000
+[unlocked]
+Have All Characters
+Infinite Create-A-Wrestler Attribute Points > Created Wrestlers: Infinite Points
+Edit The Moves Of Un-Created Wrestlers > Edit Any Wrestler's Moves
+[power]
+Instant Win
+Always Special P1 > P1 Always Has the Special
+Always Special P2 > P2 Always Has the Special
+P1 Max Spirit > P1 Full Spirit
+P2 Max Spirit > P2 Full Spirit
+Specials Don't Run Out (All Players) > Specials Never Run Out
+Stamina Steal P1 (Hold R button) > P1 Steals Stamina (hold R)
+P1 Press Z For Interference > Interference (P1 press Z)
+Don't Drop Weapons When Hit
+Don't Drop Weapons When Grabbed
+Timer Is Always 00:00 > Timer Stays at 00:00
+[fun]
+Get Weapons from 1 Trashcan > Pull Weapons From One Trash Can
+Invisible Players > Invisible Wrestlers
+Big Upside Down Wrestlers > Big Upside-Down Wrestlers
+Double Speed Wrestler Entrance Timer > Entrances at Double Speed
+
+= F-Zero X
+[win]
+Infinite Shield 1P | Infinite Shields > P1 Infinite Energy
+Infinite Lives
+Have Boost From Start > Boost From the First Lap
+P1's Boosters Always On! > P1 Always Boosting
+Quick Win
+One Lap To Race > One-Lap Races
+Stop Timer
+999 Points In Grand Prix Mode > 999 Points in Grand Prix
+Infinite Shield 2P > P2 Infinite Energy
+[unlocked]
+Unlock Everything
+Drive The Super Stingray
+Drive The Supercat > Drive the Super Cat
+[fun]
+Super Ultimate Mega Fast Mode > Super Fast Mode
+Endless Race
+Car Won't Slide
+Smaller Tracks
+Cool Camera
+Different Car Sound FX #1 > Different Engine Sound
+Widescreen
+
+= Mario Party
+[money and time]
+Lots of Coins (Use On Main Menu) > Lots of Coins (on at the main menu)
+Lots of Coins On Minigame Island > Lots of Coins on Mini-Game Island
+Infinite Lives On Minigame Island > Infinite Lives on Mini-Game Island
+Infinite Time (Coin Block Blitz) > Coin Block Blitz: Infinite Time
+Infinite Time (Coin Block Bash) > Coin Block Bash: Infinite Time
+Infinite Time (Coin Shower Flower) > Coin Shower Flower: Infinite Time
+Infinite Time (Face Lift) > Face Lift: Infinite Time
+[unlocked]
+Have 50 Mini Island Games Beaten > Mini-Game Island: 50 Games Beaten
+[power]
+Upper Left Character Rolls 10 > Top Left Player Rolls 10
+Upper Right Character Rolls 10 > Top Right Player Rolls 10
+Lower Left Character Rolls 10 > Bottom Left Player Rolls 10
+Lower Right Character Rolls 10 > Bottom Right Player Rolls 10
+Always Pedaling Bike In Pedal Power > Pedal Power: Always Pedaling
+Upper Left Character, 100 Points (Face Lift) > Face Lift: Top Left Gets 100 Points
+[fun]
+Slow Motion
+
+= Mario Party 2
+[money and time]
+Infinite Lives (Mini-Game Coaster) > Mini-Game Coaster: Infinite Lives
+Infinite Coins P1 (Coin Bank) > P1 Infinite Coins (Coin Bank)
+Infinite Health In Shell Shocked > Shell Shocked: Infinite Health
+Instant Win On Hot Rope Jump On Mini-Game Coaster > Hot Rope Jump: Instant Win
+[unlocked]
+Enable Mini Games > All Mini-Games
+Debug Mode
+
+= Mario Party 3
+[unlocked]
+Enable Mini Games > All Mini-Games
+Have 1000 Coins In Game Guy's Room > 1000 Coins in Game Guy's Room
+[power]
+Upper Left Character - Front Partner - Max HP > Duel: Top Left Front Partner Max HP
+Upper Left Character - Front Partner - Max Power > Duel: Top Left Front Partner Max Power
+Upper Left Character - Front Partner Works For Free > Duel: Top Left Front Partner Is Free
+Upper Left Character - Rear Partner - Max HP > Duel: Top Left Rear Partner Max HP
+Upper Left Character - Rear Partner - Max Power > Duel: Top Left Rear Partner Max Power
+Upper Left Character - Rear Partner Works For Free > Duel: Top Left Rear Partner Is Free
+
+= Yoshi's Story
+[stay alive]
+Infinite Health (All Yoshis) > Infinite Health
+Infinite Lives (All Yoshi's) > Infinite Lives
+Infinite Eggs Once You Get One > Infinite Eggs
+[unlocked]
+Enable All Levels (Trial Mode) > All Levels Open (Trial Mode)
+Green, Red, & White Yoshis > Extra Yoshis: Green, Red, White
+[power]
+Press R for Moon Jump > Moon Jump (hold R)
+Enemies Can't Touch You And You Can't Touch Them > Enemies Pass Through You
+[fun]
+Slightly Longer Tongue
+Tongue Goes Through Items
+Flashing Yoshi
+[unlocked]
+Light Blue Yoshi > Extra Yoshis: Light Blue
+Yellow & Pink Yoshis > Extra Yoshis: Yellow and Pink
+Blue Yoshi > Extra Yoshis: Blue
+White Yoshi > Extra Yoshis: White
+
+= Star Wars - Shadows of the Empire
+[stay alive]
+Invincible | Invincibility > Invincible
+Infinite Lives
+Start With 48 Life > Start With 48 Lives
+[never run out]
+Infinite Ammo (All Weapons) > Infinite Ammo
+Infinite Missiles
+Infinite Tow Cables
+Lasers Never Need To Recharge
+Time Always 0:00:02
+[have it]
+Have Jetpack And All Weapons > Jetpack and All Weapons
+Get All Items
+Have Yellow Key
+Get Nine Challenge Points (1/2) > Nine Challenge Points
+[power]
+L Button for Moon Jump > Moon Jump (hold L)
+Super Jump
+Super Walking > Walk Fast
+Super Strafe > Strafe Fast
+Rapid Fire
+Super Lasers - Fixed > Super Lasers
+No Clipping On > Walk Through Walls
+Gladiator Droid Automaticly Dies > Gladiator Droid Dies by Itself
+[fun]
+Afro Dash
+Headless Dash
+
+= Star Wars - Rogue Squadron
+[stay alive]
+Super Invincibility > Invincible
+Infinite Health
+Infinite Lives
+Fast Armor Regeneration
+[never run out]
+Infinite Secondary Weapons
+[unlocked]
+Enable Everything > Everything Unlocked
+Have All Levels & Ships > All Levels and Ships
+All Power-Ups
+DIRECTOR Cheat Activated > All Movies (DIRECTOR)
+[win]
+Always Pass Mission
+Last Objective Done
+Completion Time Is 00:00
+100% Accuracy
+99 Kills
+99 Saves
+99 Bonus Collected
+[power]
+Rapid Fire Secondary Weapons
+Big Lasers
+Shoot Through Land
+See Full Radar > Radar Shows Everything
+Press Right C-Button For Invisible Ship > Invisible Ship (press C-Right)
+Maximum Visibility > See Further
+[fun]
+Enlarge All Buildings/Structures > Huge Buildings
+Almost No Buildings
+Press Right C-Button For Fast Animation > Fast Animation (press C-Right)
+
+= Wave Race 64 - Kawasaki Jet Ski | Wave Race 64
+[win]
+Always Place 1st P1 > P1 Always First
+Infinite Misses P1 | Misses Don't Count > Missed Buoys Don't Count
+Don't Lose Power From Missing Buoys > Missed Buoys Cost No Power
+P1 Infinite Time Out Of Course | Disable Out Of Course Timer > Infinite Time off the Course
+Have 255 Points (Championship Mode) > 255 Championship Points
+Lap Timer Doesn't Run (Stays At 0'00'000) > Lap Timer Stopped
+Infinite Time Stunt Mode | Stunt Mode Timer Doesn't Count Down > Infinite Time in Stunt Mode
+Get Lots of Points From Everything
+Infinite Misses P2 > P2 Missed Buoys Don't Count
+[power]
+Super Speed
+Super Accelleration > Super Acceleration
+Super High Jump
+Long Jumps
+Fly Code > Fly
+[fun]
+P1 Always Rides The Dolphin > P1 Always Rides the Dolphin
+First Person View
+Bird Eye View > Bird's-Eye View
+Fish Eye View > Fish-Eye View
+Special Waves > Bigger Waves
+Infinite Race > Endless Race
+
+= Resident Evil 2
+[stay alive]
+Infinite Health
+Always Have Fine Condition
+[have it]
+Enable Infinite Ammo (R+Z+B) > Infinite Ammo On (hold R+Z+B)
+Disable Infinite Ammo (R+Z+A) > Infinite Ammo Off (hold R+Z+A)
+Infinite Item In 1st Position > First Item Never Runs Out
+Infinite Item In 2nd Position > Second Item Never Runs Out
+Start With Backpack Equipped > Start With the Side Pack
+Special Costume Locker Always Unlocked > Special Costume Locker Open
+Max Item Light Slot > Best Light Slot Item
+[unlocked]
+The 4th Survivor Mode Main Menu > The 4th Survivor on the Main Menu
+The Tofu Survivor Mode Main Menu > The Tofu Survivor on the Main Menu
+Start On 2nd Scenario From New Game > New Game Starts Scenario B
+[power]
+Super Mega Rapid Fire (All Weapons) > Rapid Fire
+Quick Save Access > Save From Anywhere
+Quick Chest Access > Item Box From Anywhere
+Quick Map Access > Map From Anywhere
+Walk Through Walls #1 > Walk Through Walls
+Makes Game Think You Never Saved > Save Count Stays at Zero
+[fun]
+Biohazard 2 Mode
+Widescreen Mode > Widescreen
+
+= Duke Nukem 64
+[stay alive]
+Infinite Health (All Levels) > Infinite Health
+Infinite Armor
+Invincibility Cheat On > Invincible
+P1 Takes No Damage From Falling > No Damage From Falling
+[never run out]
+Infinite Ammo - All Guns, Levels | Infinite Ammo (All Guns) > Infinite Ammo
+P2 Infinite Ammo (All Guns) > P2 Infinite Ammo
+P2 Infinite Armor
+Infinite Pipe Bombs | Infinite Pipebombs > Infinite Pipe Bombs
+[have it]
+Have All Keys
+Have Shotgun
+Have Sub-Machine Guns
+Have Grenade Launcher
+Have Pipe Bombs
+Have Shrinker
+Have Expander
+Have Boots
+Open Invincibility Cheat > Cheat Menu: Invincibility
+Open All Items Cheat > Cheat Menu: All Items
+Open Monsters Cheat > Cheat Menu: Monsters
+[power]
+Moon Jump - P1 (R button) > Moon Jump (hold R)
+Super Jump Jetpack
+Rapid Fire ((Z Button) > Rapid Fire (hold Z)
+Most enemies die with 1 hit > Most Enemies Die in One Hit
+Makes the Pistol 3 times stronger > Pistol Is Three Times Stronger
+
+= Castlevania
+[stay alive]
+Infinite Health | Infinite Energy > Infinite Health
+Invincibility > Invincible
+Never Get Poisoned
+[never run out]
+Infinite Red Jewels
+Infinite Throwing Weapon > Infinite Sub-Weapons
+Infinite Gold | Infinite Funds > Infinite Gold
+Stop the Timer Input > Timer Stopped
+[unlocked]
+Level Select
+Press L + Z For Debug Stage Select Menu > Stage Select Menu (press L+Z)
+Open All Doors and Gates, No Bosses
+Enable Hard Difficulty > Hard Mode Open
+Access Alternate Costume > Alternate Costume
+[power]
+L Button For Moon Jump > Moon Jump
+Max Powerup | Max Power Up > Weapon Fully Powered Up
+Permanent Upgraded Weapon > Weapon Upgrade Never Lost
+Big Boom Jump > Very High Jump
+Freeze Mode > Enemies Stand Still
+[fun]
+Switch from Schneider to Carrie > Reinhardt's Game With Carrie
+Switch from Carrie to Schneider > Carrie's Game With Reinhardt
+Status: Vamp > Vampire Status
+Headless Reinhardt
+
+= Castlevania - Legacy of Darkness
+[stay alive]
+Infinite Energy > Infinite Health
+Don't Take Any Damage > No Damage
+Young Henry Infinite Health
+[never run out]
+All Items Are Infinite (Once You Have Them) > Items Never Run Out
+Infinite Red Jewels
+Infinite Money
+Infinite Healing Kit > Infinite Healing Kits
+Infinite Cure Ampoule > Infinite Cure Ampoules
+Infinite Roast Beef
+Infinite Sun Card > Infinite Sun Cards
+Infinite Moon Card > Infinite Moon Cards
+Infinite Bullets
+Stop Timer Input > Timer Stopped
+[unlocked]
+Enable Characters > All Characters
+Hard Mode Selected In A New Game > New Games Are on Hard
+[power]
+Moon Jump
+Max Power-Ups | Weapon Power-Up > Weapon Fully Powered Up
+Rapid Fire
+Wolfman Can Use Weapons
+
+= 1080 TenEighty Snowboarding
+[unlocked]
+Enable All Levels > All Levels
+Open All Tracks > All Tracks
+Match Levels Completed > Match Race: All Levels Beaten
+All Trick Attacks Done > Trick Attack: All Done
+[win]
+Infinite Lives
+Stop Match Timer > Match Timer Stopped
+Infinite Time Contest Levels - Crystal Lake > Contest: Infinite Time, Crystal Lake
+Infinite Time Contest Levels - Crystal Peak > Contest: Infinite Time, Crystal Peak
+Infinite Time Contest Levels - Golden Forest > Contest: Infinite Time, Golden Forest
+Infinite Time Contest Levels - Air Make > Contest: Infinite Time, Air Make
+Infinite Time Contest Levels - Half Pipe > Contest: Infinite Time, Half Pipe
+Very High Score In Halfpipe > Half Pipe: Very High Score
+High Score In Airmake > Air Make: High Score
+[fun]
+Bounce Very High
+Bird Man
+Watch CPU Play At Menu > Demo Runs at the Menu
+
+= Kirby 64 - The Crystal Shards
+[stay alive]
+Infinite Lives
+Infinite Health
+Can Fly Forever
+[unlocked]
+All Stages Finished
+All Movies
+All Enemy Info > All Enemy Cards
+Max Stars (Press L & R) > Full Stars (press L+R)
+[mini-games]
+Time Is 0 / Everyone Gets 1st > 100-Yard Hop: Everyone Comes First
+P1 Have Lots Of Fruit > Bumper Crop Bump: P1 Lots of Fruit
+P1 Infinite Falls > Checkerboard Chase: P1 Never Out
+@ %: 100 Percent = Save Slot 1 | Save Slot 2 | Save Slot 3
+
+= Pokemon Snap
+[have it]
+Infinite Film
+Have All Levels > All Courses Open
+Have Apple, Bomb & Flute > Apples, Pester Balls and Poke Flute
+Have Rocket Boost (R Button) > Dash Engine (hold R)
+[power]
+Rapid-Fire Apples and PesterBalls > Throw Apples and Pester Balls Fast
+Press L To Stop On Beach Level > Stop the Zero-One: Beach
+Press L To Stop On Tunnel Level > Stop the Zero-One: Tunnel
+Press L To Stop On Volcano Level > Stop the Zero-One: Volcano
+Press L To Stop On River Level > Stop the Zero-One: River
+Press L To Stop On Cave Level > Stop the Zero-One: Cave
+Press L To Stop On Valley Level > Stop the Zero-One: Valley
+Press L Button To Pull Mew Closer To Camera > Pull Mew Closer
+[fun]
+Always Have 65535 Types Of Pokémon When Multiplying For The Score > Huge Scores
+Widescreen
+
+= Killer Instinct Gold
+[stay alive]
+Infinite Energy > P1 Infinite Health
+Infinite Lives Training Mode > Infinite Health in Training
+Untouchable
+[power]
+Super Strength P1 > P1 Super Strength
+Always Have Full Super Bar | Full Super Bar Always On > Super Bar Always Full
+P1 Is Fast
+P1 Jumps Super High
+Fast Jump/Walk > Fast Jumps and Walking
+Fast Punch/Kick > Fast Punches and Kicks
+Fast Fireballs Always On > Fast Fireballs
+Quick Openers Always On > Quick Openers
+Easy Breakers Always On > Easy Breakers
+Powered Finishers Always On > Powered Finishers
+Autodoubles Always On > Auto Doubles
+Early Ultimates Always On > Early Ultimates
+Cheap Juggles Always On > Easy Juggles
+Super Strength P2 > P2 Super Strength
+[unlocked]
+Fight Gargos Immediately > Straight to Gargos
+See Ending After One Victory (In Team Mode) > Ending After One Win (team mode)
+Spinal Always Has All Skulls P1 > P1 Spinal Always Has All Skulls
+[fun]
+P1 Super Sumo
+Super Tiny P1 > P1 Super Tiny
+Super Huge P1 > P1 Super Huge
+Fat P1 > P1 Fat
+Skinny P1 > P1 Skinny
+Super Tiny P2 > P2 Super Tiny
+Super Huge P2 > P2 Super Huge
+Invisible > Invisible Fighters
+Fulgore Always Invisible P1 > P1 Fulgore Always Invisible
+
+= 007 - The World Is Not Enough
+[stay alive]
+Invincibility (All levels) > Invincible
+Infinite Health (All Levels) > Infinite Health
+Infinite Oxygen
+Infinite Body Armor (If You Have Some) > Infinite Body Armor
+Start All Levels With Full Armor
+[never run out]
+Infinite Ammo
+Infinite Ammo On Clip (If You Have Some) > Never Reload
+Infinite Reloads (All Guns, All Levels) > Infinite Spare Ammo
+Infinite Time (Underground Uprising) > Underground Uprising: Infinite Time
+Have Tons Of Nightvision (battery) > Night Vision Battery Lasts
+[unlocked]
+Have All Levels > All Levels Open
+All Cheats (Go To Multi-Player) > All Cheats (open Multiplayer)
+Have All Guns On All Levels (1337 Method) > All Guns on All Levels
+Ammo Box & Body Armor(All Levels) > Ammo Box and Body Armor
+[power]
+Auto Fire (v.1) > Automatic Fire
+Guards Cannot Aim (All Levels) > Guards Can't Aim
+Fast Hands Bond > Fast Weapon Changes
+Moon Jump (C-Up) - Crate Yard > Moon Jump: Crate Yard (C-Up)
+Walk Through Walls - Crate Yard > Walk Through Walls: Crate Yard
+
+= WCW vs. nWo - World Tour
+[unlocked]
+Have All Belts & Characters > All Belts and Characters
+Have 6 Hidden Characters > Six Hidden Characters
+Have WWW League Challenge & All Belts > League Challenge and All Belts
+[power]
+Always Max Spirit P1 > P1 Full Spirit
+Always Max Spirit P2 > P2 Full Spirit
+Infinite Time Out Of Ring > Infinite Time Outside the Ring
+Time Always 00:00 > Timer Stays at 00:00
+P1 Runs Fast
+P2 Runs Fast
+Always Have Aluminum Baseball Bat P1 > P1 Has a Metal Bat
+Always Have Baseball Bat P1 > P1 Has a Baseball Bat
+Always Have Silver Chair P1 > P1 Has a Chair
+Always Have Table Piece P1 > P1 Has a Table Piece
+Always Have Aluminum Baseball Bat P2 > P2 Has a Metal Bat
+Always Have Silver Chair P2 > P2 Has a Chair
+[fun]
+Giant > Giant Wrestlers
+Slow Motion Players P1 > P1 in Slow Motion
+Slow Motion Players P2 > P2 in Slow Motion
+
+= WWF Attitude
+[unlocked]
+Enable Everything > Everything Unlocked
+Infinite Attribute Points
+Infinite Creation Points
+[power]
+Max Speed
+Max Strength
+Max Toughness
+Max Recovery
+Max Charisma
+Max Mat Skills
+Hit Anywhere > Hits Land From Anywhere
+Freeze Timer > Timer Stopped
+[fun]
+Add Weapons To Matches > Weapons in Every Match
+Add Cage To Matches > Cage in Every Match
+
+= Excitebike 64
+[unlocked]
+Unlock Difficulties & All Special Tracks > All Difficulties and Special Tracks
+Unlock Silver & Gold Cup > Silver and Gold Cups
+[win]
+P1 Quick Finish
+Max Stunt Points
+[power]
+No Overheating | Temp Doesn't Rise > Never Overheat
+Auto-Pilot Always On Turbo > Auto-Pilot With Turbo
+Power Turbo
+Super Speed For All > Super Speed for Everyone
+Fast Movement (Player) > You Ride Faster
+Slow Movement (Drones) > Other Riders Are Slower
+No Collision Drivers > Ride Through Other Riders
+Always Low Temp P2 > P2 Never Overheats
+[fun]
+Earthquake Mode
+Always Have Stunt Mirror > Stunt Mirror
+
+= Mario Golf
+[unlocked]
+Have All Characters
+Have All Courses
+Max Gold Mario Badges P1 > All Gold Mario Badges
+[power]
+Have Infinite Power Shots P1 > P1 Infinite Power Shots
+Have Infinite Power Shots P2 > P2 Infinite Power Shots
+Always Zero Strokes Taken P1 > P1 Always Zero Strokes
+All Holes Strokes Taken Equal 0 > Every Hole Counts Zero Strokes
+Ball Goes in From Anywhere > Ball Goes In From Anywhere
+Meter Cheat > Perfect Shot Meter
+[fun]
+Play Left Handed > Play Left-Handed
+
+= Mario Tennis
+[unlocked]
+All Characters Available > All Characters
+All Courts Available > All Courts
+All Characters Have 'Star' Option > All Characters Have Stars
+All Tournaments Cleared
+[power]
+Always Have Nice Serve > Always a Nice Serve
+Easy Points
+Max Rings In Ring Challenges > Ring Shot: Most Rings
+Inept Opponent In Piranha Challenge/Everybody Misses > Opponents Always Miss
+[fun]
+Ball Bounces Forever
+High Nets
+Black Hole Court
+Ball Graphic Effects
+Widescreen
+
+= Mortal Kombat Trilogy
+[stay alive]
+Infinite Energy P1 > P1 Infinite Health
+Infinite Energy P2 > P2 Infinite Health
+Infinite Run P1 > P1 Infinite Run
+Infinite Run P2 > P2 Infinite Run
+Infinite Time | Stop Timer > Infinite Time
+[unlocked]
+Open Red & Blue ?'s > Hidden Cheat Menus Open
+Enable Khameleon > Khameleon Playable
+Enable Human Smoke > Human Smoke Playable
+Enable Level Select > Level Select
+Enable Free Play > Free Play
+[power]
+P1 Needs 1 Win to Win > P1 Needs One Round to Win
+P2 Needs 1 Win to Win > P2 Needs One Round to Win
+Hit Anyone From Anywhere > Hits Land From Anywhere
+Press Z For Full Aggressor P1 > P1 Aggressor (press Z)
+1-Button Brutalities > One-Button Brutalities
+Can Do Fatalities Anytime During The Match | Can Do Fatalities Anytime During Matches > Fatalities at Any Time
+Can Perform Fatalities After Every Round > Fatalities After Every Round
+Enable Infinite Fatality Time | Stop Fatality Timer > Infinite Fatality Time
+Infinite Morph Time For Shang Tsung > Shang Tsung Stays Morphed
+Motaro Can Be Hit By Projectiles > Projectiles Hurt Motaro
+[fun]
+Enable Bloody Kombat > Bloody Kombat
+Enable Disable Throwing > No Throws
+Hyper Mode
+
+= Mortal Kombat 4
+[stay alive]
+Infinite Health P1 > P1 Infinite Health
+Infinite Health P2 > P2 Infinite Health
+Infinite Run (Both Players) > Infinite Run
+Infinite Credits P1 > Infinite Credits
+Infinite Time | Timer Doesn't Run > Infinite Time
+[unlocked]
+Have Level Fatalities On > Cheat Menu: Level Fatalities
+Have Fatalities 1 On > Cheat Menu: Fatality 1
+Have Fatalities 2 On > Cheat Menu: Fatality 2
+Have Endings On > Cheat Menu: Endings
+Kitana In MK4! > Kitana Playable
+Play as Rain
+Skip Straight To Ending
+[power]
+Hit Anyone Anywhere > Hits Land From Anywhere
+Infinite Fatality Time With No Side Effects | Infinite Fatality Time > Infinite Fatality Time
+Hyper Mode
+Faster Fatality Finish
+[fun]
+Big Head Mode
+P1 Always Meat > P1 Is Always Meat
+Invisible Players > Invisible Fighters
+Go Directly To The Practice Menu > Start at the Practice Menu
+
+= Doom 64
+[stay alive]
+Invincible | Always in Invincibility Mode > Invincible
+Infinite Health
+Infinite Armor
+[never run out]
+Infinite Ammo For All Guns | Infinite Ammo > Infinite Ammo
+[have it]
+All Weapons
+Have All Keys | All Keys > All Keys
+Have Backpack
+Have Laser Weapon > Have the Unmaker
+Have All Secret Pentagram Items > All Three Demon Keys
+Always Have BFG 9000 > Have BFG 9000
+Always Have Plasma Rifle > Have Plasma Rifle
+Always Have Missile Launcher > Have Rocket Launcher
+Always Have Chain Gun > Have Chaingun
+Always Have Double Shotgun > Have Super Shotgun
+Always Have Shotgun > Have Shotgun
+Always Have Chainsaw > Have Chainsaw
+Always Have Bio Suite > Radiation Suit Always On
+[power]
+Enable Features Menu > Features Menu Open
+Rapid Fire
+Always in Berserk Mode > Berserk Always On
+Shows Complete Map Markings > Whole Map Shown
+
+= Quake
+[stay alive]
+Infinite Health
+Infinite Armor
+Infinite Bio Suit
+Pentagram Of Protection & Quad Damage Always Active > Invincible With Quad Damage
+[have it]
+Infinite Ammo
+All Weapons
+Have All Keys
+Don't Lose Weapons On Death > Keep Weapons When You Die
+Don't Lose Keys On Death > Keep Keys When You Die
+[power]
+Always Have Quad Damage > Quad Damage Always On
+Always Have Ring of Shadows > Ring of Shadows Always On
+Rapid Fire
+Press L Button for Peaceful Enemies > Peaceful Enemies (press L)
+Debug Mode
+Infinite Health P2 > P2 Infinite Health
+Infinite Armor P2 > P2 Infinite Armor
+
+= Quake II
+[stay alive]
+Always Invincible > Invincible
+Infinite Health And Armor > Infinite Health and Armor
+Never Lose Armor
+Always Have Environmental Suit > Environment Suit Always On
+[never run out]
+Infinite Ammo
+Stop Time > Timer Stopped
+[power]
+Always Have Quad Damage > Quad Damage Always On
+Always Invisible > Invisible
+Always Silenced Shots > Silenced Shots
+Can kill Enforcers with 1 hit > Enforcers Die in One Hit
+Enable Low Gravity In MP > Multiplayer: Low Gravity
+Quick Level Restart (Press L+R) > Restart the Level (press L+R)
+[fun]
+Dark Guns & Characters > Dark Guns and Characters
+
+= Harvest Moon 64
+[never run out]
+Infinite Money
+Infinite Stamina
+Infinite Lumber
+Infinite Material > Infinite Materials
+Infinite Fodder Spout (Sheep And Cows) > Infinite Fodder
+Infinite Chicken Feed
+Infinite Water Sprays > Watering Can Never Empties
+Infinite Medals For Horse & Dog Races > Infinite Race Medals
+Infinite Horse Stamina | Infinite Stamina For Horse Racing > Infinite Horse Stamina
+Infinite Flower Card Points > Flower Shop Card Full
+Infinite Cake Card Points > Cake Shop Card Full
+[friends]
+Make Ann Love You > Ann Loves You
+Make Elli Love You > Elli Loves You
+Make Karen Love You > Karen Loves You
+Make Maria Love You > Maria Loves You
+Make Popuri Love You > Popuri Loves You
+Be Good Friends With Nearly Anyone | Befriending Villagers > Friends With Nearly Everyone
+[have it]
+Have All Pics > All Photos
+Have All Recipies > All Recipes
+Max Shipped In Bin! > Shipping Bin Always Full
+[power]
+Win Dog Races
+Use The D-pad To Control Time > Control Time (D-Pad)
+Press Right On The D-pad To Ride Horse > Ride the Horse (press D-Right)
+
+= Jet Force Gemini
+[stay alive]
+Infinite Health (debug cheat) > Infinite Health
+Infinite Lives
+Infinite Continues
+Max Health
+[never run out]
+Infinite Ammo (debug cheat) | Have All Guns With Infinite Ammo > Infinite Ammo
+Infinite Jetpack Fuel | Infinite Jetpack > Infinite Jetpack Fuel
+99 Mizar Tokens
+[unlocked]
+All Weapons (debug cheat) | Have All Guns With Infinite Ammo > All Weapons
+Unlock All Levels (debug cheat) > All Levels Open
+All Cheats Unlocked In Options > All In-Game Cheats Open
+99 Ant Heads
+99 Blue Heads
+99 White Heads
+[power]
+Press L And You Will Moonjump > Moon Jump (hold L)
+Rapid Fire
+[fun]
+Rainbow Blood Always On > Rainbow Blood
+Jet Force Kids Always On > Jet Force Kids
+Ants As Pants Always On > Ants as Pants
+
+= Bomberman 64
+[stay alive]
+P1 Invincible
+Infinite Energy P1 > P1 Infinite Health
+Infinite Lives
+Infinite Credits
+P2 Invincible
+[never run out]
+Infinite Gems
+Infinite Time
+[have it]
+Have All Custom Items Combined > All Custom Parts
+Have All Gold Cards Combined > All Gold Cards
+Have All Secret Battle Levels | Have Extra Battle Stages > All Battle Stages
+[power]
+Carry 20 Bombs At A Time > Carry 20 Bombs
+Always Have Pumped up Red Remote Bombs > Always Power Remote Bombs
+Have Normal Full Blast Bomb #1 > Full Blast Bombs
+P1 Walk Through Walls
+1-Hit Most Sub-Bosses > Most Sub-Bosses: One Hit
+Enable Return to Game & Exit Prompt When Paused > Exit From the Pause Menu
+
+= Star Wars Episode I - Racer
+[unlocked]
+Have All Tracks
+Have All Characters
+Enable Cheat Menu > Cheat Menu Open
+Infinite Trugets (Money) > Infinite Truguts
+All Items Free > Everything in the Shop Is Free
+[win]
+Always Finish 1st | Always finish first > Always Finish First
+Low Timer P1 > Low Race Times
+[power]
+Always Invincible | Invincibility > Invincible
+Infinite Boost - Better Method | Infinite Boost - Working Method | Infinite Boost (No Overheating) > Infinite Boost
+Boost Charge Builds Up Instantly > Boost Charges at Once
+Super Traction
+Super Air Brakes
+Traction Part Is In Best Condition > Best Part Condition: Traction
+Turning Part Is In Best Condition > Best Part Condition: Turning
+Acceleration Part Is In Best Condition > Best Part Condition: Acceleration
+Top Speed Part Is In Best Condition > Best Part Condition: Top Speed
+Air Brake Part Is In Best Condition > Best Part Condition: Air Brake
+Cooling Part Is In Best Condition > Best Part Condition: Cooling
+Repair Part Is In Best Condition > Best Part Condition: Repair
+Always Place 1st P2 > P2 Always First
+[fun]
+2 Player Co-op Mode > Two-Player Co-Op
+
+= Pilotwings 64
+[never run out]
+Infinite Fuel Rocket Belt | Don't Lose Rocket Belt Fuel From Thrusting > Rocket Belt: Infinite Fuel
+Infinite Fuel Gyrocopter | Don't Lose Gyrocopter Fuel > Gyrocopter: Infinite Fuel
+Time Always 00'00'10 (All Events) > Time Stays at 00'00"10
+Timer Doesn't Run > Timer Stopped
+[power]
+Gyrocopter Speed 800 Mph > Gyrocopter: 800 mph
+Gyrocopter Top Speed 440 Mph > Gyrocopter: 440 mph
+More Control of Gyrocopter > Gyrocopter: Easier to Steer
+Hang Glider More Stable At Low Speeds > Hang Glider: Steadier When Slow
+Cannon Top Shot Power 4000 Mph > Cannonball: 4,000 mph Shots
+[fun]
+All Vehicles Are Invisible > Invisible Vehicles
+Menu Music In Play > Menu Music While Flying
+[full points]
+@ Full Points: % = Hang Glider (Beginner Class) | Rocket Belt (Beginner Class) | Gyrocopter (Beginner Class) | Hang Glider (Class A) | Rocket Belt (Class A) | Gyrocopter (Class A) | Hang Glider (Class B) | Rocket Belt (Class B) | Gyrocopter (Class B) | Hang Glider (Pilot Class) | Rocket Belt (Pilot Class) | Gyrocopter (Pilot Class) | Cannonball (Level 1) | Cannonball (Level 2) | Cannonball (Level 3) | Sky Diving (Level 1) | Sky Diving (Level 2) | Sky Diving (Level 3) | Jumble Hopper (Level 1) | Jumble Hopper (Level 2) | Jumble Hopper (Level 3)
+
+= Mystical Ninja Starring Goemon
+[stay alive]
+Infinite Health
+Infinite Lives
+Max Heart Containers (20 Hearts) > 20 Hearts
+[never run out]
+Infinite Ryu (Money) > Infinite Ryo
+[have it]
+Have Chain Pipe
+Have Medal of Flames
+Have Bazooka
+Have Flute
+Have Windup Camera > Have Wind-Up Camera
+Have Meat Saw Hammer
+Have Fire Cracker Bomb
+Have Kunai of Severe Cold
+Have Triton Shell > Have Triton Horn
+Have Magic Sudden Impact > Magic: Sudden Impact
+Have Magic Mermaid > Magic: Mermaid
+Have Magic Mini Ebisu > Magic: Mini Ebisu
+Have Magic Flying > Magic: Flying
+Have Silver Fortune Doll
+Have Gold Key
+Automatically Complete Ebisumaru's Training > Ebisumaru's Training Done
+[power]
+L Button For Moon Jump > Moon Jump
+L Button To Use Chargeable Weapon > Charged Weapon
+Touch And Go Sudden Impact Skills Always Gold > Sudden Impact Always On
+
+= Tony Hawk's Pro Skater
+[unlocked]
+Have All Video Tapes > All Video Tapes
+All Tracks > All Levels
+Unlock Officer Dick
+Have Gold Medal - Skate Park > Gold Medal: Skate Park
+Have Gold Medal - Burnside > Gold Medal: Burnside
+[power]
+Infinite Special (All Players) | Special Doesn't Run Out (Once You Have It) > Special Never Runs Out
+Perfect Balance
+10X Trick Multiplier > Tricks Score Ten Times
+Super Max Ollie P1 > P1 Best Ollie
+Super Max Speed P1 > P1 Best Speed
+Super Max Air P1 > P1 Best Air
+Super Max Balance P1 > P1 Best Balance
+Super Max Turning P1 > P1 Best Turning
+Stop Timer > Timer Stopped
+[fun]
+Slow Motion
+Fast Motion
+
+= Cruis'n USA
+[unlocked]
+Unlock All Tracks > All Tracks
+All Cars
+[win]
+P1 Always Place 1st > P1 Always First
+P2 Always Place 1st > P2 Always First
+Stop Timer > Timer Stopped
+Race Continues After Timer Reaches Zero > Race On After Time Runs Out
+[power]
+P1 Press C-Up For Nitrous Boost > P1 Nitrous Boost (press C-Up)
+P1 No Slowdown Off Road
+P2 No Slowdown Off Road
+@ Car: % = '63 Muscle Car | La Bomba | Devastator | Devastator VI | Italia P69 | All-Terrain Vehicle | School Bus | Police Car
+
+= Mischief Makers
+[stay alive]
+Infinite Health
+Infinite Health - Teran > Infinite Health With Teran
+[never run out]
+Infinite Red Gems
+Infinite Time to Watch Ending > Whole Ending Shown
+[power]
+C-Up For Quick Speed Up > Fast Boost Up (C-Up)
+C-Right For Quicker Speed Right > Fast Boost Right (C-Right)
+C-Left For Quicker Speed Left > Fast Boost Left (C-Left)
+
+= San Francisco Rush - Extreme Racing
+[win]
+Always Place First | Always Place 1st > Always Place First
+Stop Timer > Timer Stopped
+[unlocked]
+Have All Keys Found For All Tracks > All Keys on All Tracks
+Have Two Special Cars > Two Special Cars
+[power]
+Disable Collisions | Drive Through Stuff; Basically Your All-Purpose No Clipping > Drive Through Everything
+Resurrect In Place > Come Back Where You Crashed
+Auto Abort Disable > No Automatic Reset
+Edge Boost
+[fun]
+Cones To Mines > Cones Are Mines
+Drive As A Mine > Drive as a Mine
+Drive Exploding Hulk > Drive a Burning Wreck
+Upside Down Mode > Upside-Down Mode
+Reverse Controls
+Change Track Texture > Different Track Textures
+
+# ---- long lists of less known games ----
+
+= Army Men - Sarge's Heroes
+[stay alive]
+Immortal (Invincible) > Invincible
+Infinite Continues
+[have it]
+All Weapons
+Have ALL Weapons/Items In Single Player > All Weapons and Items
+All items/weapons in Boot Camp Mode > Boot Camp: All Weapons and Items
+Start With Max Ammo
+[power]
+Super Jump
+Ultra High Jump (Jump From A Running Start) > Ultra High Jump (run first)
+Jump Really Far
+Move Faster
+Invisible
+Shoot Through Some Walls
+Improved Gun Handling
+Enemies Can't Aim
+Enemies Have To Reload Their Guns
+Enemies' Flamethrowers Don't Work! > Enemy Flamethrowers Don't Work
+Enemies Fight Themselves! > Enemies Fight Each Other
+No Enemies In Levels
+Can't Fail Missions
+Level Attack/More Guys On Your Side > More Soldiers on Your Side
+Incendiary Bullets! > Incendiary Bullets
+[fun]
+Play As Vikki > Play as Vikki
+Play As Plastro > Play as Plastro
+Play As The Big Green One > Play as the Big Green One
+Tin Soldier
+Mini Mode
+Gigantic Enemies
+Microscopic Enemies
+Enlarge Yourself > Big Sarge
+Shrink Yourself > Small Sarge
+Maximum Visibility > See Further
+
+= BattleTanx
+[stay alive]
+Invincible
+Infinite Health
+Infinite Lives
+[never run out]
+P1 Has All Special Weapons & Infinite Ammo > P1 All Special Weapons, Infinite Ammo
+P2 Has All Special Weapons & Infinite Ammo > P2 All Special Weapons, Infinite Ammo
+Infinite Ammo (main gun only) | Infinite ammo for main gun > Infinite Main Gun Ammo
+P2 Infinite Ammo
+Infinite Guided Missiles
+Infinite Swarmer Missiles
+Infinite Laser
+Infinite Grenades
+Infinite Mines
+Infinite Nuke > Infinite Nukes
+Infinite Cloak
+Infinite Gun Buddies
+[unlocked]
+Have All Levels
+Start With All Guns
+Have Storm Ravens Gang > Storm Ravens Gang
+Extra Multi-Player Stages > Extra Multiplayer Stages
+Can Choose Your Gang In Campaign > Choose Your Gang in the Campaign
+Play Deathmatch Mode Any Level! > Deathmatch on Any Level
+[power]
+Auto Win All Queen Lord Levels > Queen Lord Levels Won Automatically
+Allows most weapons to shoot ultra fast > Most Weapons Shoot Very Fast
+Fast Tanks
+Stop On A Dime
+Shoot Through Walls
+Go Through Walls (Doesn't Work In Arena) > Drive Through Walls (not in arenas)
+P1 Always Have Radar > P1 Radar Always On
+P1 Always Has Cloaked On > P1 Always Cloaked
+All Batteries Have Bad Aim > Gun Batteries Aim Badly
+No Gun Recoil
+Mega Score
+255 Kills
+[fun]
+All Battletanx Are Invisible > Invisible Tanks
+All Player Bumper Car Battletanx > Bumper Car Tanks
+Super Cardboard Cut Out Battletanx > Cardboard Tanks
+Flea Tanks > Tiny Tanks
+Enlarge Tanks > Big Tanks
+Buildings Fall Fast
+Frogs
+Toads
+
+= Beetle Adventure Racing!
+[unlocked]
+Unlock All Cars > All Cars
+Unlock All Tracks > All Tracks
+Unlock All Difficulties > All Difficulties
+Have New Speedy Metal Car > Speedy Metal Car
+Have New Fast Car > New Fast Car
+Unlock Airport > Battle Arena: Airport
+Unlock Parkade > Battle Arena: Parkade
+Unlock Stadium > Battle Arena: Stadium
+Unlock Castle > Battle Arena: Castle
+Unlock Ice Flows > Battle Arena: Ice Flows
+Unlock Volcano > Battle Arena: Volcano
+Unlock Dunes > Battle Arena: Dunes
+Unlock Roof Tops > Battle Arena: Rooftops
+Unlock Woods > Battle Arena: Woods
+[win]
+Always Place 1st > Always First
+Infinite Continues
+Stop Timer > Timer Stopped
+Low Timer > Low Race Time
+No AI Cars > No Other Cars
+No Disqualifications
+Nobody Takes Any Damage (Multi) > Multiplayer: No Damage
+[fun]
+Debug Mode
+Widescreen 16-9 > Widescreen
+High Up Camera > Camera Higher Up
+Low Camera
+
+= Duke Nukem - Zero Hour
+[stay alive]
+P1 Infinite Health
+Invincibility > Invincible
+Infinite Oxygen (on bar) > Infinite Oxygen
+P2 Infinite Health
+Life After Death (Still Play After You Die) > Keep Playing After You Die
+[never run out]
+Infinite Ammo (All Guns) > Infinite Ammo
+Infinite Medi-kit > Infinite Medikit
+Infinite Gas Mask
+Infinite Night Vision
+Infinite Scuba Gear / Dive Helmet > Infinite Scuba Gear
+Infinite Vitamin X
+[have it]
+Have All Weapon Cheats > All Weapon Cheats
+Have All Game Type & Other Cheats > All Game and Other Cheats
+Get SMG's > Get the SMGs
+Get Big Gun > Get the BMF Thunderstrike
+Get M-80 Blaster > Get the M-80 Blaster
+Get Volt Cannon > Get the Volt Cannon
+Get Claw-12 > Get the Claw-12
+Get Gatling Gun > Get the Gatling Gun
+Get .50 Sniper > Get the .50 Sniper Rifle
+Get Revolver > Get the Revolver
+Get Gamma Cannon > Get the Gamma Cannon
+Get .30-30 > Get the .30-30 Rifle
+[power]
+Press L Button To Moon Jump > Moon Jump (hold L)
+Rapid Fire M-80 Blaster > Rapid Fire: M-80 Blaster
+Rapid Fire Peacekeeper .45 > Rapid Fire: Peacekeeper .45
+Rapid Fire Claw-12 Shotgun > Rapid Fire: Claw-12 Shotgun
+Rapid Fire .30-.30 Rifle > Rapid Fire: .30-30 Rifle
+Rapid Fire .50 Sniper Rifle > Rapid Fire: .50 Sniper Rifle
+Rapid Fire AGL-9 Grenade Launcher > Rapid Fire: AGL-9 Launcher
+1 Hit Kill For Boss Hog (Low Res Only) > Boss Hog: One Hit (low resolution)
+1 Hit Kill For Cyborg Scorpion (Low Res Only) > Cyborg Scorpion: One Hit (low resolution)
+1 Hit Kill For Zero Hour (Low Res Only) > Last Boss: One Hit (low resolution)
+[fun]
+Action Nukem
+First Person View (no cheat) > First-Person View
+Big Head Mode
+Upside Down Mode > Upside-Down Mode
+Have Fast Zombies > Fast Zombies
+Have Flat Shading > Flat Shading
+Get Select Skin > Choose a Skin
+Bad Weather
+Ice Skiing
+
+= F-1 World Grand Prix
+[unlocked]
+Have Gold Driver In Change Driver Option > Gold Driver
+Have Silver Driver In Change Driver Screen > Silver Driver
+Have All Offense Races > All Offense Challenges
+Have All Defense Races > All Defense Challenges
+Have All Trouble Races > All Trouble Challenges
+Grand Prix Complete
+[win]
+In 1st Place > Always First
+Press Z To End Race In Current Position > End the Race Now (press Z)
+Stop Timer | Freeze Timer > Timer Stopped
+100 Points
+Max Driver Points > Most Driver Points
+Max Constructor Points > Most Constructor Points
+Max Points Final Challenge > Final Challenge: Most Points
+Max Points Offense A > Challenge Offense A: Most Points
+Max Points Offense B > Challenge Offense B: Most Points
+Max Points Offense C > Challenge Offense C: Most Points
+Max Points Offense D > Challenge Offense D: Most Points
+Max Points Offense E > Challenge Offense E: Most Points
+Max Points Defense A > Challenge Defense A: Most Points
+Max Points Defense B > Challenge Defense B: Most Points
+Max Points Defense C > Challenge Defense C: Most Points
+Max Points Defense D > Challenge Defense D: Most Points
+Max Points Defense E > Challenge Defense E: Most Points
+Max Points Trouble A > Challenge Trouble A: Most Points
+Max Points Trouble B > Challenge Trouble B: Most Points
+Max Points Trouble C > Challenge Trouble C: Most Points
+Max Points Trouble D > Challenge Trouble D: Most Points
+Max Points Trouble E > Challenge Trouble E: Most Points
+
+= Flying Dragon
+[stay alive]
+Infinite Health P1 > P1 Infinite Health
+Infinite Health P2 > P2 Infinite Health
+Infinite Special P1 > P1 Infinite Special
+Infinite Special P2 > P2 Infinite Special
+[power]
+Infinite Money
+Max Number Of Magic P1 Can Attain > P1 Most Magic
+Max Number Of Magic P2 Can Attain > P2 Most Magic
+Special Gains 4x As Fast > Special Fills Four Times as Fast
+Special Gains Twice As Fast > Special Fills Twice as Fast
+Hit Anywhere P1 > P1 Hits From Anywhere
+Hit Anywhere P2 > P2 Hits From Anywhere
+1 Win to Win P1 > P1 Needs One Round to Win
+1 Win to Win P2 > P2 Needs One Round to Win
+[fun]
+No Special P1 > P1 No Special
+No Special P2 > P2 No Special
+
+= Gauntlet Legends
+[stay alive]
+Infinite Health P1 > P1 Infinite Health
+Infinite Health P2 > P2 Infinite Health
+Infinite Health P3 > P3 Infinite Health
+Infinite Health P4 > P4 Infinite Health
+[never run out]
+Infinite Turbo P1 > P1 Infinite Turbo
+Infinite Turbo P2 > P2 Infinite Turbo
+Infinite Special Weapons P1 > P1 Infinite Special Weapons
+Infinite War Hammer & Light Arrow P2 > P2 Infinite War Hammer and Arrows
+Get Infinite Amount Of Item On Pickup > Items You Pick Up Never Run Out
+Infinite Money P1 > P1 Infinite Money
+Infinite Money P2 > P2 Infinite Money
+Infinite Keys
+[power]
+Level 99 P1 > P1 Level 99
+Level 99 P2 > P2 Level 99
+Level 99 P3 > P3 Level 99
+Level 99 P4 > P4 Level 99
+Max Strength P1 > P1 Best Strength
+Max Speed P1 > P1 Best Speed
+Max Magic P1 > P1 Best Magic
+Max Armour P1 > P1 Best Armor
+Max Strength P2 > P2 Best Strength
+Max Speed P2 > P2 Best Speed
+Max Magic P2 > P2 Best Magic
+Max Armour P2 > P2 Best Armor
+Always Shoot Rapid Fire P1 > P1 Always Rapid Fire
+Always Shoot 3-Way P1 > P1 Always Three-Way Shot
+Always Shoot 5-Way P1 > P1 Always Five-Way Shot
+65535 Experience Points
+65535 Gold
+[have it]
+Have Rune Stones > All Rune Stones
+Have Window Schards > All Window Shards
+Omega Code - 500 of Everything > 500 of Everything
+
+= Goemon's Great Adventure
+[stay alive]
+Infinite Health P1 > P1 Infinite Health
+Infinite Health P2 > P2 Infinite Health
+Invincible P1 (R+C-Left) > P1 Invincible (R+C-Left)
+Infinite Lives P1 > P1 Infinite Lives
+Infinite Lives P2 > P2 Infinite Lives
+Infinite Health For Miss Impact
+[never run out]
+Infinite Gold P1 > P1 Infinite Ryo
+Infinite Gold P2 > P2 Infinite Ryo
+Infinite Bullets (Both Impacts) > Impact Fights: Infinite Bullets
+Both RoBots Infinite Power > Impact Fights: Infinite Power
+[have it]
+Open All Levels > All Levels Open
+Have Sasuke & Yae > Sasuke and Yae Playable
+Have Sasuke > Sasuke Playable
+[power]
+Moon Jump (C-Up)
+Low Gravity Jumps
+Slow Motion Attacks
+Quick Clock Control
+[fun]
+Invisible
+
+= Hexen
+[stay alive]
+Invincibility > Invincible
+Infinite Blue Mana
+Infinite Green Mana
+Infinite Ammo/Items > Infinite Items
+Have All Keys
+[have it]
+Always Have Fist/Mace/Staff > First Weapon
+Always Have Axe/Staff/Frost Shards > Second Weapon
+Always Have Hammer/Firestorm/Arc of Death > Third Weapon
+Always Have Quietus/Wraithverge/Bloodscourge > Fourth Weapon
+Open Main Cheat Menu > Cheat Menu Open
+Open All Options in Cheat Menu > Whole Cheat Menu Open
+[power]
+Rapid Fire (B Button) > Rapid Fire (B)
+Boots of Speed Always on > Boots of Speed Always On
+Icon of The Defender Always on > Icon of the Defender Always On
+Wings of Wrath Always on > Wings of Wrath Always On
+
+= Hybrid Heaven
+[stay alive]
+Infinite Health
+Don't Take Most Damage > Most Hits Do No Damage
+Infinite Life Chargers X > Infinite Life Chargers (largest)
+Infinite Stamina Charger X > Infinite Stamina Chargers (largest)
+Infinite Super Restorer > Infinite Super Restorers
+Infinite Poison Restorer > Infinite Poison Restorers
+[never run out]
+Infinite Battle Charger X > Infinite Battle Chargers (largest)
+Infinite Power Booster > Infinite Power Boosters
+Infinite Stamina Booster > Infinite Stamina Boosters
+Infinite Defence Raiser > Infinite Defense Raisers
+Infinite Speed Raiser > Infinite Speed Raisers
+Infinite Flame Shot SP > Infinite Flame Shots SP
+Infinite Ice Shot SP > Infinite Ice Shots SP
+Infinite Ion Shot SP > Infinite Ion Shots SP
+Infinite Hurricane Shot SP > Infinite Hurricane Shots SP
+Infinite Poison Shot SP > Infinite Poison Shots SP
+Infinite Defuser
+Infinite Map Viewer
+Infinite Memory Card > Infinite Memory Cards
+[power]
+All Moves
+Level 99
+Full Power and Max Combos In Fights > Full Power and Combos in Fights
+L Button For Moon Jump > Moon Jump (hold L)
+Max Power
+Max Speed
+Max Stamina
+Max Defense
+Max Reflex
+[have it]
+Have code key > Have the Code Key
+Have flame unit > Have the Flame Unit
+Have cold unit > Have the Cold Unit
+Have invisible unit > Have the Invisible Unit
+Have impulse unit > Have the Impulse Unit
+[fun]
+Editor's Cheat Level/Battle Select > Level and Battle Select
+Resident Evil Mode > Fixed Cameras
+
+= Indiana Jones and the Infernal Machine
+[stay alive]
+Infinite First Aid Kits
+Infinite Medicinal Springs | Infinite Medicinal Sprigs > Infinite Medicinal Herbs
+Infinite Healing Herbs
+Infinite Medicines
+Infinite Anti-Venom Kits
+Max Health Babylon > Full Health: Babylon
+Max Health Tian Shian River > Full Health: Tian Shan River
+Max Health Shambla Sanctuary > Full Health: Shambala Sanctuary
+Max Health Palawan Lagoon > Full Health: Palawan Lagoon
+Max Health Palawan Volcano > Full Health: Palawan Volcano
+Max Health Palawan Temple > Full Health: Palawan Temple
+Max Health Teotihuacan > Full Health: Teotihuacan
+Max Health Olmec Valley > Full Health: Olmec Valley
+Max Health Meroe > Full Health: Meroe
+Max Health Nub's Tomb Level > Full Health: King Nub's Tomb
+Max Health The Machine > Full Health: The Infernal Machine
+Max Health Atherium > Full Health: Aetherium
+Max Health Return to Peru > Full Health: Return to Peru
+[never run out]
+9mm Automatic Pistol With Infinite Ammo > 9 mm Pistol, Infinite Ammo
+Machine Pistol With Infinite Ammo > Machine Pistol, Infinite Ammo
+Submachine Gun With Infinite Ammo > Submachine Gun, Infinite Ammo
+Pump Action Shotgun With Infinite Ammo > Shotgun, Infinite Ammo
+Combat Rifle With Infinite Ammo > Combat Rifle, Infinite Ammo
+Bazooka With Infinite Ammo > Bazooka, Infinite Ammo
+Infinite Grenades
+Infinite Satchel Charges
+Infinite Raft Patch Kits
+Always Have $9,999 > Always $9,999
+
+= Knockout Kings 2000
+[stay alive]
+Infinite Health P1 > P1 Infinite Health
+Infinite Health P2 > P2 Infinite Health
+No Health Loss From Doing Special Combos > Special Combos Cost No Health
+[power]
+Always Have Super Punch P1 > P1 Always Has the Super Punch
+Always Have Super Punch P2 > P2 Always Has the Super Punch
+Power Punch After 1st Punch P1 > P1 Power Punch After One Punch
+Power Punch After 1st Punch P2 > P2 Power Punch After One Punch
+Max Power P1 > P1 Full Power
+Max Power P2 > P2 Full Power
+Max Speed
+Max Stamina
+Max Power
+Easy K.O > Easy Knockouts
+Hit Anywhere > Hits Land From Anywhere
+Stop Timer | Timer Doesn't Run > Timer Stopped
+No Health Recovery For Either Player > No One Recovers Health
+[unlocked]
+Infinite Creation Points
+Debug Menu On > Debug Menu
+[fun]
+Big Head Mode
+Big Gloves Mode | Big Glove Mode > Big Gloves
+Automatic Slobberknocker
+
+= Madden Football 64
+[unlocked]
+Enable All Teams > All Teams
+Enable All Stadiums > All Stadiums
+Have All Time Madden > All-Time Madden Team
+Have All Time Stats Leaders Team > All-Time Stat Leaders Team
+Have All 70's Team > All-70s Team
+Have All 80's Team > All-80s Team
+Have EA Sports Team > EA Sports Team
+Have Tiburon Team > Tiburon Team
+[power]
+P1 Press L For First Down > P1 First Down (press L)
+P2 Press L For First Down > P2 First Down (press L)
+P1 Press R For Fourth Down > P1 Fourth Down (press R)
+P2 Press R For Fourth Down > P2 Fourth Down (press R)
+P1 Press L For More Time To Choose Play > P1 More Time to Pick a Play (press L)
+P2 Press L For More Time To Choose Play > P2 More Time to Pick a Play (press L)
+Cannot Be Tackled > Can't Be Tackled
+Home Team Always Has The Ball
+Away Team Always Has The Ball
+Infinite Time Outs - Both Teams > Infinite Time-Outs, Both Teams
+Infinite Time Outs Home Team > Infinite Time-Outs, Home Team
+Infinite Time Outs Away Team > Infinite Time-Outs, Away Team
+Stop Timer > Timer Stopped
+[fun]
+Invisible Players
+
+= Madden NFL 2000
+[unlocked]
+Have All Secret Codes In Menu > All Secret Codes
+[power]
+P1 Press L For First Down > P1 First Down (press L)
+P2 Press L For First Down > P2 First Down (press L)
+P1 Press R For Fourth Down > P1 Fourth Down (press R)
+P2 Press R For Fourth Down > P2 Fourth Down (press R)
+Stop Timer > Timer Stopped
+[challenges done]
+Play And Win One Game of The Tournment > Won a Tournament Game
+Play And Win One Franchise Mode Game > Won a Franchise Game
+Play And Win A Pro Bowl Game As The NFC Team > Won the Pro Bowl as the NFC
+Play And Win A Pro Bowl Game As The AFC Team > Won the Pro Bowl as the AFC
+Defeat San Francisco In Rain At 3COM Park > Beat San Francisco in the Rain
+Defeat Green Bay In Snow At Lambeau Field > Beat Green Bay in the Snow
+Create A Player And use Him In A Game > Used a Created Player
+Recover At Least One Fumble > Recovered a Fumble
+Intercept At Least One Pass > Intercepted a Pass
+Sack The Opposing QB > Sacked the Quarterback
+Throw 0 Interceptions In A Game > Threw No Interceptions
+Commit No Fumbles In A Game > No Fumbles in a Game
+Do Not Allow Your QB To Be Sacked In A Game > Quarterback Never Sacked
+Kick A 40 Yard Field Goal Or Longer > 40-Yard Field Goal
+Kick A 40 Yard Punt Or Longer > 40-Yard Punt
+Complete A 20 Yard Run Or Longer > 20-Yard Run
+Complete A 30 Yard Pass Or Longer > 30-Yard Pass
+Complete a 60 Yard Pass Or Longer > 60-Yard Pass
+QB Passes 300 Yards Or More > 300 Passing Yards
+QB Passes For Two TDS Or More > Two Touchdown Passes
+QB Passes For 4 TDS Or More > Four Touchdown Passes
+QB Rushes For One Rushing TD Or More > Quarterback Ran for a Touchdown
+2 TDS Or More By One Receiver > One Receiver, Two Touchdowns
+Have A RB Who Rushes For 3 TDS Or More > One Runner, Three Touchdowns
+100 Yards Of Rushing Or Greater By One Player > 100 Rushing Yards
+100 Recption Yards Or Greater By One Player > 100 Receiving Yards
+6 Receptions Or Greater By One Player > Six Catches by One Player
+3 Tackles Or More By One Player > Three Tackles by One Player
+3 Field Goals Or More By One Player > Three Field Goals by One Player
+[fun]
+Super Red Players
+
+= Mission - Impossible
+[stay alive]
+Infinite Health
+Invincibility > Invincible
+[never run out]
+Infinite Ammo
+Infinite Ammo On First Gun > Infinite Ammo: First Weapon
+Infinite Ammo For The 2nd Weapon Code > Infinite Ammo: Second Weapon
+Infinite Ammo For The 3rd Weapon Cheat > Infinite Ammo: Third Weapon
+Infinite Ammo For The 4th Weapon Code > Infinite Ammo: Fourth Weapon
+Infinite Ammo For The 5th Weapon Cheat > Infinite Ammo: Fifth Weapon
+First Inventory Slot Has Infinite Inventory > First Item Never Runs Out
+Second Inventory Slot Has Infinite Inventory > Second Item Never Runs Out
+[have it]
+Uzi With Infinite Ammo
+Have Pistol With Infinite Ammo > Pistol With Infinite Ammo
+Infinite Dart Gun In The 1st Weapon Slot > Dart Gun With Infinite Darts
+Infinite Facemaker In The 1st Weapon Slot > Facemaker That Never Runs Out
+Can See All Level Pictures > All Level Pictures
+[power]
+Moon Jump
+Mega Jump
+High Jump
+Turbo Mode
+Walk On Air
+Improved Walk Through Walls > Walk Through Walls
+Easy Mode
+Mission Instantly Ends
+Debug Mode
+Display Timer > Timer Shown
+[fun]
+Big Head Mode
+Huge Head Mode
+Big Hands Mode
+Big Feet Mode
+Big Hands, Head, & Feet > Big Head, Hands and Feet
+Cone Head
+Tiny Mode
+Kid Mode
+Always In First Person View > First-Person View
+
+= Mortal Kombat Mythologies - Sub-Zero
+[stay alive]
+Infinite Health
+Infinite Health & Ice > Infinite Health and Ice
+Infinite Lives
+Infinite Ice
+Always Invincible From Enemies > Enemies Can't Hurt You
+Regain Health Like Ice > Health Refills Like Ice
+Can't Be Crushed By Pillars - Shaolin Temple > Temple: Pillars Can't Crush You
+Can't Die From Falling - Shaolin Temple > Temple: Falls Can't Kill You
+Can't Be Crushed - Earth Realm > Earth: Nothing Can Crush You
+Immune To Pendulums - Earth Realm > Earth: Pendulums Can't Hurt You
+Immune To Hammers - Prison > Prison: Hammers Can't Hurt You
+Immune To Fire On The Floor - Fire Temple > Fire: Burning Floors Can't Hurt You
+Immune To Spinning Spikes - Fire Temple > Fire: Spikes Can't Hurt You
+[power]
+Have All Moves
+Have Invincibility/Invisibility > Invincible and Invisible
+Enemies Can Be Shattered By An Uppercut After 1 Ice Blast Instead Of 2 > One Ice Blast Lets You Shatter Enemies
+Level Select
+Disable Blocking > No One Can Block
+Ulitmate Cheat > All Items and More
+[fun]
+View Credits
+
+= NBA Hangtime
+[power]
+Infinite Turbo P1 > P1 Infinite Turbo
+Infinite Turbo P2 > P2 Infinite Turbo
+Infinite Turbo - All Players > Infinite Turbo, Everyone
+Never Miss A Shot
+Dunk From Anywhere
+P1 Always On Fire
+P2 Always On Fire
+P1 & P2 Always On Fire > P1 and P2 Always on Fire
+Fire Never Runs Out
+Fast Passing
+Quick Hands
+Stealth Turbo
+Hyper Speed
+No Goal Tending
+No Pushing
+All Baskets Count For Team 1
+All Baskets Count For Team 2
+Infinite Shot Time > Infinite Shot Clock
+Infinite Time
+[created players]
+Have Ability To Create Super-Human Character > Create Superhuman Players
+Infinite Time to Create Character > Infinite Time to Create a Player
+Max Attributes > Best in Everything
+Max Speed
+Max Power
+Max Dunks
+Max Shoot > Max Shooting
+Max Steal > Max Steals
+Max Blook > Max Blocks
+Character Has Defeated All Teams > Every Team Beaten
+Character Has 0 Losses > No Losses
+[fun]
+Big Head Mode Always On > Big Heads
+P1 Huge Head
+Giant Players
+Red/White/Blue Ball > Red, White and Blue Ball
+Play On Street Court > Street Court
+Hot Spots On > Hot Spots Shown
+No Arrows
+Tournament Mode | Tournament Mode Always On > Tournament Mode
+
+= NFL Blitz
+[power]
+Infinite Turbo P1 > P1 Infinite Turbo
+Infinite Turbo P2 > P2 Infinite Turbo
+Fast Turbo Running P1 > P1 Fast Turbo Running
+Fast Turbo Running P2 > P2 Fast Turbo Running
+Fast Passes P1 > P1 Fast Passes
+Fast Passes P2 > P2 Fast Passes
+Invisible P1 > P1 Invisible
+Super Blitzing
+Super Field Goals
+Power Blockers
+Power Defense
+Powerup Offense > Power Offense
+Powered-up Teammates > Powered-Up Teammates
+No Interceptions
+No Random Fumbles
+No First Downs
+No Punting
+Infinite Time To Choose Play > Infinite Time to Pick a Play
+Stop Timer > Timer Stopped
+Speed Up
+Allow Stepping Out Of Bounds P1 > P1 Can Step Out of Bounds
+[fun]
+Big Head P1 > P1 Big Head
+Big Head P2 > P2 Big Head
+Huge Head P1 > P1 Huge Head
+Huge Head P2 > P2 Huge Head
+Tiny Team P1 > P1 Tiny Team
+Tiny Team P2 > P2 Tiny Team
+Team Big Players P1 > P1 Big Team
+Team Big Players P2 > P2 Big Team
+Headless Team P1 > P1 Headless Team
+Headless Team P2 > P2 Headless Team
+Big Football
+Super Big Football
+Late Hits P1 & P2 > Late Hits
+Show More Field
+Show Field Goal % > Field Goal Chance Shown
+Hide Receiver Name
+Night Game
+Weather: Snow
+Weather: Rain
+Thick Fog
+Tournament Mode
+
+= NFL Blitz 2000
+[power]
+P1 Infinite Turbo
+P2 Infinite Turbo
+Always First Down
+P1 Press L For First Down > P1 First Down (press L)
+P2 Press L For First Down > P2 First Down (press L)
+P1 Press R For Fourth Down > P1 Fourth Down (press R)
+P2 Press R For Fourth Down > P2 Fourth Down (press R)
+Kickoff Return Player Invincible > Kick Returner Can't Be Tackled
+Fast Turbo Running Cheat > Fast Turbo Running
+Fast Passes Cheat > Fast Passes
+Super Blitzing Cheat > Super Blitzing
+Super Diving Cheat > Super Diving
+Super Field Goals Cheat > Super Field Goals
+Powerup Defense Cheat > Power Defense
+Powerup Blockers Cheat > Power Blockers
+Powerup Teammates Cheat > Powered-Up Teammates
+(Teams Must Agree) Powerup Speed Cheat > Power Speed (both teams agree)
+(2 Player Agreement) Hyper Blitz Cheat > Hyper Blitz (both players agree)
+Invisible Cheat > Invisible
+Invisible QB Cheat > Invisible Quarterback
+(Requires Human Teammate) Always QB > Always Quarterback (with a teammate)
+Always Receiver Cheat > Always Receiver (with a teammate)
+No Interceptions Cheat > No Interceptions
+No First Downs Cheat > No First Downs
+No Punting Cheat > No Punting
+[fun]
+Big Head Cheat > Big Head
+Huge Head Cheat > Huge Head
+Team Big Heads Cheat > Team With Big Heads
+Team Tiny Players Cheat > Team of Tiny Players
+Headless Team Cheat > Headless Team
+Big Football Cheat > Big Football
+Late Hits
+(Teams Must Agree) Show More Field Cheat > See More Field (both teams agree)
+Show Field Goal % Cheat > Field Goal Chance Shown
+Weather: Snow Cheat > Weather: Snow
+Weather: Rain Cheat > Weather: Rain
+Night Game Cheat > Night Game
+Roman Stadium Cheat > Roman Stadium
+City Stadium Cheat > City Stadium
+Asphalt Field Cheat > Asphalt Field
+Dirt Field Cheat > Dirt Field
+Snow Field Cheat > Snow Field
+(In A 2 Team Game) Tournament Mode Cheat > Tournament Mode (two teams)
+
+= Penny Racers
+[unlocked]
+All Extras Available P1 (Patched) > P1 All Extras
+All Bodies Available P1 (Patched) > P1 All Bodies
+All Engines Available P1 (Patched) > P1 All Engines
+All Tires Available P1 (Patched) > P1 All Tires
+All Brakes Available P1 (Patched) > P1 All Brakes
+All Suspensions Available P1 (Patched) > P1 All Suspensions
+All Specials Available P1 (Patched) > P1 All Special Parts
+All Armors Available P1 > P1 All Armor
+All Extras Available P2 (Patched) > P2 All Extras
+All Bodies Available P2 (Patched) > P2 All Bodies
+All Engines Available P2 (Patched) > P2 All Engines
+All Tires Available P2 (Patched) > P2 All Tires
+[win]
+Always 1st Place P1 | Always 1st Place P2 > Always First
+Super Speed P1 > P1 Super Speed
+Super Speed P2 > P2 Super Speed
+Infinite Specials P1 > P1 Infinite Specials
+Infinite Specials P2 > P2 Infinite Specials
+Infinite Set Points (Class C) > Infinite Set Points (class C)
+No Laps To Race
+1 Lap To Race > One-Lap Races
+Low Lap 1 Time P1 > P1 Low Time, Lap 1
+Low Lap 2 Time P1 > P1 Low Time, Lap 2
+Low Lap 3 Time P1 > P1 Low Time, Lap 3
+[fun]
+Never Ending Race > Endless Race
+
+= Pokemon Stadium
+[stay alive]
+Infinite Health P1 (All Pokémon) > P1 Infinite HP
+Infinite Health P2 (All Pokémon) > P2 Infinite HP
+Always Good Status
+Infinite Continues | Infinite 90 Continues > Infinite Continues
+[power]
+All Pokémon Are Level 100
+All Pokémon Have Max Hp > All Pokémon: Best HP
+All Pokémon Have Max Attack > All Pokémon: Best Attack
+All Pokémon Have Max Defense > All Pokémon: Best Defense
+All Pokémon Have Max Speed > All Pokémon: Best Speed
+All Pokémon Have Max Special > All Pokémon: Best Special
+Never Miss & Have More Criticals | Never Miss/More Criticals > Never Miss, More Critical Hits
+Enemy Pokémon Are Burnt & Asleep > Opponents Burnt and Asleep
+Can't Mess Up P1 > Mini-Games: P1 Can't Go Wrong
+Can't Mess Up P2 > Mini-Games: P2 Can't Go Wrong
+Easy Mode
+[Game Boy Tower]
+Have All Badges > All Badges
+Seen All Pokémon On PokéDex > All Pokémon Seen in the Pokédex
+Infinite Money | Infinite Cash > Infinite Money
+Infinite Casino Coins
+Infinite Safari Balls
+Infinite Time (Safari Zone) > Infinite Time in the Safari Zone
+No Random Battles
+Walk through Walls > Walk Through Walls
+Move at Bike Speed > Walk at Bike Speed
+Have 0:00 On The In-Game Timer > Game Time 0:00
+[fun]
+Invisible Pokemon > Invisible Pokémon
+Gold Pokemon > Golden Pokémon
+
+= S.C.A.R.S.
+[unlocked]
+Have All Cars > All Cars
+Have All Cups/Tracks > All Cups and Tracks
+Have All Challenges > All Challenges
+Enable Zenith Cup, Mirror Mode & All Tracks > Zenith Cup, Mirror Mode, All Tracks
+Enable Crystal Cup > Crystal Cup
+Enable Diamond Cup > Diamond Cup
+Enable Scorpion Car > Scorpion
+Enable Cobra Car > Cobra
+Enable Cheetah Car > Cheetah
+Enable Panther Car > Panther
+[power]
+Infinite Credits
+Infinite Current Weapon P1 > P1 Infinite Weapon
+Infinite Current Weapon P2 > P2 Infinite Weapon
+Infinite Current Weapon P3 > P3 Infinite Weapon
+Infinite Current Weapon P4 > P4 Infinite Weapon
+Weapons Charge Instantly
+P1 Always Turbo Equipped > P1 Always Has a Turbo
+P1 Always Shield Equipped > P1 Always Has a Shield
+P1 Always Bullets Equipped > P1 Always Has Bullets
+P1 Always Seeker Equipped > P1 Always Has a Seeker
+P1 Always Boomerang Equipped > P1 Always Has a Boomerang
+P1 Always Stinger Equipped > P1 Always Has a Stinger
+P1 Always Magnet Equipped > P1 Always Has a Magnet
+P1 Always Stopper Equipped > P1 Always Has a Stopper
+P2 Always Turbo Equipped > P2 Always Has a Turbo
+P2 Always Shield Equipped > P2 Always Has a Shield
+Stop Overall Timer > Race Timer Stopped
+
+= Shadow Man
+[stay alive]
+Infinite Health
+Infinite Air
+Max Health
+[never run out]
+Infinite Voodoo
+Infinite Bullets
+Infinite Shotgun Ammo
+Infinite 0.9-SMG Ammo > Infinite 0.9-SMG Ammo
+Infinite MP-909 Ammo
+Infinite Violator Ammo
+Infinite Accumulator Ammo
+Infinite Cadeaux
+[have it]
+Max Dark Souls Collected > All Dark Souls
+Have All Gads & The Poigne > All Gads and the Poigne
+Have L-Eclipser : La Lune > L'Eclipser: La Lune
+Have L-Eclipser : La Soleil > L'Eclipser: La Soleil
+Have L-Eclipser : La Lame > L'Eclipser: La Lame
+Have Violator
+Have Shotgun
+Have 0.9-SMG
+Have MP-909
+Have Pistol
+Have Accumulator > Have the Accumulator
+Have Asson > Have the Asson
+Have Enseigne > Have the Enseigne
+Have Flambeau > Have the Flambeau
+Have Marteau > Have the Marteau
+Have Baton > Have the Baton
+Have Calabash > Have the Calabash
+Have Retractor > Have the Retractor
+Have Prism > Have the Prism
+Have Flashlight > Have the Flashlight
+Have Engineer's Key > Have the Engineer's Key
+Have Prison Card > Have the Prison Card
+Have The Prophecy > Have the Prophecy
+Have Jack's Diary
+Have Nettie's File
+Have Luke's Teddy Bear
+Have Book Of Shadows > Have the Book of Shadows
+[power]
+Press L To Levitate > Levitate (hold L)
+Max Shadow Charge
+Always Play As Deadwing Character > Play as Deadwing
+Start Game In Debug Room > Start in the Debug Room
+
+= Shadowgate 64 - Trials of the Four Towers
+[power]
+Walk Through Walls/Anything > Walk Through Walls
+Press L To Fly Away > Fly Up (press L)
+Always Have Ring of The Dead Effects > Ring of the Dead Always Working
+Always Have Night Elixir Effect > Night Elixir Always Working
+Always Have Liquid Sun Effect (Drunken) > Liquid Sunset Always Working
+[items]
+@ Have: % = Crest Key | Bottle of Oil | Fragments of A Crest | Dragon Tears | Pixie Flute | Rusty Key | Ornate Key | The Ring of The Kingdom | Orb | Golden Key | Liquid Sunset | Night Elixir | Forest Nectar | Ancient Coin | Pick Axe | The Blue Ring | The Green Ring | Lever | Pair of Slippers | Jezibel's Pendant | The Staff of Ages | Rope | Cemetery Key | Flint | Fang | Dragon Eye | Dragon Flute | Dungeon Key | Map | Starcrest | Iron Bar | Crow Bar | Stone of Thirst | Brooch | Jewelry Box | Gauntlet | Precious Stone | Broken Sword | Broken Lance | The Ring of The Dead | Hair of Giant
+
+= SpaceStation Silicon Valley
+[stay alive]
+Infinite Health
+Infinite Health Ship In Asteroids Level > Asteroids: Infinite Ship Health
+[never run out]
+Infinite Boost Mouse > Infinite Boost: Mouse
+Infinite Boost Walrus > Infinite Boost: Walrus
+Infinite Boost Racing Dog > Infinite Boost: Racing Dog
+Infinite Boost Racing Fox > Infinite Boost: Racing Fox
+Infinite Ability Sheep > Infinite Ability: Sheep
+Infinite Ability Mouse > Infinite Ability: Mouse
+Infinite Ability Penguin > Infinite Ability: Penguin
+Infinite Ability Husky > Infinite Ability: Husky
+Infinite Ability Rabbit > Infinite Ability: Rabbit
+Infinite Ability Heli-Rabbit > Infinite Ability: Heli-Rabbit
+Infinite Ability Racing Fox > Infinite Ability: Racing Fox
+Infinite Ability Fox > Infinite Ability: Fox
+[unlocked]
+All Levels Open
+Have All Power Cells > All Power Cells
+Have Gold Souvenier > Gold Souvenir
+All Objectives Complete
+Secret Mini Game
+Big Celebration Parade
+Spacecraft Shoot-em-up > Spacecraft Shoot-'em-up
+Debug Mode
+[power]
+High Score In Evo's Escape > Evo's Escape: High Score
+0 Enemies To Kill In Big Celebration Parade > Parade: No Enemies Left to Kill
+[fun]
+Always Snowing
+Always Raining
+Crazy-Colored World
+Ice Texture > Icy World
+
+= Turok - Rage Wars
+[stay alive]
+Infinite Health
+Infinite Lives
+Can't Be Blown Up By The Inflator P1 > P1 Safe From the Inflator
+[never run out]
+Infinite Ammo (Bullet Rounds) > Infinite Bullet Rounds
+Infinite Ammo (Energy Rounds) | Infinite Energy Rounds > Infinite Energy Rounds
+Infinite Ammo (Explosive Rounds) | Infinite Explosive Rounds > Infinite Explosive Rounds
+Infinite Proximity Mines P1 > P1 Infinite Proximity Mines
+Infinite Proximity Mines P2 > P2 Infinite Proximity Mines
+Infinite Cerebral Bores
+Infinite PFMs
+Infinite Sentry Guns
+Infinite Metal Claws
+Infinite Time
+[unlocked]
+Enable All Characters, Full Cheat menu, and All Medals > All Characters, Cheats and Medals
+Enable All Levels In P.1 Trials > All Levels in the Player 1 Trials
+Enable All Levels In Time Trial/Frag Fest mode > All Levels in Time Trial and Frag Fest
+Enable All Skins > All Skins
+Enable All Main Menu Options > Whole Main Menu Open
+Have All Medals P1 > P1 All Medals
+Have All Medals P2 > P2 All Medals
+Have All Mini Game Icons P1 > P1 All Mini-Game Icons
+Secret Scrapped Level
+Secret Scenarios
+Activate Infnite Ammo Cheat > In-Game Infinite Ammo Cheat
+[power]
+L Button For Moon Jump > P1 Moon Jump (hold L)
+Press L For Moon Jump P2 > P2 Moon Jump (hold L)
+Rapid Fire P1 > P1 Rapid Fire
+Rapid Fire P2 > P2 Rapid Fire
+Always Have Flag P1 > P1 Always Has the Flag
+Always Have Flag P2 > P2 Always Has the Flag
+Power Core Items Last Forever
+Float-Fall Slowly > Fall Slowly
+
+= WCW Nitro
+[stay alive]
+Infinite Health P1 > P1 Infinite Health
+Infinite Health P2 > P2 Infinite Health
+Infinite Time Out of Ring P1 > P1 Infinite Time Outside the Ring
+Infinite Time Out of Ring P2 > P2 Infinite Time Outside the Ring
+[unlocked]
+Have All Wrestlers > All Wrestlers
+[power]
+Double Damage
+P1 Infinite Call-Ins
+Quick Count Out P1 > P1 Quick Count-Out
+Quick Count Out P2 > P2 Quick Count-Out
+Start on Belt Match (Tournament Mode) > Tournament: Start at the Belt Match
+[rings]
+1984 Ring
+Boudoir Ring
+Circus Ring
+Disco Ring
+Hall of Mirrors Ring
+Turbo Ring
+
+= WinBack - Covert Operations
+[stay alive]
+Infinite Health | Invincible > Infinite Health
+Invulnerable To Physical Attacks > Physical Attacks Can't Hurt You
+Press L to Restore Health > Refill Health (press L)
+Infinite Health P2 > Multiplayer: P2 Infinite Health
+[never run out]
+Infinite Ammo Sub Machinegun > Infinite Ammo: Submachine Gun
+Infinite Ammo Shotgun > Infinite Ammo: Shotgun
+Infinite Ammo Hangun > Infinite Ammo: Handgun
+[have it]
+Have Rocket Launcher (With Infinite Ammo) P1 > Rocket Launcher, Infinite Ammo
+Have Handgun With Silencer > Silenced Handgun
+Have C4 Explosives P1 > C4 Explosives
+Have C4 Detector P1 > C4 Detector
+Have Flashlight P1 > Flashlight
+Have Key P1 > Have the Key
+Have Card Key P1 > Have the Card Key
+[unlocked]
+Have All Characters > All Characters
+Have Trial Mode Unlocked > Trial Mode Open
+Enable Max Power Mode > Max Power Mode
+Level Select
+Unused Multiplayer Level
+[power]
+All Bosses 1-Hit Deaths > Bosses Die in One Hit
+Press Z Button For Turbo/Walk Thru Walls > Run Fast, Through Walls (press Z)
+Time is Always 00:00:00 > Time Stays at 00:00:00
+Instant Win P1 > Multiplayer: P1 Instant Win
+Instant Win P2 > Multiplayer: P2 Instant Win
+[fun]
+Big Head Mode
+
+= World Driver Championship
+[power]
+Speed Boost
+Drive Through Walls
+Magnetized Walls
+[unlocked]
+Enable '97 Rage 512 EVO B > Car: '97 Rage 512 Evo B
+Enable '98 Rage 512 EVO A > Car: '98 Rage 512 Evo A
+Enable '97 Reeds R12 Manta C > Car: '97 Reeds R12 Manta C
+Enable '98 Reeds R12 Manta B > Car: '98 Reeds R12 Manta B
+Enable '99 Reeds R12 Manta A > Car: '99 Reeds R12 Manta A
+Enable '98 Stallion SR B > Car: '98 Stallion SR B
+Enable '99 Stallion SR A > Car: '99 Stallion SR A
+Enable '96 Elan Swift TT C > Car: '96 Elan Swift TT C
+Enable '97 Elan Swift TT B > Car: '97 Elan Swift TT B
+Enable '98 Elan Swift TT A > Car: '98 Elan Swift TT A
+Enable '98 Furio LS B > Car: '98 Furio LS B
+Enable '98 Furio LS A > Car: '98 Furio LS A
+Enable '98 Ram Venom GTR B > Car: '98 Ram Venom GTR B
+Enable '99 Ram Venom GTR A > Car: '99 Ram Venom GTR A
+Enable '99 EXR Challenger A > Car: '99 EXR Challenger A
+Enable '97 Hayai N70 C > Car: '97 Hayai N70 C
+Enable '97 Hayai N70 B > Car: '97 Hayai N70 B
+Enable '97 Hayai N70 A > Car: '97 Hayai N70 A
+Enable '97 Lance Scorcher GT C > Car: '97 Lance Scorcher GT C
+Enable '98 Lance Scorcher GT B > Car: '98 Lance Scorcher GT B
+Enable '98 Lance Scorcher GT A > Car: '98 Lance Scorcher GT A
+Enable '97 Elan Scorpion C > Car: '97 Elan Scorpion C
+Enable '97 Elan Scorpion B > Car: '97 Elan Scorpion B
+Enable '97 Elan Scorpion A > Car: '97 Elan Scorpion A
+Enable '98 McCloud F-Type B > Car: '98 McCloud F-Type B
+Enable '98 McCloud F-Type A > Car: '98 McCloud F-Type A
+Enable '98 Panzer Batraye GT B > Car: '98 Panzer Batraye GT B
+Enable '99 Panzer Batraye GT A > Car: '99 Panzer Batraye GT A
+[fun]
+Two-Player Championship Code > Two-Player Championship
+Backwards Championship
+Knight Rider Mode
+Pink Cars
+Always Overhead View > Overhead View
+Behind The Car View (In High Resolution Mode) > Behind-the-Car View in High Resolution
+
+# ---- names for short lists that are kept whole ----
+
+= California Speed
+[unlocked]
+@ Unlock % = Sportster | Muscle | 486SE | Predator | Mano | Five Oh | Mt. Dew | Hopper | Fairchild | Insect | Mercado | Golf Cart | Squirrel | Forklift | Convertible | Sled | Baja | Ol' Truck | Camper | Semi | Dozer
+
+= Hydro Thunder
+[unlocked]
+@ Unlock % = Armed Response | Tinytanic | Thresher | Tiorl Blade | Banshee | Damn The Torpedoes | Midway | Miss Behave | Cutthroat | Rad Hazard | Razorback | Chumdinger | Blowfish
+
+= Buck Bumble
+[never run out]
+@ Infinite Ammo: % = Wrist Laser | Photon Phaser | Shotgun | Green Phaser | Machine Gun | Smoke Gun | Pistol | Guided Missiles | Stretch Laser | Grenades | Machine Plasma
+
+= Milo's Astro Lanes
+[win]
+Bowl A Perfect Game > Perfect Game
+@ Strike in the % = 1st Frame | 2nd Frame | 3rd Frame | 4th Frame | 5th Frame | 6th Frame | 7th Frame | 8th Frame | 9th Frame
+10th Frame-1st > 10th Frame, 1st Ball: Strike
+10th Frame-2nd > 10th Frame, 2nd Ball: Strike
+10th Frame-3rd > 10th Frame, 3rd Ball: Strike
+
+= Brunswick Circuit Pro Bowling
+[win]
+@ Strike in the % = 1st Frame | 2nd Frame | 3rd Frame | 4th Frame | 5th Frame | 6th Frame | 7th Frame | 8th Frame | 9th Frame | 10th Frame
+
+= Mickey no Racing Challenge USA | Mickey's Speedway USA
+[money]
+@ 50 Tokens: % = Indianapolis | San Fransisco | New Mexico | Grand Canyon | Los Angeles | Alaska | Las Vegas | Philadelphia | Dakota | Seattle | New York | Chicago | Yellowstone | Washington DC | Everglades | Malibu | Hawaii | Oregon | Texas | Colorado
+
+= Re-Volt
+[unlocked]
+@ Car: % = RC San | Candy Pebbles | Genghis Kar | Aquasonic | Mouse | Evil Weasel | Panga Touring | Ny 54 | Bertha Ballistics | Pest Control | Adeon | Pole Pos | Zipper | Rotor | Cougar | Humma | Toyeca | Panga | Trolley | Clockwork | Clockwork Too | Clockwork Tree
+@ Track: % = Toy World 1 | Toy World 2 | Ghost Town 1 | Ghost Town 2 | Toys In The Hood 1 | Toys In The Hood 2 | Toytanic 1 | Toytanic 2 | Museum 1 | Museum 2 | Supermarket 1 | Supermarket 2 | Botanical Garden
+
+= StarCraft 64
+[unlocked]
+@ Missions Open: % = Terran Episode I | Zerg Episode II | Protoss Episode III | Protoss Episode IV | Terran Episode V | Zerg Episode VI
+
+= Wipeout 64
+[never run out]
+Infinite Autopilot First Feisar > Infinite Autopilot: First Feisar
+@ Infinite Autopilot: % = Second Feisar | Third Feisar | Fourth Feisar | Second AG Systems | Third AG Systems | First Auricom | Second Auricom | Third Auricom | First Direx | Second Direx | Third Direx | First Piranha II | Second Piranha II | Third Piranha II
+Activate Infinite Random Weapons After First Pick-Up Cheat > Weapons Never Run Out After a Pickup
+
+= Tony Hawk's Pro Skater 2
+[in-game cheats]
+@ In-Game Cheat: % = Skip To Restart | Kid Mode | Perfect Balance | Always Special On | Stud | Weight | Wireframe | Slow-Nic | Sim Mode | Smooth | Moon Physics | Disco Mode
+
+= Destruction Derby 64
+[unlocked]
+Urban Mayhem (Multi) > Have Urban Mayhem (Multi)
+Ground Zero (Multi) > Have Ground Zero (Multi)
+
+= Tigger's Honey Hunt
+- And So The Adventure Begins
+- Night Tail
+
+# Names too long for the menu, whichever game they are in.
+= WCW-nWo Revenge
+[unlock]
+Extra Characters & Modes
+Assign Manager To Any Wrestler
+Unlock Wrath In Sting's Outfit
+Wrestle Unselectable Characters In The Ring [In Championship Mode] > Championship: Wrestle Hidden Characters
+Get Title Belt In 1-Match > Win the Title Belt in One Match
+US Heavyweight Champion > Champion: US Heavyweight
+Cruiserweight Champion > Champion: Cruiserweight
+World Heavyweight Champion > Champion: World Heavyweight
+TV Title Champion > Champion: TV Title
+1st Tag Title Champion > Champion: Tag Team, 1st
+2nd Tag Title Champion > Champion: Tag Team, 2nd
+[match]
+P1 Invincible
+P2 Invincible
+P3 Invincible
+P4 Invincible
+Maximum Spirit P1 > P1 Maximum Spirit
+Maximum Spirit P2 > P2 Maximum Spirit
+Maximum Spirit P3 > P3 Maximum Spirit
+Maximum Spirit P4 > P4 Maximum Spirit
+No Spirit P2 > P2 No Spirit
+Always Special P1 > P1 Always Has the Special
+Always Special P2 > P2 Always Has the Special
+Infinite Combo Time P1 > P1 Infinite Combo Time
+Infinite Combo Time P2 > P2 Infinite Combo Time
+Untouchable P1 > P1 Untouchable
+Untouchable P2 > P2 Untouchable
+Can't Grapple P2 > P2 Can't Grapple
+Can't Pick Up Weapons P2 > P2 Can't Pick Up Weapons
+Infinite Time
+Infinite Time Out Of Ring > Infinite Time Outside the Ring
+No Countout > No Count-Out
+Quick Count Out > Quick Count-Out
+No Submission Hold > No Submission Holds
+No Interference
+Quit Match And Win
+Don't Drop Weapons When Hit
+Four Wrestlers In The Ring At Once In Championship Mode > Championship: Four Wrestlers at Once
+[fun]
+Moon Jump Mode P1 > P1 Moon Jump
+L Button For Moon Jump P1 > P1 Moon Jump (hold L)
+L Button For Moon Jump P2 > P2 Moon Jump (hold L)
+Go Through Crowd P1 > P1 Walks Through the Crowd
+Small Wrestler P1 > P1 Small Wrestler
+Small Wrestler P2 > P2 Small Wrestler
+Tall Wrestler P1 > P1 Tall Wrestler
+Tall Wrestler P2 > P2 Tall Wrestler
+Slow Motion Wrestler P2 > P2 Slow Motion
+Giant World
+Flat Ring
+Jello-Like Ring
+300% Lights Show > Triple Light Show
+Press Down-C To Turn The Lights Off In The Ring > Ring Lights Off (press C-Down)
+
+= Madden NFL 99
+- Infinite Time Outs - Both Teams (Alternate)
+
+= *
+Character Creation Points Don't Decrease While Setting Attributes > Player Creation Points Never Run Out
+Pitcher Creation Points Don't Decrease When Setting Pitcher Attributes > Pitcher Creation Points Never Run Out
+Have All Levels Unlocked & Completed For Americans > Americans: All Levels Complete
+Have All Levels Unlocked & Completed For Soviets > Soviets: All Levels Complete
+Have All Levels Unlocked & Completed For Black Dogs > Black Dogs: All Levels Complete
+Have All Missions Open And Complete For Americans > Americans: All Missions Complete
+Have All Missions Open And Complete For Soviets > Soviets: All Missions Complete
+Have All Missions Open And Complete For Black Dogs > Black Dogs: All Missions Complete
+No Clipping Mode P1 (Press L Button to Activate) > P1 Walk Through Walls (press L)
+Red, White, & Blue Car Can Drive Through Anything > Red, White and Blue Car Drives Through All
+Defender Cheat Enabled (Press Down, C-Right, Z, C-Right, C-Up, Down, C-Right, Right) > In-Game Cheat: DEFENDER
+Freed Cheat Enabled (Z, Right, C-Right, C-Right, Down) > In-Game Cheat: FREED
+Snared Cheat Enabled (C-Down, C-Up, A, Right, C-Right, Down) > In-Game Cheat: SNARED
+Award Cheat Enabled (Press A, C-Left, A, Right, D) > In-Game Cheat: AWARD
+Wander Cheat Enabled (C-Left, A, C-Up, Down, C-Right, Right) > In-Game Cheat: WANDER
+Farewell Cheat Enabled (Press Z, A, Right, C-Right, C-Left, C-Right, Left, Left) > In-Game Cheat: FAREWELL
+Have All Weapons (Press A+B+R+A A Couple Of Times & You Should Have The Weapons) > All Weapons (press A, B, R, A a few times)
+Press `L' For Infinite Time To Choose At Game Select > Infinite Time on Game Select (press L)
+Look At Zen In Story Mode And He Has Blocks All Over Him > Story Mode: Zen Covered in Blocks
+Look At Gai And Zen in Story Mode And They Have Block All Over Them > Story Mode: Gai and Zen in Blocks
+Every Fighter In Story Mode Have Block All Over Them > Story Mode: Everyone in Blocks
+Every Fighter In Story Mode Have Blocks All Over Them Except Gai And Kuma > Story Mode: Most Fighters in Blocks
+Don't Take Damage From Some Things & Health Off Screen > No Damage From Some Things, No Health Shown
+Infinite Secondary Weapon/Have All Secondary Weapons Cheat > All Secondary Weapons, Infinite Ammo
+Extremely Bouncy Ball (Can't Change To A Different Ball) > Extremely Bouncy Ball (no other balls)
+Gain Money For Incorrect Answers Instead Of Losing It > Wrong Answers Earn Money
+Lose Money For Correct Answers Instead Of Gaining It > Right Answers Cost Money
+Can select any of the locked areas in Freestyle mode > All Freestyle Areas Open
+Can select as low as 1 lap in the options menu > One-Lap Races in the Options
+Can select as low as 1 lap in race mode > One-Lap Races in Race Mode
+- Occasional White Dot in Bottom Left Corner of Screen
+Hit One Target For 1000 in Koume's Target Shooting > Koume's Shooting: One Target for 1,000
+Both Players Take A Very Small Amount Of Damage > Both Players Take Very Little Damage
+Gain Time Outs Instead Of Losing Them - Both Teams > Time-Outs Go Up Instead of Down
+Mecha Fly Guy Flies For 12 Minutes With A Little Control Stick Push > Mecha Fly Guy Flies for 12 Minutes
+Press R Button To Reset Timer To 0 In Bobsled Run > Bobsled Run: Timer to 0 (press R)
+Press R Button To Reset Timer To 60 Seconds In Bumper Balls > Bumper Balls: Timer to 60 (press R)
+Pass Thru The Roller Coaster Also Infinite Coins & Lives Also On Hard Mode Beat 3 Baby Bowsers In Shell shocked There Is An Infinite Health Code With It > Coaster: Infinite Coins, Lives, Health
+Upper Right Character - Front Partner - Max HP > Duel: Top Right Front Partner Max HP
+Upper Right Character - Rear Partner - Max HP > Duel: Top Right Rear Partner Max HP
+Upper Right Character - Front Partner - Max Power > Duel: Top Right Front Partner Max Power
+Upper Right Character - Rear Partner - Max Power > Duel: Top Right Rear Partner Max Power
+Upper Right Character - Front Partner Works For Free > Duel: Top Right Front Partner Is Free
+Upper Right Character - Rear Partner Works For Free > Duel: Top Right Rear Partner Is Free
+Jam A Twice And Ball Gets Hit Backwards On Serve > Serve Goes Backwards (press A twice)
+When you play in Tournament mode, you will always play on the composition court > Tournaments Always on the Composition Court
+Gain Cash When Paying Rent Instead of Losing It > Paying Rent Earns You Money
+Amount You Get For Passing/Landing On GO Multiplier > More Money for Passing GO
+Gain Cash When Buying Property Instead Of Losing It > Buying Property Earns You Money
+Reset Time Close to Zero By Pausing & Unpausing > Pausing Sets the Time Near Zero
+Lose Twice As Much Rocket Belt Fuel From Thrusting > Rocket Belt: Thrust Burns Double Fuel
+Lose Twice As Much Rocket Belt Fuel From Hovering > Rocket Belt: Hover Burns Double Fuel
+See Entire Introduction Fully & Various In-Game Effects > Whole Introduction Shown
+Continue Tournament With All Tracks & Divisions Unlocked > Tournament: All Tracks and Divisions Open
+Debugger is always available in the Option menu > Debugger in the Options Menu
+Infinite Ammo Shotgun & Double Barrel Shotgun P1 > P1 Infinite Shotgun Ammo
+Infinite Ammo Shotgun & Double Barrel Shotgun P2 > P2 Infinite Shotgun Ammo
+Infinite Ammo Nailgun & Super Nailgun P1 > P1 Infinite Nailgun Ammo
+Infinite Ammo Nailgun & Super Nailgun P2 > P2 Infinite Nailgun Ammo
+Infinite Ammo Grenade Launcher & Rocket Launcher > Infinite Grenades and Rockets
+Infinite Ammo Grenade Launcher & Rocket Launcher P1 > P1 Infinite Grenades and Rockets
+Infinite Ammo Grenade Launcher & Rocket Launcher P2 > P2 Infinite Grenades and Rockets
+George Has A Huge Lifebar/Keeps Wanting You To Continue > George Has a Huge Life Bar
+Lizzie Has A Huge Lifebar/Keeps Wanting You To Continue > Lizzie Has a Huge Life Bar
+Ralph Has A Huge Lifebar/Keeps Wanting You To Continue > Ralph Has a Huge Life Bar
+Can choose from every bike in the game when starting a new game > New Games: Choose Any Bike
+Can choose from the best bikes when starting a new game > New Games: Choose the Best Bikes
+Tag Mode While Playing 2-Player In Practice Mode > Tag in Two-Player Practice
+Have All Characters, Tracks, Cups In Battle Mode > Battle: All Characters, Tracks and Cups
+Press L Button To Send All CPU Back To Starting Point Of The Course > Send Opponents Back to the Start (press L)
+Infinite Shield For Artanis In Battle Of Braxis Level > Battle of Braxis: Artanis Infinite Shield
+Get All Levels (Press Z On Level Select Screen) > All Levels (press Z on level select)
+Press Up On Directional Pad To Have All Special Weapons Open > All Special Weapons (press D-Up)
+Infinite Bull's Eye Rockets - Never Quits Firing > Bull's Eye Rockets Never Stop Firing
+P1 Controls Both Sides In 2-Player Human VS. Human Game > P1 Plays Both Sides
+Turbo In Simulation Mode Has Slightly Longer Effect > Simulation Mode: Turbo Lasts Longer
+Can Edit Team Size And Penalty Options For Arcade Mode > Arcade Mode: Team Size and Penalty Options
+Have A Huge Referee / Referee Drops The Net At Faceoff > Huge Referee
+Neither Team Can Score/Timer Is Always Counting Down > Neither Team Can Score
+Anger In Simulation Mode Builds At Arcade Mode Speed > Simulation Mode: Anger Builds Faster
+Get Tons Of Money Whether You Get A Letter Or Not > Tons of Money on Every Letter
+Don't Lose Your Turn For Calling An Incorrect Letter > Keep Your Turn After a Wrong Letter
+Winner Of The Round Goes First On The Next Round > Round Winner Goes First Next Round
+Replace Debug Screen Selection with Module Version Display > Module Versions Instead of the Debug Screen
+Infinite Lives Plus Have 3 White Shy Guys Running Around The Yoshi Select Screen > Infinite Lives, White Shy Guys
+Infinite Health P1 + Multiply Everyone Elses Damage > P1 Infinite Health, Others Take More Damage
+L + Start At Title Screen For Sound Test, R + Start to Exit > Sound Test (press L+START at the title)
+Bomberman is not stunned when in contact with enemies > Touching Enemies Doesn't Stun You
+Unlock Weasels, Zombies, Conker, Neo Conker, Villagers In Race > Race: Extra Characters
+Unlock Weasel Henchmen, Cavemen, Conker, Neo Conker, Zombies, & Villages, & Baseball Bats In Race Or Frying Pans In Race Or Bones In Race > Race: Extra Characters
+Power Level 4 - 6, and paint job Two Tone Unlocked > Power Levels 4 to 6 and Two-Tone Paint
+Unlock Original Excitebike,Soccer,Hill Climb & Excite 3D (Press L+R at track selection) > All Special Tracks (press L+R at the tracks)
+Retain quantity of life, level, experience and money after death > Keep Everything When You Die
+Action Stages: Press D-Pad LEFT/RIGHT to Toggle Dawn/Dusk > Dawn or Dusk (press D-Left or D-Right)
+Any password to load the game progress, or entering all B letters, gives 99 lives and all the remotes > Any Password: 99 Lives, All Remotes
+All Gold cups, Extra mode open,New title screen > All Gold Cups, Extra Mode, New Title
+P1 always start on the track in any of the cup battle stages > Battle: P1 Always Starts on the Track
+Enemies Take Half Damage + Infinite Ice + Sub-Zero Is Invincible > Invincible, Infinite Ice, Half Damage
+Enemies Take Double Damage + Infinite Ice + Sub-Zero Is Invincible > Invincible, Infinite Ice, Double Damage
+Enemies Take Quad Damage + Infinite Ice + Sub-Zero Is Invincible > Invincible, Infinite Ice, Quad Damage
+Enemies Die In One Hit + Infinite Ice + Sub-Zero Is Invincible > Invincible, Infinite Ice, One-Hit Kills
+Both Players Aggressor Meters Go Up Twice As Fast > Aggressor Meters Fill Twice as Fast
+Removes all people, water in certian areas..not enemies > No People, Less Water
+P1 Press Down On D-Pad To Make Items Appear In Random Spots > Items Appear (P1 press D-Down)
+Access All Multiplayer Characters & Trial + Sudden Death Mode > All Characters, Trial and Sudden Death
+Walk Thru Walls/Objects (Press Z and Joystick 4ward - Don't stand close > Walk Through Walls (hold Z, push forward)
+Always have at least 1 million dollars when playing the machines > Slot Machines: At Least a Million Dollars
+- Change the position of the Cam on Holiday Island: x-Axis
+Infinite fuel when sailing on water in your Fish > Infinite Fuel on Water
+All Medals, Tournaments, Characters and Clones Open > All Medals, Tournaments and Characters
+Press Right C-Button For No other Rogues In Level > No Other Rogues in the Level (press C-Right)
+Gain Energy When Breathing Underwater Instead Of Losing It > Being Underwater Heals You
+No loss of life when you fall into the lava or fall into the void > Lava and Falls Don't Kill You
+Moon Jump - Effects Everyone (Press L To Activate, Press R To Deactivate) > Moon Jump, Everyone (L on, R off)
+Pot 1 to win - Set points to 25 in straight pool > Straight Pool: Pot One to Win
+- Wierd Intro/The World's Most Boring Match... Ever
+Get Lots of Points From Everything - Stunt Mode > Stunt Mode: Lots of Points
+Penalty Time Doesn't Decrease When Goals Are Scored > Goals Don't Shorten Penalties
+- Change the position of the Cam on Holiday Island: y-Axis
+- Marina Can't Go Anywhere In Levels 3-7 & 3-5/Invisible Wall In Level 3-4
+- Your Camera Scrolls To The End Of The Level Slowly
+- Your Camera Scrolls To The End Of The Level Very Quickly
+- Your Camera Scrolls To The End Of The Level Medium-Paced
+- Mario On Drugs Mode
+- Score 0 Punkte in shark skins
+- Nur 1 Runde fahren champ. mode
+- Wrong Way Sign Is Now YYWrong Way
+- Start Off In 2nd Place And On Lap 167772161
+- P? Doesn't Take Any Damage
+- Clear All Data
+- Demo Mode Only (Nulls Controller)
+- Remove START From Main Menu
+- Remove Mode From Main Menu
+- G in Game
+- M in Mode
+- O in Mode
+- D in Mode
+- E in Mode
+- Remove Easy (2) Text
+- Remove Normal (3) Text
+- Remove Dude (4) Text
+- Remove Psycho (5) Text
+- Remove Time Limit's ON
+- Sound Screwer
+- Occasional White Dot on Bottom of Screen
+- White Dot on Bottom of Screen
+- Occasional White Dot in Middle of Screen
+- White Dot in Middle of Screen
+- Highlighter On Menu Is Stuck On

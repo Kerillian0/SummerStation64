@@ -159,6 +159,9 @@ SRCS = \
 	menu/favorite_toggle.c \
 	menu/cheat_ready.c \
 	menu/cheat_menu.c \
+	menu/cheat_text.c \
+	menu/cheat_lists.c \
+	menu/cheat_add.c \
 	menu/file_rename.c \
 	menu/shot_png.c \
 	menu/party.c \
@@ -386,6 +389,12 @@ $(BUILD_DIR)/$(PROJECT_NAME).dfs: $(wildcard $(FILESYSTEM_DIR)/meta)
 # Genre, players and play modes per game code (assets/data/make_game_data.py).
 $(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/gamedata.txt
 $(FILESYSTEM_DIR)/gamedata.txt: $(ASSETS_DIR)/data/gamedata.txt
+	@echo "    [DATA] $@"
+	@cp "$<" $@
+
+# Cheats for each version of a game (assets/data/make_cheats.py, read by cheat_lists.c).
+$(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/cheats.bin
+$(FILESYSTEM_DIR)/cheats.bin: $(ASSETS_DIR)/data/cheats.bin
 	@echo "    [DATA] $@"
 	@cp "$<" $@
 

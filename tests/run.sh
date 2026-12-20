@@ -30,6 +30,12 @@ gcc -std=gnu11 -Wall -Wextra -Werror -I"$here/../src/menu" \
 "$out/retro_compat_test" || status=1
 
 echo
+echo "== cheats =="
+gcc -Wall -Wextra -Werror -std=gnu11 -I"$here/../src/libs" -I"$here/../src/libs/miniz" \
+    -o "$out/cheat_text_test" "$here/cheat_text_test.c" "$here/../src/menu/cheat_text.c" "$here/../src/libs/miniz/miniz_tinfl.c"
+"$out/cheat_text_test" "$here/../assets/data/cheats.bin" || status=1
+
+echo
 echo "== game notes =="
 gcc -Wall -Wextra -Werror -std=gnu11 \
     -o "$out/game_notes_test" "$here/game_notes_test.c" "$here/../src/menu/game_notes_parse.c"

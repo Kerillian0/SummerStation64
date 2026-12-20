@@ -211,6 +211,14 @@ void cheat_file_open_res_debug(cheat_file_load_err_t res) {
     }
 }
 
+static bool only_switched_on = false;   // SummerStation64: load_switched_on_cheats()
+
+void load_switched_on_cheats(char *path) {
+    only_switched_on = true;
+    load_cheats_from_file(path);
+    only_switched_on = false;
+}
+
 void load_cheats_from_file(char *path) {
 
     debugf("Cheat Editor: Loading cheats from path %s.\n", path);
@@ -243,7 +251,7 @@ void load_cheats_from_file(char *path) {
                 parse_cheat_code_string(&cheat_codes[code_count], p);
                 bool parsed_ok = (cheat_codes[code_count].address != 0)
                               || (cheat_codes[code_count].value   != 0);
-                if (parsed_ok) {
+                if (parsed_ok && !(disabled && only_switched_on)) {
                     if (disabled) 
                         cheat_codes[code_count].enabled = false;
                     code_count++;

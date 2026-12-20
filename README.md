@@ -285,7 +285,8 @@ example.
 - Genres and player counts come from
   [libretro-database](https://github.com/libretro/libretro-database)
   (CC-BY-SA 4.0); the table built from it, `assets/data/gamedata.txt`, is
-  shared under the same licence.
+  shared under the same licence. The menu's cheats are picked from its cheat
+  lists, and `assets/data/cheats.bin` is shared under that licence too.
 - Box art and game details in the release files come from the community
   [n64-flashcart-menu-metadata](https://github.com/n64-tools/n64-flashcart-menu-metadata)
   pack; they belong to the games' publishers and are not part of the source

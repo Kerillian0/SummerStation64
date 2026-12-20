@@ -39,9 +39,9 @@ void cheat_ready_load (const char *rom_path) {
     path_t *datel_txt = path_create(rom_path);
     path_ext_replace(datel_txt, "datel.txt");
     if (file_exists(path_get(datel))) {
-        load_cheats_from_file(path_get(datel));
+        load_switched_on_cheats(path_get(datel));
     } else if (file_exists(path_get(datel_txt))) {
-        load_cheats_from_file(path_get(datel_txt));
+        load_switched_on_cheats(path_get(datel_txt));
     } else {
         set_cheat_codes(NULL);      /* no file: no codes, never another game's */
         debugf("cheats: no cheat file for %s\n", rom_path);

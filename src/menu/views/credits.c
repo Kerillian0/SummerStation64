@@ -84,7 +84,7 @@ static void draw (menu_t *menu, surface_t *d) {
             "miniz, dr_flac (MIT), TJpgDec (ChaN)\n"
             "\n"
             "Sound effects: Lokif (CC0)\n"
-            "Genres and players: libretro-database\n"
+            "Genres, players, cheats: libretro-database\n"
             "(CC-BY-SA 4.0)\n"
             "\n"
             "Contributors: stewx (title logos,\n"

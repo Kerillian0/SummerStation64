@@ -1,5 +1,6 @@
 #include "../assistant.h"
 #include "../animations.h"
+#include "../cheat_add.h" // the menu's own cheats to pick from
 #include "../cheat_menu.h"
 #include "../cheat_ready.h"
 #include "../debug_stats.h"
@@ -792,6 +793,7 @@ static void logo_load (menu_t *menu) {
     }
 }
 
+static int cheats_to_add = 0;          // how many cheats the menu has for this game (cheat_add.h)
 static bool has_cheat_file = false;    // a cheat file beside the game: Z lists its cheats (cheat_menu.h); checked once, when the screen opens
 
 // Z, not L: both come in as lz_context.
@@ -820,7 +822,7 @@ static void compute_advanced_homebrew_info (menu_t *menu) {
 
 // SummerStation64: the Game info tabs (game_info_tabs.h). The shown tab's rows, filled when it is opened
 // and after one of its rows has opened something. Overview is drawn by game_info_ui.c itself.
-enum { ROW_CHEATS_SWITCH = 1, ROW_RESTORE_SAVE, ROW_NOTE_EDIT, ROW_NOTE_CLEAR, ROW_CHEAT_FIRST = 100 }; // ROW_CHEAT_FIRST + n: cheat n
+enum { ROW_CHEATS_SWITCH = 1, ROW_RESTORE_SAVE, ROW_NOTE_EDIT, ROW_NOTE_CLEAR, ROW_CHEATS_ADD, ROW_CHEAT_FIRST = 100 }; // ROW_CHEAT_FIRST + n: cheat n
 static bool tab_rows_stale = false;
 static bool note_clear_asking = false;  // "Clear your note on this game?" is up
 
@@ -994,9 +996,18 @@ static void tab_rows_fill (menu_t *menu) {
                     snprintf(text, sizeof(text), "%d of %d", cheat_menu_tab_on_count(), count);
                     tab_row("Cheats on", text);
                 }
+                if (cheats_to_add) {
+                    game_info_tabs_row(NULL, "Add cheats...", STL_DEFAULT, ROW_CHEATS_ADD, "Open");
+                }
                 for (int i = 0; i < count; i++) {
                     game_info_tabs_switch_row(cheat_menu_tab_name(i), cheat_menu_tab_on(i), ROW_CHEAT_FIRST + i);
                 }
+                break;
+            }
+            if (cheats_to_add && !has_cheat_file) {
+                snprintf(text, sizeof(text), (cheats_to_add == 1) ? "1 cheat to pick from." : "%d cheats to pick from.", cheats_to_add);
+                game_info_tabs_row(NULL, text, STL_GRAY, 0, NULL);
+                game_info_tabs_row(NULL, "Add cheats...", STL_DEFAULT, ROW_CHEATS_ADD, "Open");
                 break;
             }
             if (!is_memory_expanded()) {
@@ -1025,10 +1036,21 @@ static void tab_row_do (menu_t *menu, int action) {
             set_cheat_option(menu, (void *) (intptr_t) !menu->load.rom_info.settings.cheats_enabled);
             sound_play_effect(SFX_SETTING);
             break;
+        case ROW_CHEATS_ADD:
+            video_preview_stop(); // the list covers the page
+            if (cheat_add_open(menu)) {
+                sound_play_effect(SFX_ENTER);
+            } else {
+                menu_show_error(menu, "Couldn't read the cheats");
+            }
+            break;
         default:
             if (action >= ROW_CHEAT_FIRST) {
-                cheat_menu_tab_switch(action - ROW_CHEAT_FIRST); // written when the tab is left
-                sound_play_effect(SFX_SETTING);
+                if (cheat_menu_tab_switch(action - ROW_CHEAT_FIRST)) { // written when the tab is left
+                    sound_play_effect(SFX_SETTING);
+                } else {
+                    sound_play_effect(SFX_ERROR); // more than a game can run at once
+                }
             }
             break;
         case ROW_RESTORE_SAVE:
@@ -1062,6 +1084,15 @@ static void process (menu_t *menu) {
     }
     if (manual_reader_showing()) { // reading the manual (manual_reader.h)
         manual_reader_process(menu);
+        clip_rest_from = get_ticks_ms();
+        return;
+    }
+    if (cheat_add_showing()) { // picking cheats (cheat_add.h)
+        if (cheat_add_process(menu)) {
+            has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
+            tab_rows_stale = false;
+            tab_rows_fill(menu); // with the ones just ticked
+        }
         clip_rest_from = get_ticks_ms();
         return;
     }
@@ -1179,6 +1210,14 @@ static void draw (menu_t *menu, surface_t *d) {
 
     if (manual_reader_showing()) {
         manual_reader_draw();
+        debug_stats_overlay_draw();
+        rdpq_detach_show();
+        return;
+    }
+
+    if (cheat_add_showing()) {
+        ui_components_background_draw();
+        cheat_add_draw();
         debug_stats_overlay_draw();
         rdpq_detach_show();
         return;
@@ -1511,6 +1550,7 @@ void view_load_rom_init (menu_t *menu) {
     }
 #endif
     has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
+    cheats_to_add = launch ? 0 : cheat_add_available(menu);
     game_info_tabs_open(); // the rows filled again; the tab shown stays (game_info_tabs.h)
     save_peek_open(menu); // the save panel: read once this page shows (save_peek.h)
     game_info_box_open(menu); // the box's side pictures or cartridge, after the first frame
@@ -1519,7 +1559,7 @@ void view_load_rom_init (menu_t *menu) {
     if (launch || !manual_reader_open(menu->load.rom_info.game_code)) {
         game_info_tabs_hide(GAME_INFO_TAB_MANUAL); // no manual on the card
     }
-    game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !menu->load.rom_info.settings.cheats_enabled);
+    game_info_tabs_grey(GAME_INFO_TAB_CHEATS, !has_cheat_file && !cheats_to_add && !menu->load.rom_info.settings.cheats_enabled);
     game_info_tabs_grey(GAME_INFO_TAB_SAVES, rom_info_get_save_type(&menu->load.rom_info) == SAVE_TYPE_NONE && !menu->load.rom_info.features.controller_pak);
     ui_components_context_menu_init(&restore_save_context_menu); // shut
     achievements_ui_open(path_get(menu->load.rom_path)); // which achievements the card holds for it (achievements.h)

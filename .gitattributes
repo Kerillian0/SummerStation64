@@ -8,5 +8,8 @@ metadata/** eol=lf
 
 src/libs/** linguist-vendored
 
+# The cheats baked into the menu
+assets/data/cheats.bin binary
+
 # Mozilla's files, kept byte for byte
 docs/companion/pdfjs/** -text linguist-vendored

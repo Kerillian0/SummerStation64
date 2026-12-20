@@ -45,3 +45,25 @@ python3 assets/data/make_series.py
 
 The build copies it into the menu file as `rom:/series.txt`
 (`src/menu/collections.c` reads it, about 2 KB in memory).
+
+## Cheats
+
+`cheats.bin` is built into the menu file for Game info's Add Cheats screen: up
+to 50 cheats for each version of a game, as cheat codes differ between versions.
+
+- **The cheats** come from libretro-database's lists
+  (`cht/Nintendo - Nintendo 64`, as of commit `2e90a30e`, 2026-12-18),
+  CC-BY-SA 4.0, so `cheats.bin` is shared under that licence as well. Names
+  were shortened and typos fixed.
+- **Which ones are kept**: a list of 50 or fewer whole, a longer one picked by
+  `make_cheats.py` and by hand in `cheat_picks.txt`, written for this project.
+
+Rebuild after changing `cheat_picks.txt` (needs that folder of `.cht` files,
+and `build/no-intro-n64.dat`, the same database's No-Intro list):
+
+```sh
+python3 assets/data/make_cheats.py <folder of .cht files> --bin assets/data/cheats.bin
+```
+
+The build copies it into the menu file as `rom:/cheats.bin`
+(`src/menu/cheat_lists.c` reads one game's list when asked).
