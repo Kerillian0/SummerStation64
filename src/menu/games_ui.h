@@ -158,6 +158,9 @@ void games_ui_hints_backdrop_draw (void);
  */
 int games_ui_hint_draw (int x, int row, const char *button, const char *action);
 
+/** The same at a height of its own, for a screen whose hints aren't in those two rows. */
+int games_ui_hint_draw_at (int x, int y, const char *button, const char *action);
+
 /** How much room a hint takes. */
 int games_ui_hint_width (const char *button, const char *action);
 

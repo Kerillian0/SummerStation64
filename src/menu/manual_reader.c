@@ -19,19 +19,22 @@
 #include "sound.h"
 #include "theme.h"
 
-/* Where pages are shown: inside the safe area, above one row of hints. */
+/* Where pages are shown, above one row of hints that ends where the menu's
+   other hints do (lower or wider was cut off on the owner's CRT). */
 #define VIEW_X0         (32)
 #define VIEW_X1         (608)
-#define VIEW_Y0         (28)
-#define VIEW_Y1         (428)
+#define VIEW_Y0         (20)
+#define VIEW_Y1         (412)
 #define VIEW_W          (VIEW_X1 - VIEW_X0)
 #define VIEW_H          (VIEW_Y1 - VIEW_Y0)
 #define SPINE_X         (320)
-#define HINT_ROW        (2)         /* the row under Game info's two: down to the safe area's edge */
+#define HINT_Y          (416)
+#define HOLD_Y          (412)       /* how far B has been held, between the page and the hints */
 
 #define TURN_MS         (360)
 #define ZOOM_MS         (260)
 #define SLIDE_MS        (240)
+#define EXIT_HOLD_MS    (600)       /* B held this long closes the manual: quick presses out of a zoom don't */
 #define REPEAT_FIRST_MS (500)       /* L or R held: goes on turning */
 #define REPEAT_NEXT_MS  (420)
 #define STICK_DEADZONE  (12)
@@ -75,6 +78,8 @@ static uint64_t moving_since;
 static int moving_dir;              /* TURN and SLIDE: 1 on, -1 back */
 static int from_page;               /* TURN: a page of the opening left; SLIDE: the page left */
 static place_t from_place;          /* ZOOM and SLIDE */
+
+static uint64_t exit_since = 0;     /* B went down on the booklet then (0: it isn't held) */
 
 static uint32_t frame = 1;          /* the one being drawn */
 
@@ -461,8 +466,8 @@ static void draw_bar (void) {
     }
     const theme_t *t = theme_get();
     int length = (int) (VIEW_H * VIEW_H / h), at = VIEW_Y0 + (int) (pan_y * VIEW_H / h);
-    fill(VIEW_X1 + 4, VIEW_Y0, VIEW_X1 + 8, VIEW_Y1, tone(0x30, 0xFF));
-    fill(VIEW_X1 + 4, at, VIEW_X1 + 8, at + length, RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF));
+    fill(VIEW_X1 - 6, VIEW_Y0, VIEW_X1 - 2, VIEW_Y1, tone(0x30, 0xFF));
+    fill(VIEW_X1 - 6, at, VIEW_X1 - 2, at + length, RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF));
 }
 
 static void draw_words (void) {
@@ -476,16 +481,21 @@ static void draw_words (void) {
     } else {
         snprintf(where, sizeof(where), "Page %d of %d", focus + 1, pages);
     }
-    int y = 388 + HINT_ROW * 24;    /* the hints' third row (games_ui.c) */
     rdpq_text_printf(&(rdpq_textparms_t) {
         .width = 200, .height = 20, .align = ALIGN_RIGHT, .valign = VALIGN_CENTER, .wrap = WRAP_NONE, .style_id = STL_ORANGE,
-    }, FNT_DEFAULT, VIEW_X1 - 200, y, "%s", where);
-    int x = VIEW_X0;
+    }, FNT_DEFAULT, GAMES_UI_CONTENT_X1 - 200, HINT_Y, "%s", where);
+    int x = GAMES_UI_CONTENT_X0;
     if (level < LEVELS - 1) {
-        x = games_ui_hint_draw(x, HINT_ROW, "A", level ? "Closer" : "Zoom in");
+        x = games_ui_hint_draw_at(x, HINT_Y, "A", level ? "Closer" : "Zoom");
     }
-    x = games_ui_hint_draw(x, HINT_ROW, "B", level ? "Out" : "Close");
-    games_ui_hint_draw(x, HINT_ROW, "L R", "Turn");
+    x = games_ui_hint_draw_at(x, HINT_Y, "B", level ? "Out" : "Hold: exit");
+    games_ui_hint_draw_at(x, HINT_Y, "L R", "Turn");
+    if (exit_since) {
+        const theme_t *t = theme_get();
+        int held = (int) (get_ticks_ms() - exit_since), width = GAMES_UI_CONTENT_X1 - GAMES_UI_CONTENT_X0;
+        fill(GAMES_UI_CONTENT_X0, HOLD_Y, GAMES_UI_CONTENT_X0 + width * (held < EXIT_HOLD_MS ? held : EXIT_HOLD_MS) / EXIT_HOLD_MS, HOLD_Y + 4,
+            RGBA32(t->accent.r, t->accent.g, t->accent.b, 0xFF));
+    }
 }
 
 void manual_reader_draw (void) {
@@ -620,7 +630,23 @@ static int turn_button (void) {
     return 0;
 }
 
+/* B held on the booklet, from a press made there (`began`): true once it has been long enough. */
+static bool exit_hold (bool began) {
+    if (began) {
+        exit_since = get_ticks_ms();
+    }
+    bool held = false;
+    JOYPAD_PORT_FOREACH (port) {
+        held |= joypad_get_buttons(port).b;
+    }
+    if (!held || level > 0) {
+        exit_since = 0;
+    }
+    return exit_since && (get_ticks_ms() - exit_since) >= EXIT_HOLD_MS;
+}
+
 static void leave (void) {
+    exit_since = 0;
     showing = false;
     moving = STILL;
     level = 0;
@@ -643,7 +669,7 @@ void manual_reader_process (menu_t *menu) {
     if (dt > 0.1f) {
         dt = 0.1f;
     }
-    if (menu->actions.back && level == 0) {
+    if (exit_hold(menu->actions.back && level == 0)) {
         leave();
         sound_play_effect(SFX_EXIT);
         return;
@@ -651,7 +677,7 @@ void manual_reader_process (menu_t *menu) {
     if (manual_file_pages() == 0) {
         return;
     }
-    if (menu->actions.back) {
+    if (menu->actions.back && level > 0) {
         zoom_to(level - 1);
         return;
     }

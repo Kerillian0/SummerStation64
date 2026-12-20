@@ -1057,8 +1057,10 @@ int games_ui_hint_draw (int x, int row, const char *button, const char *action) 
     if (hints_under_words()) {
         return x;
     }
-    int y = HINTS_Y + (row * HINT_ROW_HEIGHT);
+    return games_ui_hint_draw_at(x, HINTS_Y + (row * HINT_ROW_HEIGHT), button, action);
+}
 
+int games_ui_hint_draw_at (int x, int y, const char *button, const char *action) {
     if (features_enabled(FEATURE_BUTTON_ICONS)) {
         button_icon_draw(x, y, button);
         x += button_width(button) + BADGE_PADDING;

@@ -6,7 +6,8 @@
  * The manual opens as a booklet, two pages side by side, and turns over
  * page by page (L and R, or ◀▶). A goes into a page: the screen's width,
  * then 1.5 and 2 times that, the stick or the D-Pad moving over it; L and R
- * go on to the next page there too. B steps back out. Drawn in place of
+ * go on to the next page there too. B steps back out, and held on the booklet
+ * closes the manual. Drawn in place of
  * Game info (views/load_rom.c), which keeps its state underneath.
  *
  * Manuals are files on the card, sd:/menu/manuals/NSME.pak (manual_file.h),
