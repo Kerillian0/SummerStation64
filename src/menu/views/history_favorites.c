@@ -25,6 +25,7 @@
 #include "../cover_row.h"
 #include "../tabs.h"
 #include "../simple_mode.h"
+#include "../showcase.h"
 #include "../start_menu.h"
 #include "../favorite_toggle.h"
 #include "../game_status.h"
@@ -476,6 +477,9 @@ void view_favorite_init (menu_t *menu) {
 
 void view_favorite_display (menu_t *menu, surface_t *display) {
     process(menu);
+    if (COVER_ROWS && menu->next_mode == MENU_MODE_FAVORITE && showcase_frame(menu, display)) {
+        return;     // Attract Mode's Showcase (showcase.h)
+    }
     draw(menu, display); 
     if (COVER_ROWS && menu->next_mode == MENU_MODE_FAVORITE) cover_row_after_draw(menu);
     if (menu->next_mode != MENU_MODE_FAVORITE) cover_row_close(); // free the covers before another screen loads its own
@@ -496,6 +500,9 @@ void view_history_init (menu_t *menu) {
 
 void view_history_display (menu_t *menu, surface_t *display) {
     process(menu);
+    if (COVER_ROWS && menu->next_mode == MENU_MODE_HISTORY && showcase_frame(menu, display)) {
+        return;     // Attract Mode's Showcase (showcase.h)
+    }
     draw(menu, display); 
     if (COVER_ROWS && menu->next_mode == MENU_MODE_HISTORY) cover_row_after_draw(menu);
     if (menu->next_mode != MENU_MODE_HISTORY) cover_row_close(); // free the covers before another screen loads its own

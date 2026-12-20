@@ -37,6 +37,9 @@ const char *cover_clip_name (int choice) {
 }
 
 static bool wanted (void) {
+    if (attract_showcase()) {
+        return is_memory_expanded();    /* the Showcase plays them whatever the covers do (showcase.h) */
+    }
     return options_get(OPTION_COVER_CLIPS) != 0 && !cover_grid_on();   /* the grid shows covers only */
 }
 

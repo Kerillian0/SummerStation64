@@ -11,6 +11,7 @@
 #include "retro.h"
 #include "art_tint.h"
 #include "game_learn.h"
+#include "attract.h"
 #include "baked_art.h"
 #include "box3d.h"
 #include "box_motion.h"
@@ -448,7 +449,7 @@ static component_boxart_t *art_load (menu_t *menu, int index, file_image_type_t 
 
     /* Art baked into the menu comes first: it needs no search of the card
        and no unpacking. */
-    const bool small = cover_grid_on();
+    const bool small = cover_grid_on() && !attract_showcase();
     component_boxart_t *art = baked_art_load_row(code, *which, small);
     if (art) {
         baked_lately = true;
@@ -957,6 +958,12 @@ bool carousel_art_draw_box_clip (menu_t *menu, int index, int x0, int y0, int w,
     return drawn;
 }
 
+static int box_alpha = 255;
+
+void carousel_art_box_alpha (int alpha) {
+    box_alpha = alpha;
+}
+
 bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int h) {
     slot_t *slot = slot_drawn(menu, index);
     bool flipping = (flip != FLIP_NONE);
@@ -991,6 +998,7 @@ bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int 
         .front_h = box_front_h,
         .side = theme_get()->panel,
         .bright = ready ? arrive_bright(slot) : art_bright,
+        .alpha = box_alpha,
     };
     art.top = art_ready(edges[0]) ? edges[0]->image : (art_ready(slot->top) ? slot->top->image : NULL);
     art.left = art_ready(edges[1]) ? edges[1]->image : NULL;
@@ -1141,7 +1149,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
 
     /* The covers we want art for, most important first. */
     static const int order[ROW_SLOTS] = { 0, 1, -1, 2, -2 };
-    const bool grid = cover_grid_on();
+    const bool grid = cover_grid_on() && !attract_showcase();     /* the Showcase has one game, as the row's middle one */
     int wanted[SLOT_COUNT];
     int in_view = SLOT_COUNT;       /* how many of them show; a grid's others are only loaded ahead */
     int wanted_count = grid ? cover_grid_wanted(menu, wanted, SLOT_COUNT, &in_view) : 0;
@@ -1262,7 +1270,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     {
         slot_t *center = slot_find(menu, center_index);
         surface_t *image = (center && art_ready(center->art) && !center->cart) ? slot_image(center) : NULL;
-        bool wide_box = image && !grid && features_enabled(FEATURE_BOX_3D) && image->width >= image->height;
+        bool wide_box = image && !grid && !attract_showcase() && features_enabled(FEATURE_BOX_3D) && image->width >= image->height;
         video_preview_fill_size(wide_box ? image->width : 0, wide_box ? image->height : 0);
     }
 

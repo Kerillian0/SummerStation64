@@ -94,6 +94,9 @@ bool carousel_art_draw_angled (menu_t *menu, int index, int x0, int y0, int w, i
  */
 bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int h);
 
+/** The selected box part see-through from now on (255: solid), for a clip coming into view behind it (showcase.c). Set it back after. */
+void carousel_art_box_alpha (int alpha);
+
 /**
  * Draw a cover that is not the selected one at rest as a box (3D Side
  * Covers), fitted inside the given area and turned `yaw` degrees (above 0

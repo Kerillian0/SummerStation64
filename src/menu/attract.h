@@ -8,6 +8,10 @@
  * cover as it goes (Expansion Pak) and Vee has her word about it. The tab
  * bar, clock, title panel and hints are dimmed meanwhile.
  *
+ * Attract Style can be the Showcase instead (showcase.h): one random game at
+ * a time over the whole screen. A grid of covers, which can't drift, always
+ * has that.
+ *
  * The first press only wakes it: the row eases into place on the game
  * nearest the middle and nothing else happens. Off by default.
  */
@@ -34,18 +38,28 @@ typedef enum {
     ATTRACT_DIRECTION_COUNT
 } attract_direction_t;
 
+/** Values of option `attract_style`: what the row of covers does. */
+typedef enum {
+    ATTRACT_STYLE_DRIFT,
+    ATTRACT_STYLE_SHOWCASE,
+    ATTRACT_STYLE_COUNT
+} attract_style_t;
+
 /**
  * Call once a frame from a cover row's input handling, after its own menus
  * and pop-ups have had their turn (none is open when this is reached).
  * Starts attract mode once the menu has been left alone long enough.
  * @param entries  How many games the row holds.
- * @return How far the selection moves this frame: -1, 0 or +1 (silently,
- *         wrapping round the row).
+ * @return How far the selection moves this frame: -1, 0 or +1, or less than
+ *         `entries` either way for the Showcase (silently, wrapping round).
  */
 int attract_frame (int entries);
 
 /** Attract mode is moving the covers. */
 bool attract_running (void);
+
+/** It is running as the Showcase, and the covers have faded away: showcase.c has the screen. */
+bool attract_showcase (void);
 
 /** The covers' offset from their resting places, in cover positions, while
  *  attract mode drifts them or they ease back into place afterwards; 0 otherwise. */
@@ -76,6 +90,9 @@ void attract_time_frame (void);
 
 /** Name of an option `attract_mode` value, for Settings. */
 const char *attract_wait_name (int value);
+
+/** Name of an option `attract_style` value, for Settings. */
+const char *attract_style_name (int value);
 
 /** Name of an option `attract_direction` value, for Settings. */
 const char *attract_direction_name (int value);

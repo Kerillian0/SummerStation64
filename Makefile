@@ -97,6 +97,7 @@ SRCS = \
 	menu/rom_info.c \
 	menu/settings.c \
 	menu/simple_mode.c \
+	menu/showcase.c \
 	menu/simple_pick.c \
 	menu/sound.c \
 	menu/retro_compat.c \

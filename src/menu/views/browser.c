@@ -63,6 +63,7 @@
 #include "../cover_grid.h"
 #include "../simple_mode.h"
 #include "../simple_pick.h"
+#include "../showcase.h"
 #include "../cover_grid_move.h"
 #include "../carousel.h"
 #include "../tabs.h"
@@ -3153,6 +3154,9 @@ void view_browser_display (menu_t *menu, surface_t *display) {
         return;     // Simple Mode's checklist (simple_pick.h)
     }
     process(menu);
+    if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER && showcase_frame(menu, display)) {
+        return;     // Attract Mode's Showcase (showcase.h)
+    }
     static char tab_key[8];
     snprintf(tab_key, sizeof(tab_key), "tab%d:", (int) (pinned_tab - GAMES_TAB_PINNED1) + 1);
     folder_memory_use_key(folders_tab ? NULL : (pinned_folder ? tab_key : (homebrew_tab ? "homebrew:" : (collections_tab ? "collections:" : (retro_tab ? "retro:" : (hacks_tab ? "hacks:" : "games:")))))); // the Games, Homebrew, Hacks, Collections and folder tabs keep their own places

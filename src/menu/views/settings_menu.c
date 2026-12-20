@@ -852,11 +852,13 @@ static const item_t clock_items[] = {
     CHOICES("Clock Format", OPTION_CLOCK_24H, 2, games_ui_clock_name, NULL,
         "How times show: the clock on the tab bar and the dates of kept saves. 12-Hour reads 2:35 PM, 24-Hour reads 14:35. The time itself is set with Set Clock, just above."),
     CHOICES("Attract Mode", OPTION_ATTRACT, ATTRACT_COUNT, attract_wait_name, NULL,
-        "Left alone on a row of covers this long, the covers drift past on their own, each game's clip playing as it goes by. The first button press stops it."),
+        "Left alone on the covers this long, the menu puts on a show by itself, in the style below. The first button press stops it, on the game that was showing."),
+    CHOICES("Attract Style", OPTION_ATTRACT_STYLE, ATTRACT_STYLE_COUNT, attract_style_name, NULL,
+        "Drifting Covers: the row moves past, each game's clip playing as it goes by. Showcase: one random game at a time, its box, its clip (Expansion Pak) and a few facts. A grid of covers always has the Showcase."),
     CHOICES("Attract Direction", OPTION_ATTRACT_DIRECTION, ATTRACT_DIRECTION_COUNT, attract_direction_name, NULL,
-        "Which way the covers drift in Attract Mode."),
+        "Which way the covers drift in Attract Mode, with Attract Style on Drifting Covers."),
     CHOICES("Dim Screen", OPTION_SCREEN_DIM, SCREEN_DIM_COUNT, screen_dim_name, NULL,
-        "Left alone this long, on any screen, the picture dims and the music goes quieter, so nothing bright sits still on a CRT. With Attract Mode on too, the covers drift first. The first press wakes it."),
+        "Left alone this long, on any screen, the picture dims and the music goes quieter, so nothing bright sits still on a CRT. With Attract Mode on too, its show runs first. The first press wakes it."),
 };
 
 static const item_t control_items[] = {

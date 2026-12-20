@@ -104,6 +104,7 @@ typedef enum {
     OPTION_COVER_LAYOUT,    /**< a cover_layout_t value: the cover tabs as a row or a grid (cover_grid.h) */
     OPTION_SIMPLE_MODE,     /**< 0 off, else the one tab Simple Mode shows (simple_mode.c) */
     OPTION_RETRO_ON_GAMES,  /**< emulator games on the Games tab too: a homebrew_on_games_t value (games_filter.h) */
+    OPTION_ATTRACT_STYLE,   /**< an attract_style_t value: Attract Mode on the row of covers drifts, or shows one game at a time (attract.h) */
     OPTION_COUNT
 } option_t;
 

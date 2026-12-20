@@ -108,7 +108,12 @@ static void actions_update_buttons (menu_t *menu) {
 
     JOYPAD_PORT_FOREACH (i) {
         pressed = joypad_get_buttons_pressed(i);
-        if (!simple_mode_buttons(&pressed) && screenshot_button(i, &pressed)) { // Simple Mode keeps some buttons from the menu (simple_mode.h)
+        bool any = (pressed.raw != 0);
+        bool simple = simple_mode_buttons(&pressed);
+        if (simple && any) {
+            animations_note_press();    // the buttons it keeps back still wake Attract Mode and Dim Screen
+        }
+        if (!simple && screenshot_button(i, &pressed)) { // Simple Mode keeps some buttons from the menu (simple_mode.h)
             pressed.raw = 0;    // kept from the menu: it takes a screenshot (screenshot.c)
             continue;
         }

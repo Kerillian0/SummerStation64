@@ -9,21 +9,26 @@
 #include "animations.h"
 #include "attract.h"
 #include "cover_deal.h"
+#include "cover_grid.h"
 #include "games_ui.h"
 #include "intro.h"
 #include "menu_options.h"
+#include "showcase.h"
 #include "theme.h"
 #include "ui_components.h"
+#include "ui_components/constants.h"
 #include "video_preview.h"
 
 #define GAME_MS         (10000) /* each game takes this long to pass the middle: time for its clip and Vee's word */
 #define SETTLE_MS       (240)   /* woken: the row eases into place this long */
 #define DIM_MS          (1000)  /* the tab bar, panel and hints dim over this long */
+#define FADE_MS         (500)   /* Showcase: the whole screen fades into the background over this long */
 #define DIM_LEVEL       (190)   /* how far they fade into the background, of 255 */
-#define LOST_MS         (250)   /* no row asked for this long: it was left, attract mode is over */
+#define LOST_MS         (1000)  /* no row asked for this long: it was left, attract mode is over */
 #define STEP_MAX_MS     (100)   /* a slow frame moves the covers no further than this */
 
 static bool running = false;
+static bool showcase = false;       /* this time it is the Showcase (showcase.h) */
 static uint64_t started_ms = 0;
 static uint64_t last_ms = 0;        /* the last frame it moved the covers */
 static uint64_t asked_ms = 0;       /* the last frame a row asked (attract_frame()) */
@@ -36,6 +41,11 @@ static uint64_t settle_ms = 0;
 const char *attract_wait_name (int value) {
     static const char *names[ATTRACT_COUNT] = { "Off", "After 2 Minutes", "After 5 Minutes", "After 10 Minutes" };
     return (value >= 0 && value < ATTRACT_COUNT) ? names[value] : names[0];
+}
+
+const char *attract_style_name (int value) {
+    static const char *names[ATTRACT_STYLE_COUNT] = { "Drifting Covers", "Showcase" };
+    return (value >= 0 && value < ATTRACT_STYLE_COUNT) ? names[value] : names[0];
 }
 
 const char *attract_direction_name (int value) {
@@ -86,6 +96,11 @@ bool attract_running (void) {
     return running;
 }
 
+/* The player's own background picture can't be drawn back over the covers part see-through: no fade then. */
+bool attract_showcase (void) {
+    return attract_running() && showcase && (ui_components_background_get_image() || get_ticks_ms() - started_ms >= FADE_MS);
+}
+
 int attract_frame (int entries) {
     uint64_t now = get_ticks_ms();
     attract_running();
@@ -106,12 +121,17 @@ int attract_frame (int entries) {
         phase = 0.5f;   /* the game in the middle now starts in the middle: no jump */
         direction = (options_get(OPTION_ATTRACT_DIRECTION) == ATTRACT_LEFT_TO_RIGHT) ? -1 : 1;
         settle_ms = 0;
-        debugf("attract: started, %d games, %s\n", entries, attract_direction_name(direction > 0 ? 0 : 1));
+        showcase = cover_grid_on() || options_get(OPTION_ATTRACT_STYLE) == ATTRACT_STYLE_SHOWCASE;
+        debugf("attract: started, %d games, %s\n", entries, showcase ? "showcase" : attract_direction_name(direction > 0 ? 0 : 1));
         return 0;
     }
     if (entries < 2) {
         stop(false);
         return 0;
+    }
+
+    if (showcase) {
+        return showcase_take_move();
     }
 
     uint64_t step = now - last_ms;
@@ -173,6 +193,11 @@ static void dim_rect (int x0, int y0, int x1, int y1) {
 void attract_draw_dim (void) {
     if (!attract_running()) {
         return;
+    }
+    if (showcase) {
+        float gone = (float) (get_ticks_ms() - started_ms) / FADE_MS;
+        theme_background_fade_part(0, 0, DISPLAY_WIDTH, DISPLAY_HEIGHT, (int) (255 * ((gone < 1.0f) ? gone : 1.0f)));
+        return;     /* the covers too: one game has the screen next (showcase.h) */
     }
     float t = (float) (get_ticks_ms() - started_ms) / DIM_MS;
     dim_now = (int) (DIM_LEVEL * ((t < 1.0f) ? t : 1.0f));
