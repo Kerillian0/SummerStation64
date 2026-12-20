@@ -601,7 +601,7 @@ static const item_t cover_items[] = {
     CHOICES("Cover Size", OPTION_COVER_SIZE, COVER_SIZE_COUNT, carousel_cover_size_name, NULL,
         "How big the covers are on the rows of covers. Large fills more of the screen; Small leaves more room around them. The covers' bottom edge stays where it is."),
     CHOICES("Selection Marker", OPTION_SELECTION, SELECTION_COUNT, games_ui_selection_name, NULL,
-        "How the selected cover is marked on the rows of covers: Corners puts a bracket at each corner, Ring a frame all round it, Off leaves it unmarked."),
+        "How the selected cover is marked, in a row or a grid: Corners puts a bracket at each corner, Ring a frame all round it. Off leaves it unmarked; a grid then dims the other covers more."),
     FEATURE("Trim Black Edges", FEATURE_TRIM_EDGES, "Box art from the SD card loses the thin black frame many scans have, so the picture reaches the box's edges. Only near-black lines across the whole edge, a few pixels at most."),
     FEATURE("Cover Slide", FEATURE_CAROUSEL_ANIMATION, "Covers slide into place when you move left or right."),
     CHOICES("Versions Column", OPTION_VERSIONS_LAYOUT, VERSIONS_LAYOUT_COUNT, versions_screen_layout_name, NULL,

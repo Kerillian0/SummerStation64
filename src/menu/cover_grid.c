@@ -13,6 +13,7 @@
 #include "cover_list.h"
 #include "display_name.h"
 #include "fonts.h"
+#include "games_ui.h"
 #include "menu_features.h"
 #include "menu_options.h"
 #include "safe_mode.h"
@@ -34,6 +35,8 @@
 #define CLIP_Y1     (GRID_Y + ROWS * PITCH_Y - GAP_Y + FRAME)
 
 #define OTHERS_BRIGHT   (190)   /* of 255: the covers that aren't selected */
+#define OTHERS_UNMARKED (140)   /* ... with Selection Marker off, when only this and the size tell them apart */
+#define PLAIN_LIGHTER   (0.22f) /* ... and a game without art gets a lighter box: this far toward the text color */
 #define SELECTED_SCALE  (0.05f) /* and the selected one is this much larger */
 #define SLIDE_MS        (160)   /* the rows moving up or down by one, as the row of covers slides */
 #define SLIDE_PAGE_MS   (260)   /* ... and by a page */
@@ -180,7 +183,24 @@ static void words (int x, int y, int w, int h, rdpq_textwrap_t wrap, menu_font_s
     }, FNT_DEFAULT, x, y, "%s", string);
 }
 
+/* The selected cover's mark (Look > Covers > Selection Marker), just outside it. */
 static void frame_draw (int x0, int y0, int x1, int y1, color_t color) {
+    int marker = options_get(OPTION_SELECTION);
+    if (marker == SELECTION_OFF) {
+        return;
+    }
+    if (marker == SELECTION_CORNERS) {
+        int arm = ((((x1 - x0) < (y1 - y0)) ? (x1 - x0) : (y1 - y0)) / 4) & ~1;     /* how far each bracket reaches along the cover */
+        for (int side = 0; side < 2; side++) {
+            int bar_x = side ? x1 : x0 - FRAME;
+            int arm_x = side ? x1 - arm : x0;
+            box(bar_x, y0 - FRAME, bar_x + FRAME, y0 + arm, color);
+            box(bar_x, y1 - arm, bar_x + FRAME, y1 + FRAME, color);
+            box(arm_x, y0 - FRAME, arm_x + arm, y0, color);
+            box(arm_x, y1, arm_x + arm, y1 + FRAME, color);
+        }
+        return;
+    }
     box(x0 - FRAME, y0 - FRAME, x1 + FRAME, y0, color);
     box(x0 - FRAME, y1, x1 + FRAME, y1 + FRAME, color);
     box(x0 - FRAME, y0, x0, y1, color);
@@ -214,9 +234,10 @@ static void tile_draw (menu_t *menu, entry_t *entry, int index, int x, int y, fl
     bool selected = (index == seen_selected);
     menu_font_style_t style = selected ? STL_DEFAULT : STL_GRAY;
     bool show_text = (bright >= 255 && y >= 0);     /* text can't fade, so it waits for the fade-in */
+    bool unmarked = (options_get(OPTION_SELECTION) == SELECTION_OFF);
 
     if (tile_fit(menu, index, grown, &x, &y, &w, &h)) {
-        carousel_art_brightness((int) (bright * between(OTHERS_BRIGHT, 255, grown)) / 255);
+        carousel_art_brightness((int) (bright * between(unmarked ? OTHERS_UNMARKED : OTHERS_BRIGHT, 255, grown)) / 255);
         carousel_art_draw(menu, index, x, y, w, h, 255, false);
         carousel_art_brightness(255);
         if (card_name && show_text) {
@@ -228,7 +249,14 @@ static void tile_draw (menu_t *menu, entry_t *entry, int index, int x, int y, fl
         }
         return;
     }
-    box(x, y, x + w, y + h, dimmed(theme_get()->panel, bright));
+    color_t plain = theme_get()->panel;
+    if (unmarked) {
+        color_t text = theme_get()->text;
+        float lighter = PLAIN_LIGHTER * grown;
+        plain = RGBA32((int) between(plain.r, text.r, lighter), (int) between(plain.g, text.g, lighter),
+            (int) between(plain.b, text.b, lighter), 0xFF);
+    }
+    box(x, y, x + w, y + h, dimmed(plain, bright));
     if (show_text) {
         words(x + 6, y + 4, w - 12, h - 8, WRAP_WORD, style, card_name ? card_name(index) : display_name(entry));
     }
