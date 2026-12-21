@@ -70,6 +70,29 @@ static void expect (const char *what, const char *hacks, const prepped_t *prep, 
     }
 }
 
+/* The name a hack is shown by (hacknames.txt). */
+static void expect_name (const char *what, const char *names, const char *file, const char *want) {
+    FILE *f = card_open("sd:/menu/hacks.txt", "w");
+    fprintf(f, "hacks 1\n%s", ENTRY);
+    fclose(f);
+    f = card_open("sd:/menu/hacknames.txt", "w");
+    fprintf(f, "%s", names);
+    fclose(f);
+    fflush(stdout);
+    pid_t child = fork();
+    if (child == 0) {
+        const char *got = hack_games_name(file);
+        _exit((want ? (got && strcmp(got, want) == 0) : !got) ? 0 : 1);
+    }
+    int status = 1;
+    waitpid(child, &status, 0);
+    checks++;
+    if (status != 0) {
+        failed++;
+        printf("FAILED: %s\n", what);
+    }
+}
+
 int main (int argc, char **argv) {
     folder = (argc > 1) ? argv[1] : ".";
     const long MB32 = 33554432, MB64 = 67108864;
@@ -91,6 +114,13 @@ int main (int argc, char **argv) {
         (prepped_t[]) { as_set_up, { original, MB32, 0x77777777, 'M' } }, 2, original, MB32, NULL);
     expect("another game", ENTRY, &as_set_up, 1, "sd:/N64/WWF WrestleMania 2000.z64", MB32, NULL);
     expect("the entry that fits exactly comes before one by name", "33554432 1111 XAAE WrestleMania X.z64\n" ENTRY, &as_set_up, 1, HACK, MB32, "XWXE");
+
+    expect_name("its name", "hacknames 1\nXWXE WrestleMania X: Final\n", "WrestleMania X.z64", "WrestleMania X: Final");
+    expect_name("a folder in front, another case", "hacknames 1\r\nXWXE WrestleMania X: Final\r\n", "N64 Hacks/wrestlemania x.Z64", "WrestleMania X: Final");
+    expect_name("another file", "hacknames 1\nXWXE WrestleMania X: Final\n", "WWF WrestleMania 2000.z64", NULL);
+    expect_name("no name for its code", "hacknames 1\nXAAE Something Else\n", "WrestleMania X.z64", NULL);
+    expect_name("not the menu's file", "names\nXWXE WrestleMania X: Final\n", "WrestleMania X.z64", NULL);
+    expect_name("an empty name", "hacknames 1\nXWXE \n", "WrestleMania X.z64", NULL);
 
     printf("%d checks, %d failed\n", checks, failed);
     return failed ? 1 : 0;

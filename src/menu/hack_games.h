@@ -37,4 +37,16 @@
  */
 bool hack_games_code (const char *path, int64_t size, char *code);
 
+/**
+ * The name a listed hack is shown by, from sd:/menu/hacknames.txt (the
+ * Companion writes it beside hacks.txt; read once):
+ *
+ *     hacknames 1
+ *     XMLE The Missing Link
+ *
+ * `file` is the file's name (a folder in front is skipped); it is matched by
+ * name as hacks.txt lists it. NULL when the file isn't listed or has no name.
+ */
+const char *hack_games_name (const char *file);
+
 #endif /* HACK_GAMES_H__ */

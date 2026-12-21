@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'companion', 'in
 const a = html.indexOf('// --- hacks logic'), b = html.indexOf('// --- end hacks logic ---');
 if (a < 0 || b < 0) throw new Error('Could not find the logic block in the Hacks tab; did it change?');
 const h = new Function(html.slice(a, b) +
-  'return {parseHacks, formatHacks, matchHack, nameTooLong, tidyName, codeOk, codeFolder, suggestCode, iniValue, metadataIni, parseMetaIni, coverCut, zipStore, parsePopularHacks, matchPopularHack};')();
+  'return {parseHacks, formatHacks, matchHack, nameTooLong, tidyName, codeOk, codeFolder, suggestCode, iniValue, metadataIni, parseMetaIni, coverCut, zipStore, parsePopularHacks, matchPopularHack, formatHackNames};')();
 
 let checks = 0, failures = 0;
 function check(cond, what) {
@@ -117,6 +117,14 @@ try {
   check(false, 'Python could not read the .zip: ' + e.message);
 } finally {
   fs.rmSync(tmp, { recursive: true });
+}
+
+// hacknames.txt
+{
+  const e = [{ code: 'XWXE' }, { code: 'XSRE' }, { code: 'XWXE' }];
+  check(h.formatHackNames(e, { XWXE: 'WrestleMania X: Final', XSRE: '' }) === 'hacknames 1\nXWXE WrestleMania X: Final\n',
+    'hacknames.txt: named hacks once each, unnamed left out');
+  check(h.formatHackNames(e, { XWXE: 'Two\nLines' }).split('\n').length === 3, 'hacknames.txt: a name stays on one line');
 }
 
 console.log(checks + ' checks, ' + failures + ' failed');

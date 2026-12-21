@@ -3,6 +3,7 @@
 
 #include "display_name.h"
 #include "games_folders.h"
+#include "hack_games.h"
 #include "menu_features.h"
 
 #define NAME_LENGTH (256)
@@ -124,6 +125,10 @@ static void strip_tags (char *name, tags_t which) {
    Tags on, for a game's list of versions, where they tell the copies apart. */
 static const char *tidy_name (const char *filename, bool versions) {
     filename = entry_file_name(filename); // the Games tab's names carry their folder in front
+    const char *own = versions ? NULL : hack_games_name(filename);
+    if (own) {
+        return own;     /* a hack set up in the Companion, by the name it was given */
+    }
 
     bool hide_extension = features_enabled(FEATURE_HIDE_EXTENSIONS);
     bool tidy = features_enabled(FEATURE_TIDY_TITLES);

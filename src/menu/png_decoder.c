@@ -254,6 +254,10 @@ png_err_t png_decoder_start_mem_into (void *buf, size_t buf_size, int max_width,
 /**
  * @brief Abort the PNG decoding process.
  */
+bool png_decoder_busy (void) {   // SummerStation64
+    return decoder != NULL;
+}
+
 void png_decoder_abort (void) {
     png_decoder_deinit(true);
 }

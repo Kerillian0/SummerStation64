@@ -562,7 +562,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
 
     <section>
       <h2><span class="n">4</span>Save to the card</h2>
-      <p>Writes <code>menu/hacks.txt</code> and a folder for each hack under <code>menu/metadata/</code>. Then turn the
+      <p>Writes <code>menu/hacks.txt</code>, <code>menu/hacknames.txt</code> and a folder for each hack under <code>menu/metadata/</code>. Then turn the
         console on: the hack shows with its own name, details and pictures. Nothing else to run.</p>
       <ul class="listed" id="hackListed"></ul>
       <div class="line">
@@ -5463,6 +5463,7 @@ notes = player 2 uses the 4th controller port
 'use strict';
 // --- hacks logic (also run by tests/hacks_tab_test.js) ---
 var HACKS_PATH = 'menu/hacks.txt';
+var NAMES_PATH = 'menu/hacknames.txt';    // the names the menu shows them by (hack_games_name())
 var HACKS_HEADER = 'hacks 1';
 var HACKS_COMMENT = '; size crc32 code file name   (a CRC of 0: match by file name and size)';
 var HACKS_MAX = 64;             // MAX_HACKS in src/menu/hack_games.c
@@ -5635,6 +5636,18 @@ function matchPopularHack(list, fileName, fileCode) {
     if (all && words.length > bestLength) { best = h; bestLength = words.length; }
   });
   return best;
+}
+// hacknames.txt: the header, then "code name" per hack that has a name
+// (src/menu/hack_games.h). `names` maps a code to its name.
+function formatHackNames(entries, names) {
+  var seen = new Set(), lines = ['hacknames 1'];
+  entries.forEach(function (e) {
+    var name = iniValue(names[e.code] || '', 90);
+    if (!name || seen.has(e.code)) return;
+    seen.add(e.code);
+    lines.push(e.code + ' ' + name);
+  });
+  return lines.join('\n') + '\n';
 }
 // --- end hacks logic ---
 
@@ -6038,6 +6051,14 @@ async function filesToWrite() {
     }
     for (var e of c.edges) out.push({ path: dir + e.file, bytes: new Uint8Array(await e.blob.arrayBuffer()) });
   }
+  // Every hack's name, changed this visit or as its folder has it.
+  var names = {};
+  for (var en of hk.entries) {
+    var kept = changes.get(en.code);
+    if (kept) names[en.code] = kept.meta.name;
+    else if (!(en.code in names)) names[en.code] = parseMetaIni((await cardText(codeFolder(en.code) + '/metadata.ini')) || '').name;
+  }
+  out.push({ path: NAMES_PATH, bytes: enc.encode(formatHackNames(hk.entries, names)) });
   out.push({ path: HACKS_PATH, bytes: enc.encode(formatHacks(hk.entries)) });
   return out;
 }

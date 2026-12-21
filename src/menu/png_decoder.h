@@ -93,6 +93,9 @@ png_err_t png_decoder_start_mem_into (void *buf, size_t buf_size, int max_width,
  */
 void png_decoder_abort (void);
 
+/** SummerStation64: true while a picture is being decoded (only one at a time). */
+bool png_decoder_busy (void);
+
 /**
  * @brief Get the progress of the PNG decoding process.
  * 

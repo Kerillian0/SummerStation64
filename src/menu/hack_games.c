@@ -14,6 +14,7 @@
 #include "hack_games.h"
 
 #define HACKS_PATH      "sd:/menu/hacks.txt"
+#define NAMES_PATH      "sd:/menu/hacknames.txt"
 #define MAX_HACKS       (64)
 #define NAME_LENGTH     (96)
 
@@ -23,6 +24,7 @@ typedef struct {
     char code[4];
     char name[NAME_LENGTH]; /* the file's name, without its folder */
     bool told;              /* the log says once that it was found by its name alone */
+    char *shown;            /* its name from hacknames.txt, or NULL */
 } hack_t;
 static hack_t *hacks = NULL;     /* grown 8 at a time as hacks.txt is read: most cards have none */
 static int room = 0;
@@ -36,6 +38,35 @@ static bool code_ok (const char *code) {
         }
     }
     return true;
+}
+
+/* hacknames.txt: "code name" per line, under its header; each name goes to the hacks with that code. */
+static void load_names (void) {
+    if (count == 0) {
+        return;
+    }
+    FILE *f = fopen(NAMES_PATH, "r");
+    if (!f) {
+        return;
+    }
+    char line[160];
+    int named = 0;
+    if (fgets(line, sizeof(line), f) && strncmp(line, "hacknames 1", 11) == 0) {
+        while (fgets(line, sizeof(line), f)) {
+            line[strcspn(line, "\r\n")] = '\0';
+            if (strlen(line) < 6 || line[4] != ' ' || !code_ok(line)) {
+                continue;
+            }
+            for (int i = 0; i < count; i++) {
+                if (!hacks[i].shown && strncasecmp(hacks[i].code, line, 4) == 0) {
+                    hacks[i].shown = strdup(&line[5]);
+                    named += hacks[i].shown ? 1 : 0;
+                }
+            }
+        }
+    }
+    fclose(f);
+    debugf("hack games: %d named\n", named);
 }
 
 static void load (void) {
@@ -80,11 +111,13 @@ static void load (void) {
             memcpy(hacks[count].code, code, 4);
             snprintf(hacks[count].name, NAME_LENGTH, "%s", &line[used]);
             hacks[count].told = false;
+            hacks[count].shown = NULL;
             count++;
         }
     }
     fclose(f);
     debugf("hack games: %d hacks with codes of their own\n", count);
+    load_names();
 }
 
 bool hack_games_code (const char *path, int64_t size, char *code) {
@@ -122,4 +155,19 @@ bool hack_games_code (const char *path, int64_t size, char *code) {
         return true;
     }
     return false;
+}
+
+const char *hack_games_name (const char *file) {
+    load();
+    if (count == 0 || !file) {
+        return NULL;
+    }
+    const char *slash = strrchr(file, '/');
+    const char *name = slash ? slash + 1 : file;
+    for (int i = 0; i < count; i++) {
+        if (hacks[i].shown && hacks[i].shown[0] && strcasecmp(hacks[i].name, name) == 0) {
+            return hacks[i].shown;
+        }
+    }
+    return NULL;
 }

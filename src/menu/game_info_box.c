@@ -8,6 +8,8 @@
 #include <string.h>
 
 #include "baked_art.h"
+#include "png_decoder.h"
+#include "ui_components.h"
 #include "box3d.h"
 #include "carousel_art.h"
 #include "cart_model.h"
@@ -42,6 +44,7 @@ static struct {
     char code[5];
     int next_side;                  /* the next side picture to try */
     component_boxart_t *sides[3];   /* top, left, right; NULL: plain */
+    bool card_sides;                /* not in the pack: its sides may be on the card */
     uint32_t clock_ms;              /* the motion's own clock: stands still while `still` */
     uint32_t last_ms;
     float settled;                  /* 0 a box, 1 lying flat for the clip */
@@ -58,6 +61,7 @@ void game_info_box_open (menu_t *menu) {
     memcpy(box.code, menu->load.rom_info.game_code, 4);
     box.code[4] = '\0';
     snprintf(box.name, sizeof(box.name), "%s", display_name_file(file_basename(path_get(menu->load.rom_path))));
+    box.card_sides = !baked_art_has(box.code, IMAGE_BOXART_FRONT) && baked_art_card_ok("sd:/", box.code);
 }
 
 void game_info_box_poll (void) {
@@ -65,7 +69,7 @@ void game_info_box_poll (void) {
         return;
     }
     if (box.cartridge) {
-        if (!box.cart_loaded || !cart_model_ready()) {
+        if ((!box.cart_loaded || !cart_model_ready()) && !png_decoder_busy()) {    /* after the cover: a card cartridge needs the decoder */
             cart_model_load(box.code);  /* again if a game start's preview let it go */
             box.cart_loaded = true;
             box.labelled = NULL;
@@ -81,11 +85,24 @@ void game_info_box_poll (void) {
         return;
     }
     while (box.next_side < 3) {
-        int i = box.next_side++;
+        int i = box.next_side;
         if (baked_art_has(box.code, side_kinds[i])) {
+            box.next_side++;
             box.sides[i] = baked_art_load(box.code, side_kinds[i]);
             return;     /* one a frame */
         }
+        if (box.card_sides) {
+            if (png_decoder_busy()) {
+                return;     /* the cover, or the side before: this one next frame */
+            }
+            box.next_side++;
+            box.sides[i] = ui_components_boxart_init("sd:/", box.code, "", side_kinds[i]);
+            if (box.sides[i]) {
+                return;
+            }
+            continue;
+        }
+        box.next_side++;
     }
 }
 

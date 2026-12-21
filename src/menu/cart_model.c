@@ -6,6 +6,8 @@
 #include "baked_art.h"
 #include "cart_model.h"
 #include "fonts.h"
+#include "png_decoder.h"
+#include "ui_components.h"
 
 #define MIN_FREE            (160 * 1024)    /* sprite_load stops the menu when memory runs out */
 #define BACK_PATH           "rom:/menu/sprites/cart_back.sprite"
@@ -28,6 +30,7 @@
 #define PLAIN_COVER_H       (58)    /* the cover's part of it, at most */
 #define PLAIN_NAME_Y        (52)    /* the name's part on the menu's own label, under the sun */
 #define NAME_LONG           (20)    /* a longer name shows only what follows its " - " */
+#define CARD_WAIT_MS        (600)   /* the longest a cartridge picture from the card is waited for */
 
 static component_boxart_t *front_art = NULL;
 static surface_t plain_front;           /* the front of a cartridge without a picture; its label gets painted */
@@ -256,7 +259,7 @@ void cart_model_free (void) {
     }
     rspq_wait();    /* nothing may still be drawing from them */
     if (front_art) {
-        baked_art_free(front_art);
+        baked_art_release(front_art);   /* from the pack or the card */
         front_art = NULL;
     }
     if (plain_front.buffer) {
@@ -273,10 +276,33 @@ void cart_model_free (void) {
     }
 }
 
+/* A game whose art isn't in the pack (a hack set up in the Companion,
+   art from Missing Metadata): its gamepak_front.png from the card, read
+   whole here (a small picture; the decoder must be free). */
+static component_boxart_t *card_cartridge (const char *code) {
+    if (baked_art_has(code, IMAGE_BOXART_FRONT) || png_decoder_busy() || !memory_free_for(MIN_FREE)
+            || !baked_art_card_ok("sd:/", code)) {
+        return NULL;    /* a game in the pack had all its pictures packed */
+    }
+    uint64_t began = get_ticks_ms();
+    component_boxart_t *art = ui_components_boxart_init("sd:/", code, "", IMAGE_GAMEPAK_FRONT);
+    while (art && art->loading && get_ticks_ms() - began < CARD_WAIT_MS) {
+        png_decoder_poll();
+    }
+    if (art && (art->loading || !art->image)) {
+        ui_components_boxart_free(art);
+        art = NULL;
+    }
+    debugf("cartridge: %s on the card (%d ms)\n", art ? "its picture" : "no picture", (int) (get_ticks_ms() - began));
+    return art;
+}
+
 void cart_model_load (const char *code) {
     cart_model_free();
     if (code && baked_art_has(code, IMAGE_GAMEPAK_FRONT)) {
         front_art = baked_art_load(code, IMAGE_GAMEPAK_FRONT);
+    } else if (code) {
+        front_art = card_cartridge(code);
     }
     if (!cart_model_own()) {
         plain_load();
