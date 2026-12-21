@@ -154,7 +154,7 @@ a If it gets one wrong, press Z on it: "Mark as ROM hack" or "Remove from Hacks"
 q Can hacks share the original's cover?
 a Yes: Settings > Games > Library > Game Versions: Grouped. A on the cover then lists every version to pick from.
 q Can a hack have its own cover?
-a Yes. The Companion's Hacks tab gives a hack a code of its own (it writes menu/hacks.txt), so it can have its own art and details. It also suggests known hacks.
+a Yes. In the Companion's Hacks tab, pick the hack, check its name and details (known hacks fill in themselves), add its pictures and save. Turn the console on and it shows as a game of its own.
 q Where's my homebrew?
 a Homebrew is spotted by its game code. Add the Homebrew tab in Settings > Games > Tabs.
 a If one is missed, press Z on it: "Mark as homebrew". Settings > Games > Library > Shown on Games can keep homebrew and hacks off the Games tab.

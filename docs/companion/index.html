@@ -142,7 +142,6 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
 #hacks textarea{resize:vertical;min-height:96px;line-height:1.4}
 #hacks .row{grid-template-columns:130px minmax(0,1fr)}
 #hacks .cover{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-start}
-#hacks canvas#hackCover{display:block;width:158px;height:112px;background:var(--field);border:1px solid var(--line);border-radius:6px;image-rendering:pixelated}
 #hacks .codebox{display:flex;gap:8px;align-items:center}
 #hacks .codebox input{max-width:90px;font-family:ui-monospace,Consolas,monospace;text-transform:uppercase}
 #hacks td.act{white-space:nowrap;text-align:right}
@@ -154,11 +153,11 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
 /* ---------- Missing Metadata (#art) ---------- */
 #art textarea{resize:vertical;min-height:96px;line-height:1.4}
 #art .row{grid-template-columns:130px minmax(0,1fr)}
-#art .pics{display:flex;flex-wrap:wrap;gap:16px}
-#art .pic{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
-#art .pic canvas{display:block;background:var(--field);border:1px solid var(--line);border-radius:6px}
-#art .pic .fit{display:flex;flex-direction:column;gap:4px;font-size:14px}
-#art .pic .fit input[type=range]{width:140px;vertical-align:middle}
+#art .pics,#hacks .pics{display:flex;flex-wrap:wrap;gap:16px}
+#art .pic,#hacks .pic{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+#art .pic canvas,#hacks .pic canvas{display:block;background:var(--field);border:1px solid var(--line);border-radius:6px}
+#art .pic .fit,#hacks .pic .fit{display:flex;flex-direction:column;gap:4px;font-size:14px}
+#art .pic .fit input[type=range],#hacks .pic .fit input[type=range]{width:140px;vertical-align:middle}
 #pics .pic{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:flex-start;margin:14px 0}
 #pics .pic canvas{display:block;max-width:100%;border-radius:6px}
 #pics .pic > canvas{background:var(--field);border:1px solid var(--line);touch-action:none;cursor:move}
@@ -550,13 +549,10 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <div><div class="codebox"><input type="text" id="hackCode" maxlength="4" autocomplete="off" spellcheck="false">
           <button class="go quiet" type="button" id="hackSuggest">Suggest</button></div>
           <p class="hint" id="hackCodeNote"></p></div></div>
-      <div class="row"><span class="l">Cover</span>
-        <div class="cover"><canvas id="hackCover" width="158" height="112" aria-label="The cover as the menu will show it"></canvas>
-          <div><div class="line"><button class="go quiet" type="button" id="hackCoverBtn">Choose a picture</button>
-            <select id="hackShape" aria-label="Cover shape" style="width:auto"><option value="auto">Shape from the picture</option>
-              <option value="wide">Wide box</option><option value="tall">Tall box</option></select></div>
-            <input type="file" id="hackCoverFile" accept="image/*" class="hidden">
-            <p class="hint">Any picture; it is cut to the menu's cover size (158 × 112, or 112 × 158 for a tall box).</p></div></div></div>
+      <div class="row"><span class="l">Pictures</span>
+        <div><div class="pics" id="hackPics"></div>
+          <p class="hint">Any pictures from your computer: each is cut to its place on the menu's 3D box, and can be turned,
+            zoomed and moved. Leave out what you don't have.</p></div></div>
       <div class="actions">
         <button class="go" type="button" id="hackKeep">Add to the list</button>
         <button class="go quiet" type="button" id="hackCancel">Cancel</button>
@@ -566,8 +562,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
 
     <section>
       <h2><span class="n">4</span>Save to the card</h2>
-      <p>Writes <code>menu/hacks.txt</code> and a folder for each hack under <code>menu/metadata/</code>. The menu reads
-        them at start-up.</p>
+      <p>Writes <code>menu/hacks.txt</code> and a folder for each hack under <code>menu/metadata/</code>. Then turn the
+        console on: the hack shows with its own name, details and pictures. Nothing else to run.</p>
       <ul class="listed" id="hackListed"></ul>
       <div class="line">
         <button class="go" id="hackSave" disabled>Save to card</button>
@@ -1070,9 +1066,10 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
           in a file beside the game named like it, ending <code>.metadata.ini</code>
           (<code>Game.z64</code> → <code>Game.metadata.ini</code>), and the full description beside it as
           <code>Game.description.txt</code>. The page does this for you.</li>
-        <li><b>ROM hacks</b> share their original's code, and so its cover. To give a hack its own, set it up in the
-          <a href="#hacks">Hacks</a> tab first, then run Find Missing Metadata. Until then this tab lists the hack
-          without a Fill in button, since its pictures would go to the original game's folder.</li>
+        <li><b>ROM hacks</b> share their original's code, and so its cover. Give a hack its own name, details and
+          pictures in the <a href="#hacks">Hacks</a> tab: everything in one go, nothing to run on the console. This tab
+          lists a hack still under its original's code without a Fill in button, since its pictures would go to the
+          original game's folder.</li>
       </ul>
       <p>A <code>metadata.ini</code> looks like this:</p>
       <pre><code>[meta]
@@ -5650,7 +5647,12 @@ var hk = null;          // the card: { root, menuFiles, files: [{path, file, cod
 var changes = new Map();    // code -> { meta, desc, cover }: folders to write
 var dirty = false;
 var editing = null;         // { item: the card file, listed: its hacks.txt entry or null }
-var cover = { image: null, blob: null, pending: Promise.resolve() };
+// The pictures a hack can have, edited with Missing Metadata's fit editor (window.picSlot).
+var HACK_PICTURES = [
+  { key: 'front', file: 'boxart_front.png' }, { key: 'back', file: 'boxart_back.png' },
+  { key: 'top', file: 'boxart_top.png', edges: ['boxart_left.png', 'boxart_right.png'] },
+  { key: 'cartridge', file: 'gamepak_front.png' }
+];
 var codeTouched = false;
 
 var popular = (function () {
@@ -5884,36 +5886,22 @@ function renderListed() {
   $('hackSave').disabled = !(hk && dirty);
 }
 
-function drawCover() {
-  var c = $('hackCover'), ctx = c.getContext('2d');
-  var cut = cover.image ? coverCut(cover.image.width, cover.image.height, $('hackShape').value)
-                        : ($('hackShape').value === 'tall' ? COVER_TALL : COVER_WIDE);
-  c.width = cut.w; c.height = cut.h;
-  c.style.width = cut.w + 'px'; c.style.height = cut.h + 'px';
-  if (!cover.image) {
-    ctx.fillStyle = '#888'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('No cover', cut.w / 2, cut.h / 2 + 5);
-    cover.blob = null;
-    cover.pending = Promise.resolve();
-    return;
+// The editor's pictures: the hack's own from the card, with those kept this visit over them.
+async function showPictures(listed) {
+  var pics = {}, saved = listed ? changes.get(listed.code) : null;
+  for (var spec of HACK_PICTURES) {
+    pics[spec.key] = (saved && spec.key in saved.pics) ? saved.pics[spec.key]
+                   : listed ? await cardFile(codeFolder(listed.code) + '/' + spec.file) : null;
   }
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.drawImage(cover.image, cut.sx, cut.sy, cut.sw, cut.sh, 0, 0, cut.w, cut.h);
-  cover.pending = new Promise(function (done) { c.toBlob(function (b) { cover.blob = b; done(); }, 'image/png'); });
-}
-async function useCoverFile(file) {
-  try {
-    cover.image = file ? await createImageBitmap(file) : null;
-  } catch (e) {
-    cover.image = null;
-    $('hackEditStatus').innerHTML = '<span class="bad">That picture could not be read.</span>';
+  $('hackPics').textContent = '';
+  editing.pics = {};
+  for (var s of HACK_PICTURES) {
+    var p = window.picSlot({ holder: $('hackPics'), key: s.key, kind: 'game', retro: false, blob: pics[s.key] || null,
+      onBad: function () { $('hackEditStatus').innerHTML = '<span class="bad">That picture could not be read.</span>'; } });
+    editing.pics[s.key] = p;
+    await p.ready;
   }
-  drawCover();
 }
-$('hackCoverBtn').addEventListener('click', function () { $('hackCoverFile').click(); });
-$('hackCoverFile').addEventListener('change', function () { if (this.files[0]) useCoverFile(this.files[0]); this.value = ''; });
-$('hackShape').addEventListener('change', drawCover);
 
 function checkCode() {
   var code = $('hackCode').value.toUpperCase();
@@ -5942,16 +5930,15 @@ async function openEditor(item) {
   var listed = listedFor(item);
   editing = { item: item, listed: listed };
   codeTouched = false;
-  var meta = { name: tidyName(baseName(item.path)), author: '', date: '', players: '', short: '' }, desc = '', art = null;
+  var meta = { name: tidyName(baseName(item.path)), author: '', date: '', players: '', short: '' }, desc = '';
   if (listed) {
     var saved = changes.get(listed.code);
     if (saved) {
-      meta = saved.meta; desc = saved.desc; art = saved.cover;
+      meta = saved.meta; desc = saved.desc;
     } else {
       var ini = await cardText(codeFolder(listed.code) + '/metadata.ini');
       if (ini) meta = parseMetaIni(ini);
       desc = ((await cardText(codeFolder(listed.code) + '/description.txt')) || '').trim();
-      art = await cardFile(codeFolder(listed.code) + '/boxart_front.png');
     }
   }
   $('hackFile').innerHTML = 'File: <b></b>';
@@ -5959,7 +5946,6 @@ async function openEditor(item) {
   $('hackName').value = meta.name; $('hackDev').value = meta.author; $('hackDate').value = meta.date;
   $('hackPlayers').value = meta.players; $('hackShort').value = meta.short; $('hackDesc').value = desc;
   $('hackCode').value = listed ? listed.code : suggestCode(meta.name, takenCodes(null));
-  $('hackShape').value = 'auto';
   var known = listed ? popular.find(function (h) { return h.code === listed.code; })
                      : matchPopularHack(popular, baseName(item.path), item.code);
   $('hackKnown').value = known ? String(popular.indexOf(known)) : '';
@@ -5969,7 +5955,7 @@ async function openEditor(item) {
   $('hackEditStatus').textContent = nameTooLong(baseName(item.path)) && !hk.verified.size
     ? 'This file\'s name is too long for the menu to match: run Card Prep, or shorten the name.' : '';
   checkCode();
-  await useCoverFile(art);
+  await showPictures(listed);
   $('hackEdit').classList.remove('hidden');
   $('hackEdit').scrollIntoView({ block: 'start' });
   $('hackName').focus({ preventScroll: true });
@@ -6002,8 +5988,19 @@ $('hackKeep').addEventListener('click', async function () {
     crc = P.crcEnd(crc);
     $('hackKeep').disabled = false;
   }
-  await cover.pending;
-  var code = $('hackCode').value;
+  var code = $('hackCode').value, from = listed ? listed.code : null;
+  var pics = Object.assign({}, (from && changes.get(from)) ? changes.get(from).pics : {}), edges = [];
+  for (var spec of HACK_PICTURES) {
+    var p = editing.pics[spec.key];
+    await p.pending;
+    if (p.touched || from !== code) {     // untouched ones are on the card already, in this folder
+      if (p.blob) pics[spec.key] = p.blob; else delete pics[spec.key];
+    }
+    if (!spec.edges) continue;
+    if (p.edges && p.blob) spec.edges.forEach(function (f) { edges.push({ file: f, blob: p.blob }); });
+    else if (!p.touched && from && changes.get(from))      // kept earlier this visit; the tick isn't shown again
+      changes.get(from).edges.forEach(function (e) { if (spec.edges.indexOf(e.file) >= 0) edges.push(e); });
+  }
   var entry = { size: item.file.size, crc: crc, code: code, name: baseName(item.path) };
   if (listed) {
     hk.entries[hk.entries.indexOf(listed)] = entry;
@@ -6015,7 +6012,8 @@ $('hackKeep').addEventListener('click', async function () {
     meta: { name: $('hackName').value, author: $('hackDev').value, date: $('hackDate').value,
             players: $('hackPlayers').value, short: $('hackShort').value },
     desc: $('hackDesc').value.trim(),
-    cover: cover.blob
+    pics: pics,
+    edges: edges
   });
   dirty = true;
   $('hackSaveStatus').textContent = listed && listed.code !== code
@@ -6035,7 +6033,10 @@ async function filesToWrite() {
     var dir = codeFolder(code) + '/';
     out.push({ path: dir + 'metadata.ini', bytes: enc.encode(metadataIni(c.meta)) });
     if (c.desc) out.push({ path: dir + 'description.txt', bytes: enc.encode(c.desc + '\n') });
-    if (c.cover) out.push({ path: dir + 'boxart_front.png', bytes: new Uint8Array(await c.cover.arrayBuffer()) });
+    for (var spec of HACK_PICTURES) {
+      if (c.pics[spec.key]) out.push({ path: dir + spec.file, bytes: new Uint8Array(await c.pics[spec.key].arrayBuffer()) });
+    }
+    for (var e of c.edges) out.push({ path: dir + e.file, bytes: new Uint8Array(await e.blob.arrayBuffer()) });
   }
   out.push({ path: HACKS_PATH, bytes: enc.encode(formatHacks(hk.entries)) });
   return out;
@@ -6055,7 +6056,8 @@ $('hackSave').addEventListener('click', async function () {
       files.forEach(function (f) { var m = /^menu\/metadata\/(.)\/(.)\/(.)\/(.)\//.exec(f.path); if (m) hk.folders.add(m.slice(1).join('')); });
       changes.clear();
       dirty = false;
-      $('hackSaveStatus').innerHTML = 'Saved <b>' + files.length + '</b> file' + (files.length === 1 ? '' : 's') + ' on the card.';
+      $('hackSaveStatus').innerHTML = 'Saved <b>' + files.length + '</b> file' + (files.length === 1 ? '' : 's') + ' on the card.' +
+        ' Put the card back and turn the console on: the hack shows with its own name and pictures.';
       renderListed();
       return;
     } catch (e) {
@@ -6824,41 +6826,43 @@ function renderListed() {
   $('artSave').disabled = !(card && changes.size);
 }
 
-// One picture's canvas: the frame its face has on the 3D box, with the picture placed by the fit editor.
-function drawPic(key) {
-  var p = editing.pics[key], c = $('artPic-' + key), ctx = c.getContext('2d');
-  var odd = p.turns % 2 !== 0;
-  var frame = p.image ? faceFrame(key, editing.item.kind, odd ? p.image.height : p.image.width, odd ? p.image.width : p.image.height, p.shape)
-                      : faceFrame(key, editing.item.kind, 112, 112, p.shape);
-  c.width = frame.w; c.height = frame.h;
-  c.style.width = frame.w + 'px'; c.style.height = frame.h + 'px';
-  ctx.clearRect(0, 0, frame.w, frame.h);
-  if (!p.image) {
-    p.blob = null;
-    p.pending = Promise.resolve();
-    return;
+// A picture slot with the fit editor, put in o.holder: a canvas the shape its
+// face has on the 3D box, the picture placed in it. Also the Hacks tab's
+// (window.picSlot). o: { holder, key, kind, retro, blob, onBad }. Gives
+// { blob, pending, edges, touched, ready }; touched once the player changes it.
+function picSlot(o) {
+  var key = o.key, spec = PICTURES.find(function (x) { return x.key === key; });
+  var p = { image: null, blob: null, pending: Promise.resolve(), shape: 'auto', turns: 0, zoom: 1, offX: 0, offY: 0, edges: false, touched: false };
+  var canvas = document.createElement('canvas');
+  function drawPic() {
+    var c = canvas, ctx = c.getContext('2d');
+    var odd = p.turns % 2 !== 0;
+    var frame = p.image ? faceFrame(key, o.kind, odd ? p.image.height : p.image.width, odd ? p.image.width : p.image.height, p.shape)
+                        : faceFrame(key, o.kind, 112, 112, p.shape);
+    c.width = frame.w; c.height = frame.h;
+    c.style.width = frame.w + 'px'; c.style.height = frame.h + 'px';
+    ctx.clearRect(0, 0, frame.w, frame.h);
+    if (!p.image) {
+      p.blob = null;
+      p.pending = Promise.resolve();
+      return;
   }
-  var L = fitLayout(p.image.width, p.image.height, frame, p.turns, p.zoom, p.offX, p.offY);
-  ctx.imageSmoothingEnabled = true;
-  ctx.imageSmoothingQuality = 'high';
-  ctx.save();
-  ctx.translate(L.cx, L.cy);
-  ctx.rotate(p.turns * Math.PI / 2);
-  var w = L.odd ? L.h : L.w, h = L.odd ? L.w : L.h;     // the picture's own width and height, before turning
-  ctx.drawImage(p.image, -w / 2, -h / 2, w, h);
-  ctx.restore();
-  p.pending = new Promise(function (done) { c.toBlob(function (b) { p.blob = b; done(); }, 'image/png'); });
-}
-
-function picControl(key, blob) {
-  var spec = PICTURES.find(function (x) { return x.key === key; });
-  var p = editing.pics[key] = { image: null, blob: null, pending: Promise.resolve(), shape: 'auto', turns: 0, zoom: 1, offX: 0, offY: 0, edges: false };
+    var L = fitLayout(p.image.width, p.image.height, frame, p.turns, p.zoom, p.offX, p.offY);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.save();
+    ctx.translate(L.cx, L.cy);
+    ctx.rotate(p.turns * Math.PI / 2);
+    var w = L.odd ? L.h : L.w, h = L.odd ? L.w : L.h;     // the picture's own width and height, before turning
+    ctx.drawImage(p.image, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    p.pending = new Promise(function (done) { c.toBlob(function (b) { p.blob = b; done(); }, 'image/png'); });
+  }
+  function changed() { p.touched = true; drawPic(); }
   var box = document.createElement('div');
   box.className = 'pic';
   var label = document.createElement('b');
   label.textContent = spec.label;
-  var canvas = document.createElement('canvas');
-  canvas.id = 'artPic-' + key;
   canvas.setAttribute('aria-label', spec.label + ' as the menu will show it');
   var input = document.createElement('input');
   input.type = 'file'; input.accept = 'image/*'; input.className = 'hidden';
@@ -6870,7 +6874,7 @@ function picControl(key, blob) {
     var l = document.createElement('label'), r = document.createElement('input');
     l.textContent = name + ' ';
     r.type = 'range'; r.min = min; r.max = max; r.value = value;
-    r.addEventListener('input', function () { onInput(parseFloat(this.value)); drawPic(key); });
+    r.addEventListener('input', function () { onInput(parseFloat(this.value)); changed(); });
     l.appendChild(r);
     return { label: l, input: r };
   }
@@ -6891,40 +6895,48 @@ function picControl(key, blob) {
       p.image = file ? await createImageBitmap(file) : null;
     } catch (e) {
       p.image = null;
-      $('artEditStatus').innerHTML = '<span class="bad">That picture could not be read.</span>';
+      o.onBad();
     }
     reset();
     fit.classList.toggle('hidden', !p.image);
-    drawPic(key);
+    drawPic();
   }
-  input.addEventListener('change', function () { if (this.files[0]) use(this.files[0]); this.value = ''; });
+  input.addEventListener('change', function () { if (this.files[0]) { p.touched = true; use(this.files[0]); } this.value = ''; });
   line.appendChild(button('Choose a picture', true, function () { input.click(); }));
-  if (spec.box && !isRetro(editing.item)) {
+  if (spec.box && !o.retro) {
     var shape = document.createElement('select');
     shape.setAttribute('aria-label', spec.label + ' shape');
     shape.style.width = 'auto';
     shape.innerHTML = '<option value="auto">Shape from the picture</option><option value="wide">Wide box</option><option value="tall">Tall box</option>';
-    shape.addEventListener('change', function () { p.shape = this.value; drawPic(key); });
+    shape.addEventListener('change', function () { p.shape = this.value; changed(); });
     line.appendChild(shape);
   }
-  line.appendChild(button('Clear', true, function () { use(null); }));
+  line.appendChild(button('Clear', true, function () { p.touched = true; use(null); }));
   var turnLine = document.createElement('div');
   turnLine.className = 'line';
-  turnLine.append(button('⟲ Turn left', true, function () { p.turns = (p.turns + 3) % 4; drawPic(key); }),
-                  button('⟳ Turn right', true, function () { p.turns = (p.turns + 1) % 4; drawPic(key); }),
-                  button('Reset', true, function () { reset(); drawPic(key); }));
+  turnLine.append(button('⟲ Turn left', true, function () { p.turns = (p.turns + 3) % 4; changed(); }),
+                  button('⟳ Turn right', true, function () { p.turns = (p.turns + 1) % 4; changed(); }),
+                  button('Reset', true, function () { reset(); changed(); }));
   fit.append(zoom.label, across.label, down.label, turnLine);
-  if (otherEdges(key, isRetro(editing.item)).length) {
+  if (otherEdges(key, o.retro).length) {
     var edges = document.createElement('label'), tick = document.createElement('input');
     tick.type = 'checkbox';
-    tick.addEventListener('change', function () { p.edges = this.checked; });
+    tick.addEventListener('change', function () { p.edges = this.checked; p.touched = true; });
     edges.append(tick, ' Use for the other edges too');
-    edges.title = 'Also saved as ' + otherEdges(key, isRetro(editing.item)).join(' and ') + ', where the game has none.';
+    edges.title = 'Also saved as ' + otherEdges(key, o.retro).join(' and ') + ', where the game has none.';
     fit.appendChild(edges);
   }
   box.append(label, canvas, line, fit, input);
-  $('artPics').appendChild(box);
-  return use(blob);
+  o.holder.appendChild(box);
+  p.ready = use(o.blob);
+  return p;
+}
+window.picSlot = picSlot;
+
+function picControl(key, blob) {
+  var p = editing.pics[key] = picSlot({ holder: $('artPics'), key: key, kind: editing.item.kind, retro: isRetro(editing.item), blob: blob,
+    onBad: function () { $('artEditStatus').innerHTML = '<span class="bad">That picture could not be read.</span>'; } });
+  return p.ready;
 }
 
 async function openEditor(item) {
