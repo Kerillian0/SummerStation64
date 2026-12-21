@@ -125,6 +125,10 @@ a With two or more, the menu asks "Who's playing?" at power-on.
 q Where are my saves?
 a In a saves folder beside your games, as before. Other players' saves sit in a folder of their own inside it, so a new player starts every game fresh.
 a Deleting a profile leaves its saves on the card.
+q How do I change my picture?
+a Settings > Games > Profiles > Profile Picture shows every picture there is. A chooses one, and START renames one that's on the card.
+a You can make your own here too. Press Z on a game and choose "Make profile picture" to cut one from its cover. With manuals on the card, Z on the Profile Picture screen cuts one from a manual's page.
+a The Companion's Profile Pictures tab makes them from any picture you have.
 q I lost my save! Can I get it back?
 a Maybe! Before a game starts, the menu keeps a dated copy of its save in saves/backups/: five per game, never the same one twice.
 a On the game's Game info, go down to the Saves tab, press A and choose "Restore save...". The save you have now is kept too.
