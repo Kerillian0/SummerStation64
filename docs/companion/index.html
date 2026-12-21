@@ -1071,7 +1071,8 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
           (<code>Game.z64</code> → <code>Game.metadata.ini</code>), and the full description beside it as
           <code>Game.description.txt</code>. The page does this for you.</li>
         <li><b>ROM hacks</b> share their original's code, and so its cover. To give a hack its own, set it up in the
-          <a href="#hacks">Hacks</a> tab first, then run Find Missing Metadata.</li>
+          <a href="#hacks">Hacks</a> tab first, then run Find Missing Metadata. Until then this tab lists the hack
+          without a Fill in button, since its pictures would go to the original game's folder.</li>
       </ul>
       <p>A <code>metadata.ini</code> looks like this:</p>
       <pre><code>[meta]
@@ -6344,6 +6345,31 @@ function cardTopOf(paths) {
   return { prefix: first, menuOnly: false };
 }
 
+// menu/hacks.txt (src/menu/hack_games.h): each hack's own code and file name.
+function hackCodes(text) {
+  var lines = String(text || '').split(/\r?\n/), out = [];
+  if (lines[0].trim().indexOf('hacks 1') !== 0) return out;
+  for (var i = 1; i < lines.length; i++) {
+    var m = /^\d+ [0-9A-Fa-f]{1,8} ([A-Za-z0-9]{4}) (.+)$/.exec(lines[i].trim());
+    if (m) out.push({ code: m[1].toUpperCase(), name: m[2] });
+  }
+  return out;
+}
+// Whether an N64 game's art can't be filled in here yet. A hack still under
+// its original's code would have its pictures put in the original's folder,
+// where the art pack's cover comes first: 'hacks', set it up in the Hacks tab.
+// A file hacks.txt gives another code than the report's (the report was made
+// before): 'again', run Find Missing Metadata again. Else null.
+function hackAdvice(item, hacks) {
+  if (item.kind !== 'game' && item.kind !== 'hack') return null;
+  var code = /^.\/.\/.\/.$/.test(item.folder) ? item.folder.replace(/\//g, '').toUpperCase() : null;
+  var base = item.file.slice(item.file.lastIndexOf('/') + 1).toLowerCase();
+  var listed = hacks.find(function (h) { return h.name.toLowerCase() === base; });
+  if (listed && listed.code !== code) return { why: 'again', code: listed.code };
+  if (item.kind === 'hack' && !hacks.some(function (h) { return h.code === code; })) return { why: 'hacks', code: code };
+  return null;
+}
+
 // --- end art logic ---
 
 var T = window.cardTools;
@@ -6509,6 +6535,8 @@ async function cardChosen(root, menuFiles, all, files, picked) {
         (made ? ', listed ' + new Date(made).toLocaleString() : '') + '. ';
     }
   }
+  var hacks = hackCodes(await cardText('menu/hacks.txt'));
+  card.games.forEach(function (item) { item.advice = hackAdvice(item, hacks); });
   var extra = menuOnly ? [] : await extraGames();
   card.games = card.games.concat(extra);
   $('artCardStatus').innerHTML = note + (menuOnly
@@ -6538,6 +6566,7 @@ async function gameFile(item) {
 
 // What was found for a game, added to its changes (only what it lacks, never over what the player typed).
 function autoFill(item, found) {
+  if (item.advice) return false;      // its pictures and details would go to another game's folder
   var c = changes.get(item.folder) || { item: item, pics: {}, desc: '', date: '', dev: '' }, any = false;
   function put(field, lack, value) {
     if (value && item.lacks.indexOf(lack) >= 0 && !c[field]) { c[field] = value; any = true; }
@@ -6733,6 +6762,22 @@ function renderRows() {
     miss.textContent = missingText(item.lacks);
     var act = document.createElement('td');
     act.className = 'act';
+    if (item.advice) {
+      miss.textContent = item.advice.why === 'hacks'
+        ? 'A hack with the code of the game it was made from (' + (item.advice.code || '?') + '), so its art would go to that game. Give it a code of its own first.'
+        : 'Now ' + item.advice.code + ', a code of its own. Run Find Missing Metadata on the console again, then pick the card again.';
+      if (item.advice.why === 'hacks') {
+        var go = document.createElement('a');
+        go.href = '#hacks';
+        go.className = 'go small';
+        go.textContent = 'Open Hacks';
+        act.appendChild(go);
+      }
+      tr.append(name, miss, act);
+      body.appendChild(tr);
+      shown++;
+      return;
+    }
     if (changes.has(item.folder)) {
       var done = document.createElement('span');
       done.className = 'done';

@@ -9,13 +9,28 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'companion', 'index.html'), 'utf8');
 const a = html.indexOf('// --- art logic'), b = html.indexOf('// --- end art logic ---');
 if (a < 0 || b < 0) throw new Error('Could not find the logic block in the Missing Art tab; did it change?');
-const t = new Function(html.slice(a, b) + 'return {parseMissingArt, fitInside, shortDesc, authorWith, mergeIni, artTarget, detailsPath, retroFolder, diskIdOf, detailsLacking, parseMetadat, crcCandidates, libretroDate, matchName, launchboxGames, mainName, launchboxMatch, faceFrame, fitLayout, otherEdges, cardTopOf};')();
+const t = new Function(html.slice(a, b) + 'return {parseMissingArt, fitInside, shortDesc, authorWith, mergeIni, artTarget, detailsPath, retroFolder, diskIdOf, detailsLacking, parseMetadat, crcCandidates, libretroDate, matchName, launchboxGames, mainName, launchboxMatch, faceFrame, fitLayout, otherEdges, cardTopOf, hackCodes, hackAdvice};')();
 
 let checks = 0, failures = 0;
 function check(cond, what) {
   checks++;
   if (!cond) { failures++; console.log('  FAIL: ' + what); }
 }
+
+console.log('Hacks still under their original\'s code');
+const hacks = t.hackCodes('hacks 1\r\n; size crc32 code file name\r\n33554432 1234abcd xwxe WrestleMania X.z64\r\n');
+check(hacks.length === 1 && hacks[0].code === 'XWXE' && hacks[0].name === 'WrestleMania X.z64', 'hacks.txt read');
+check(t.hackCodes(null).length === 0 && t.hackCodes('verified 1\n1 0 XWXE a.z64').length === 0, 'none, or another file');
+const row = (folder, kind, file) => ({ folder, kind, lacks: ['front'], file });
+const adv = (r, h) => t.hackAdvice(r, h === undefined ? hacks : h);
+check((adv(row('N/W/X/E', 'hack', 'N64/WM Hack.z64')) || {}).why === 'hacks', 'a hack under the original\'s code: to the Hacks tab');
+check(adv(row('N/W/X/E', 'hack', 'N64/WM Hack.z64')).code === 'NWXE', '... naming that code');
+check((adv(row('N/W/X/E', 'hack', 'Hacks/wrestlemania x.z64')) || {}).why === 'again', 'set up since the report: run it again');
+check(adv(row('N/W/X/E', 'game', 'Hacks/WrestleMania X.z64')).code === 'XWXE', '... also when the menu didn\'t take it for a hack');
+check(adv(row('X/W/X/E', 'hack', 'Hacks/WrestleMania X.z64')) === null, 'a hack with its own code: filled in as usual');
+check(adv(row('X/A/B/E', 'hack', 'Hacks/Other.z64'), [{ code: 'XABE', name: 'x.z64' }]) === null, 'a hack whose code hacks.txt has, under another file name');
+check(adv(row('N/W/X/E', 'game', 'N64/WWF WrestleMania 2000.z64')) === null, 'the original: as usual');
+check(adv(row('homebrew/Title', 'homebrew', 'Homebrew/Game.z64')) === null && adv(row('nes/Zelda', 'nes', 'NES/Zelda.nes')) === null, 'homebrew and NES: as usual');
 
 console.log('missingart.txt');
 // As art_report.c writes it.
