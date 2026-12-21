@@ -153,6 +153,9 @@ a By the file name ("hack", "redux") and by files sharing a game's code. They ge
 a If it gets one wrong, press Z on it: "Mark as ROM hack" or "Remove from Hacks". A folder can be marked as holding hacks from the Folders tab.
 q Can hacks share the original's cover?
 a Yes: Settings > Games > Library > Game Versions: Grouped. A on the cover then lists every version to pick from.
+q How do I play a hack that came as a patch?
+a Open the Companion's Hacks tab and pick your SD card. Under "Patch a hack", choose your own copy of the original game and the patch (.bps, .xdelta, .ips or .aps), then Patch and save.
+a It goes on the card with its checksum put right, ready to be given its own name and pictures.
 q Can a hack have its own cover?
 a Yes. In the Companion's Hacks tab, pick the hack, check its name and details (known hacks fill in themselves), add its pictures and save. Turn the console on and it shows as a game of its own.
 q Where's my homebrew?

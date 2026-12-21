@@ -519,7 +519,29 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
     </section>
 
     <section>
-      <h2><span class="n">2</span>Choose a hack</h2>
+      <h2><span class="n">2</span>Patch a hack (if it came as a patch)</h2>
+      <p>Hacks are often shared as a patch (<code>.bps</code>, <code>.xdelta</code>, <code>.ips</code> or <code>.aps</code>)
+        to put on your own copy of the game it was made from. The page patches it here, puts right the checksum the
+        console checks, saves it on the card and opens it below to be set up.</p>
+      <div class="row"><span class="l">Original game</span>
+        <div><div class="line"><button class="go quiet" type="button" id="patchRomBtn">Choose the game</button>
+          <span class="status" id="patchRomName">None chosen.</span></div>
+          <input type="file" id="patchRom" accept=".z64,.n64,.v64,.rom" class="hidden">
+          <p class="hint">From your computer or the card. The patch's notes usually say which version it needs.</p></div></div>
+      <div class="row"><span class="l">Patch</span>
+        <div><div class="line"><button class="go quiet" type="button" id="patchFileBtn">Choose the patch</button>
+          <span class="status" id="patchFileName">None chosen.</span></div>
+          <input type="file" id="patchFile" accept=".bps,.xdelta,.ips,.aps,.vcdiff,.delta" class="hidden"></div></div>
+      <div class="row"><label class="l" for="patchFolder">Save in</label><select id="patchFolder"><option value="">Pick the card first</option></select></div>
+      <div class="row"><label class="l" for="patchName">File name</label><input type="text" id="patchName" maxlength="90"></div>
+      <div class="actions">
+        <button class="go" type="button" id="patchGo" disabled>Patch and save</button>
+        <span class="status" id="patchStatus"></span>
+      </div>
+    </section>
+
+    <section>
+      <h2><span class="n">3</span>Choose a hack</h2>
       <p>A hack carries the game code of the game it was made from, so the menu shows it with that game's cover and
         name. Games that share a code with another file are listed here.</p>
       <div class="line">
@@ -533,7 +555,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
     </section>
 
     <section id="hackEdit" class="hidden">
-      <h2><span class="n">3</span>Describe it</h2>
+      <h2><span class="n">4</span>Describe it</h2>
       <p id="hackFile"></p>
       <div class="row"><label class="l" for="hackKnown">Known hack</label>
         <div><select id="hackKnown"><option value="">Not on the list</option></select>
@@ -561,7 +583,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
     </section>
 
     <section>
-      <h2><span class="n">4</span>Save to the card</h2>
+      <h2><span class="n">5</span>Save to the card</h2>
       <p>Writes <code>menu/hacks.txt</code>, <code>menu/hacknames.txt</code> and a folder for each hack under <code>menu/metadata/</code>. Then turn the
         console on: the hack shows with its own name, details and pictures. Nothing else to run.</p>
       <ul class="listed" id="hackListed"></ul>
@@ -1067,7 +1089,9 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
           (<code>Game.z64</code> → <code>Game.metadata.ini</code>), and the full description beside it as
           <code>Game.description.txt</code>. The page does this for you.</li>
         <li><b>ROM hacks</b> share their original's code, and so its cover. Give a hack its own name, details and
-          pictures in the <a href="#hacks">Hacks</a> tab: everything in one go, nothing to run on the console. This tab
+          pictures in the <a href="#hacks">Hacks</a> tab: everything in one go, nothing to run on the console. A hack
+          that came as a patch (<code>.bps</code>, <code>.xdelta</code>, <code>.ips</code>, <code>.aps</code>) can be
+          patched onto your original there first. This tab
           lists a hack still under its original's code without a Fill in button, since its pictures would go to the
           original game's folder.</li>
       </ul>
@@ -5649,6 +5673,313 @@ function formatHackNames(entries, names) {
   });
   return lines.join('\n') + '\n';
 }
+// --- patch logic (also run by tests/patch_test.js) ---
+// Hack patches, applied in the browser: IPS, BPS, APS (its N64 kind) and
+// xdelta (VCDIFF, RFC 3284, as xdelta3 writes it). Each takes the original's
+// bytes and the patch's and gives the patched bytes, or throws an Error with
+// a message for the player; `wrongSource` on it: the patch says the original
+// isn't the one it was made for.
+function patchKind(p) {
+  var s = String.fromCharCode.apply(null, Array.from(p.subarray(0, 5)));
+  if (s === 'PATCH') return 'ips';
+  if (s.slice(0, 4) === 'BPS1') return 'bps';
+  if (s === 'APS10') return 'aps';
+  if (p[0] === 0xD6 && p[1] === 0xC3 && p[2] === 0xC4) return 'xdelta';
+  return null;
+}
+function patchError(text, wrongSource) { var e = new Error(text); e.wrongSource = !!wrongSource; return e; }
+var PATCH_CUT = 'The patch file is cut short or damaged.';
+var PATCH_WRONG = 'This patch was made for another version of the game: check which original it needs (often the USA 1.0).';
+
+function applyIps(src, p) {
+  var out = new Uint8Array(src), size = src.length, at = 5;
+  function room(n) {
+    if (n <= out.length) return;
+    var more = new Uint8Array(Math.max(n, out.length * 2));
+    more.set(out);
+    out = more;
+  }
+  for (;;) {
+    if (at + 3 > p.length) throw patchError(PATCH_CUT);
+    var off = (p[at] << 16) | (p[at + 1] << 8) | p[at + 2];
+    at += 3;
+    if (off === 0x454F46) break;      // "EOF"
+    if (at + 2 > p.length) throw patchError(PATCH_CUT);
+    var len = (p[at] << 8) | p[at + 1];
+    at += 2;
+    if (len === 0) {                  // a run of one byte
+      if (at + 3 > p.length) throw patchError(PATCH_CUT);
+      var n = (p[at] << 8) | p[at + 1];
+      room(off + n);
+      out.fill(p[at + 2], off, off + n);
+      at += 3;
+      size = Math.max(size, off + n);
+    } else {
+      if (at + len > p.length) throw patchError(PATCH_CUT);
+      room(off + len);
+      out.set(p.subarray(at, at + len), off);
+      at += len;
+      size = Math.max(size, off + len);
+    }
+  }
+  if (p.length - at === 3) size = (p[at] << 16) | (p[at + 1] << 8) | p[at + 2];    // cut to this size
+  room(size);
+  return out.slice(0, size);
+}
+
+function applyBps(src, p, crc32) {
+  var at = 4, end = p.length - 12;
+  function num() {
+    var d = 0, shift = 1;
+    for (;;) {
+      if (at >= p.length) throw patchError(PATCH_CUT);
+      var x = p[at++];
+      d += (x & 0x7f) * shift;
+      if (x & 0x80) return d;
+      shift *= 128;
+      d += shift;
+    }
+  }
+  if (end < 4) throw patchError(PATCH_CUT);
+  var foot = new DataView(p.buffer, p.byteOffset + end, 12);
+  if (crc32(p.subarray(0, p.length - 4)) !== foot.getUint32(8, true)) throw patchError(PATCH_CUT);
+  var srcSize = num(), dstSize = num(), metaSize = num();
+  at += metaSize;
+  if (src.length !== srcSize || crc32(src) !== foot.getUint32(0, true)) throw patchError(PATCH_WRONG, true);
+  var out = new Uint8Array(dstSize), o = 0, sRel = 0, tRel = 0;
+  while (at < end) {
+    var d = num(), cmd = d % 4, len = Math.floor(d / 4) + 1;
+    if (o + len > dstSize) throw patchError(PATCH_CUT);
+    if (cmd === 0) {            // the original's bytes, where they are
+      if (o + len > src.length) throw patchError(PATCH_CUT);
+      out.set(src.subarray(o, o + len), o);
+    } else if (cmd === 1) {     // new bytes, from the patch
+      if (at + len > end) throw patchError(PATCH_CUT);
+      out.set(p.subarray(at, at + len), o);
+      at += len;
+    } else {
+      var v = num(), step = (v % 2 ? -1 : 1) * Math.floor(v / 2);
+      if (cmd === 2) {          // from elsewhere in the original
+        sRel += step;
+        if (sRel < 0 || sRel + len > src.length) throw patchError(PATCH_CUT);
+        out.set(src.subarray(sRel, sRel + len), o);
+        sRel += len;
+      } else {                  // from what is made already (may overlap)
+        tRel += step;
+        if (tRel < 0) throw patchError(PATCH_CUT);
+        for (var i = 0; i < len; i++) out[o + i] = out[tRel++];
+      }
+    }
+    o += len;
+  }
+  if (o !== dstSize || crc32(out) !== foot.getUint32(4, true)) throw patchError(PATCH_CUT);
+  return out;
+}
+
+// APS: "APS10", its kind (1: N64), how it is packed, a 50-byte description;
+// for N64 the original's byte order, its cartridge ID and region (header
+// 0x3C..0x3E) and checksum (0x10..0x17), 5 spare bytes; then the size made
+// and records "offset (4, low byte first), length, bytes" (length 0: a run,
+// "byte, count").
+function applyAps(src, p) {
+  if (p.length < 61) throw patchError(PATCH_CUT);
+  var dv = new DataView(p.buffer, p.byteOffset, p.length), at = 57;
+  if (p[5] === 1) {
+    if (p.length < 78) throw patchError(PATCH_CUT);
+    for (var k = 0; k < 3; k++) if (src[0x3C + k] !== p[58 + k]) throw patchError(PATCH_WRONG, true);
+    for (k = 0; k < 8; k++) if (src[0x10 + k] !== p[61 + k]) throw patchError(PATCH_WRONG, true);
+    at = 74;
+  }
+  var size = dv.getUint32(at, true);
+  at += 4;
+  var out = new Uint8Array(size);
+  out.set(src.subarray(0, Math.min(size, src.length)));
+  while (at < p.length) {
+    if (at + 5 > p.length) throw patchError(PATCH_CUT);
+    var off = dv.getUint32(at, true), len = p[at + 4];
+    at += 5;
+    if (len === 0) {
+      if (at + 2 > p.length || off + p[at + 1] > size) throw patchError(PATCH_CUT);
+      out.fill(p[at], off, off + p[at + 1]);
+      at += 2;
+    } else {
+      if (at + len > p.length || off + len > size) throw patchError(PATCH_CUT);
+      out.set(p.subarray(at, at + len), off);
+      at += len;
+    }
+  }
+  return out;
+}
+
+// VCDIFF's default code table (RFC 3284 5.6): per index, two instructions
+// [type, size, mode]; types 0 none, 1 ADD, 2 RUN, 3 COPY; size 0: read it.
+var VCDIFF_TABLE = (function () {
+  var t = [[2, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0]], s, m, a;
+  for (s = 1; s <= 17; s++) t.push([1, s, 0, 0, 0, 0]);
+  for (m = 0; m < 9; m++) { t.push([3, 0, m, 0, 0, 0]); for (s = 4; s <= 18; s++) t.push([3, s, m, 0, 0, 0]); }
+  for (m = 0; m < 6; m++) for (a = 1; a <= 4; a++) for (s = 4; s <= 6; s++) t.push([1, a, 0, 3, s, m]);
+  for (m = 6; m < 9; m++) for (a = 1; a <= 4; a++) t.push([1, a, 0, 3, 4, m]);
+  for (m = 0; m < 9; m++) t.push([3, 4, m, 1, 1, 0]);
+  return t;
+})();
+function adler32(b) {
+  var a = 1, c = 0;
+  for (var i = 0; i < b.length; ) {
+    var stop = Math.min(b.length, i + 3800);
+    for (; i < stop; i++) { a += b[i]; c += a; }
+    a %= 65521; c %= 65521;
+  }
+  return ((c << 16) | a) >>> 0;
+}
+function applyXdelta(src, p) {
+  function reader(pos, end) {
+    var r = { pos: pos, end: end };
+    r.byte = function () { if (r.pos >= r.end) throw patchError(PATCH_CUT); return p[r.pos++]; };
+    r.num = function () {     // seven bits a byte, most significant first
+      var n = 0, x;
+      do { x = r.byte(); n = n * 128 + (x & 0x7f); } while (x & 0x80);
+      return n;
+    };
+    return r;
+  }
+  var R = reader(4, p.length), made = [], total = 0;
+  var head = R.byte();
+  if (head & 1) R.byte();      // a second compressor is named; windows say whether they use it
+  if (head & 2) throw patchError('This xdelta patch uses a code table of its own, which this page can\'t read.');
+  if (head & 4) { var noteLen = R.num(); R.pos += noteLen; }   // xdelta3's note of the file names (read first: R.pos moves)
+  function madeSoFar(from, len) {   // bytes already made, from earlier windows
+    var out = new Uint8Array(len), o = 0, base = 0;
+    for (var c of made) {
+      var lo = Math.max(from, base), hi = Math.min(from + len, base + c.length);
+      if (lo < hi) { out.set(c.subarray(lo - base, hi - base), o); o += hi - lo; }
+      base += c.length;
+    }
+    if (o !== len) throw patchError(PATCH_CUT);
+    return out;
+  }
+  while (R.pos < p.length) {
+    var win = R.byte(), segLen = 0, seg = null;
+    if (win & 3) {
+      segLen = R.num();
+      var segPos = R.num();
+      if (win & 1) {
+        if (segPos + segLen > src.length) throw patchError(PATCH_WRONG, true);
+        seg = src.subarray(segPos, segPos + segLen);
+      } else {
+        seg = madeSoFar(segPos, segLen);
+      }
+    }
+    R.num();                    // the length of what follows
+    var tLen = R.num(), packed = R.byte();
+    var dataLen = R.num(), instLen = R.num(), addrLen = R.num(), sum = null;
+    if (win & 4) { sum = ((p[R.pos] << 24) | (p[R.pos + 1] << 16) | (p[R.pos + 2] << 8) | p[R.pos + 3]) >>> 0; R.pos += 4; }
+    if (packed & 7) throw patchError('This xdelta patch was made with extra compression, which this page can\'t unpack. Its maker\'s own patcher (or xdelta3) can apply it.');
+    var D = reader(R.pos, R.pos + dataLen), I = reader(D.end, D.end + instLen), A = reader(I.end, I.end + addrLen);
+    if (A.end > p.length) throw patchError(PATCH_CUT);
+    R.pos = A.end;
+    var w = new Uint8Array(tLen), wo = 0, near = [0, 0, 0, 0], nextNear = 0, same = new Array(768).fill(0);
+    var address = function (mode) {
+      var here = segLen + wo, a;
+      if (mode === 0) a = A.num();
+      else if (mode === 1) a = here - A.num();
+      else if (mode < 6) a = near[mode - 2] + A.num();
+      else a = same[(mode - 6) * 256 + A.byte()];
+      near[nextNear] = a;
+      nextNear = (nextNear + 1) % 4;
+      same[a % 768] = a;
+      return a;
+    };
+    var run = function (type, size, mode) {
+      if (type === 0) return;
+      if (size === 0) size = I.num();
+      if (wo + size > tLen) throw patchError(PATCH_CUT);
+      if (type === 1) {
+        if (D.pos + size > D.end) throw patchError(PATCH_CUT);
+        w.set(p.subarray(D.pos, D.pos + size), wo);
+        D.pos += size;
+      } else if (type === 2) {
+        w.fill(D.byte(), wo, wo + size);
+      } else {
+        var a = address(mode);
+        if (a < 0 || a >= segLen + wo) throw patchError(PATCH_CUT);
+        for (var i = 0; i < size; i++, a++) w[wo + i] = a < segLen ? seg[a] : w[a - segLen];
+      }
+      wo += size;
+    };
+    while (I.pos < I.end) {
+      var e = VCDIFF_TABLE[I.byte()];
+      run(e[0], e[1], e[2]);
+      run(e[3], e[4], e[5]);
+    }
+    if (wo !== tLen) throw patchError(PATCH_CUT);
+    if (sum !== null && adler32(w) !== sum) throw patchError(PATCH_WRONG, true);
+    made.push(w);
+    total += tLen;
+  }
+  return madeSoFar(0, total);
+}
+
+function applyPatch(kind, src, p, crc32) {
+  if (kind === 'ips') return applyIps(src, p);
+  if (kind === 'bps') return applyBps(src, p, crc32);
+  if (kind === 'aps') return applyAps(src, p);
+  if (kind === 'xdelta') return applyXdelta(src, p);
+  throw patchError('That isn\'t a patch this page knows (BPS, xdelta, IPS or APS).');
+}
+
+// The header checksum (0x10..0x17) the console's boot code checks, worked
+// out as n64crc does; `variant`: the boot chip's kind, 0 (6101, 6102), 1
+// (6103), 2 (6105), 3 (6106). null for a file shorter than the part summed.
+var N64_SEEDS = [0xF8CA4DDC, 0xA3886759, 0xDF26F436, 0x1FEA617A];
+function n64Checksum(rom, variant) {
+  if (rom.length < 0x101000) return null;
+  var seed = N64_SEEDS[variant], t1 = seed, t2 = seed, t3 = seed, t4 = seed, t5 = seed, t6 = seed;
+  var dv = new DataView(rom.buffer, rom.byteOffset, rom.length);
+  for (var i = 0x1000; i < 0x101000; i += 4) {
+    var d = dv.getUint32(i);
+    var s = (t6 + d) >>> 0;
+    if (s < t6) t4 = (t4 + 1) >>> 0;
+    t6 = s;
+    t3 = (t3 ^ d) >>> 0;
+    var r = ((d << (d & 31)) | (d >>> (32 - (d & 31)))) >>> 0;
+    t5 = (t5 + r) >>> 0;
+    t2 = (t2 > d) ? (t2 ^ r) >>> 0 : (t2 ^ t6 ^ d) >>> 0;
+    t1 = (t1 + (((variant === 2 ? dv.getUint32(0x0750 + (i & 0xFF)) : t5) ^ d) >>> 0)) >>> 0;
+  }
+  if (variant === 1) return [((t6 ^ t4) + t3) >>> 0, ((t5 ^ t2) + t1) >>> 0];
+  if (variant === 3) return [(Math.imul(t6, t4) + t3) >>> 0, (Math.imul(t5, t2) + t1) >>> 0];
+  return [(t6 ^ t4 ^ t3) >>> 0, (t5 ^ t2 ^ t1) >>> 0];
+}
+// Which kind gives the checksum the header holds, or -1.
+function checksumVariant(rom) {
+  if (rom.length < 0x101000) return -1;
+  var dv = new DataView(rom.buffer, rom.byteOffset, rom.length);
+  for (var v = 0; v < 4; v++) {
+    var c = n64Checksum(rom, v);
+    if (c[0] === dv.getUint32(0x10) && c[1] === dv.getUint32(0x14)) return v;
+  }
+  return -1;
+}
+// The patched game's checksum put right, in place: 'ok' (it was), 'fixed',
+// or 'unchecked' (the original's own couldn't be reproduced, or the patch
+// changed the boot code: left as the patch made it).
+function fixChecksum(original, patched) {
+  if (checksumVariant(patched) >= 0) return 'ok';
+  var v = checksumVariant(original);
+  if (v < 0 || patched.length < 0x101000) return 'unchecked';
+  for (var i = 0x40; i < 0x1000; i++) if (original[i] !== patched[i]) return 'unchecked';
+  var c = n64Checksum(patched, v), dv = new DataView(patched.buffer, patched.byteOffset, patched.length);
+  dv.setUint32(0x10, c[0]);
+  dv.setUint32(0x14, c[1]);
+  return 'fixed';
+}
+// A file name for the card from the patch's: its own name, ending .z64.
+function patchedName(patchFile) {
+  var base = String(patchFile).replace(/^.*[\\/]/, '').replace(/\.(bps|ips|aps|xdelta|vcdiff|delta|patch)$/i, '');
+  base = base.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim() || 'Patched game';
+  return base + '.z64';
+}
+// --- end patch logic ---
 // --- end hacks logic ---
 
 // Shared with the Missing Metadata tab.
@@ -5785,6 +6116,7 @@ async function cardChosen(root, files, menuFiles) {
   closeEditor();
   renderRows();
   renderListed();
+  patchFolders();
 }
 
 $('hackPick').addEventListener('click', async function () {
@@ -5915,6 +6247,102 @@ async function showPictures(listed) {
     await p.ready;
   }
 }
+
+// --- the patcher ---
+var patching = { rom: null, file: null };
+function patchReady() { $('patchGo').disabled = !(hk && patching.rom && patching.file && $('patchName').value.trim()); }
+// The card's folders that hold games; a folder named for hacks first, else the fullest.
+function patchFolders() {
+  var sel = $('patchFolder'), had = sel.value, counts = new Map();
+  hk.files.forEach(function (f) {
+    var d = f.path.lastIndexOf('/') >= 0 ? f.path.slice(0, f.path.lastIndexOf('/')) : '';
+    counts.set(d, (counts.get(d) || 0) + 1);
+  });
+  var folders = Array.from(counts.keys()).sort();
+  if (!folders.length) folders = [''];
+  var pick = folders.find(function (d) { return /hack/i.test(d); }) ||
+    folders.reduce(function (a, b) { return counts.get(b) > counts.get(a) ? b : a; }, folders[0]);
+  sel.textContent = '';
+  folders.forEach(function (d) {
+    var o = document.createElement('option');
+    o.value = d;
+    o.textContent = d ? d + '/' : '(the top of the card)';
+    sel.appendChild(o);
+  });
+  sel.value = folders.indexOf(had) >= 0 ? had : pick;
+  patchReady();
+}
+$('patchRomBtn').addEventListener('click', function () { $('patchRom').click(); });
+$('patchFileBtn').addEventListener('click', function () { $('patchFile').click(); });
+$('patchRom').addEventListener('change', function () {
+  if (this.files[0]) { patching.rom = this.files[0]; $('patchRomName').textContent = this.files[0].name; }
+  this.value = '';
+  patchReady();
+});
+$('patchFile').addEventListener('change', function () {
+  if (this.files[0]) {
+    patching.file = this.files[0];
+    $('patchFileName').textContent = this.files[0].name;
+    $('patchName').value = patchedName(this.files[0].name);
+  }
+  this.value = '';
+  patchReady();
+});
+$('patchName').addEventListener('input', patchReady);
+$('patchGo').addEventListener('click', async function () {
+  var btn = this, status = $('patchStatus');
+  btn.disabled = true;
+  function say(text, bad) { status.textContent = ''; var s = document.createElement('span'); if (bad) s.className = 'bad'; s.textContent = text; status.appendChild(s); }
+  try {
+    say('Reading the game…');
+    var raw = new Uint8Array(await patching.rom.arrayBuffer()), order = P.byteOrder(raw);
+    if (!order) throw new Error('That doesn\'t look like an N64 game.');
+    var z64 = order === 'z64' ? raw : P.toZ64(raw.slice(), order);
+    var p = new Uint8Array(await patching.file.arrayBuffer()), kind = patchKind(p);
+    if (!kind) throw new Error('That isn\'t a patch this page knows (BPS, xdelta, IPS or APS).');
+    say('Patching…');
+    await new Promise(function (r) { setTimeout(r, 30); });     // let the page show it
+    var out;
+    try {
+      out = applyPatch(kind, z64, p, crcOf);
+    } catch (e) {
+      if (!e.wrongSource || order === 'z64') throw e;
+      out = applyPatch(kind, raw, p, crcOf);     // a patch made for the game in its other byte order
+    }
+    var outOrder = P.byteOrder(out);
+    if (!outOrder) throw new Error('The patched file isn\'t an N64 game: is it the right original for this patch?');
+    if (outOrder !== 'z64') P.toZ64(out, outOrder);
+    var sum = fixChecksum(z64, out);
+    var name = $('patchName').value.trim().replace(/[\\/:*?"<>|]+/g, ' ');
+    if (!/\.(z64|n64|v64)$/i.test(name)) name += '.z64';
+    var folder = $('patchFolder').value, path = (folder ? folder + '/' : '') + name;
+    if (hk.files.some(function (f) { return f.path.toLowerCase() === path.toLowerCase(); })) throw new Error('The card already has ' + path + '. Choose another name.');
+    var note = kind.toUpperCase() + ' patch applied' + (sum === 'fixed' ? ', checksum put right' : sum === 'ok' ? '' : ', checksum left as the patch made it (it couldn\'t be checked)') +
+      (kind === 'ips' ? '. IPS patches can\'t tell whether the original was the right version' : '') + '.';
+    if (hk.root) {
+      var dir = hk.root;
+      for (var part of path.split('/').slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
+      var handle = await dir.getFileHandle(name, { create: true }), w = await handle.createWritable();
+      await w.write(out);
+      await w.close();
+      var item = { path: path, file: await handle.getFile(), code: P.gameCode(out) };
+      hk.files.push(item);
+      renderRows();
+      say(note + ' Saved as ' + path + '. Set it up below.');
+      await openEditor(item);
+    } else {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([out]));
+      a.download = name;
+      a.click();
+      say(note + ' Downloaded as ' + name + ': copy it into ' + (folder || 'the top') + ' on the card, then choose the card again to set it up.');
+    }
+  } catch (e) {
+    say(e.message, true);
+  }
+  btn.disabled = false;
+  patchReady();
+});
 
 function checkCode() {
   var code = $('hackCode').value.toUpperCase();
