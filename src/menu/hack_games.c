@@ -22,6 +22,7 @@ typedef struct {
     uint32_t crc;           /* 0: match by name */
     char code[4];
     char name[NAME_LENGTH]; /* the file's name, without its folder */
+    bool told;              /* the log says once that it was found by its name alone */
 } hack_t;
 static hack_t *hacks = NULL;     /* grown 8 at a time as hacks.txt is read: most cards have none */
 static int room = 0;
@@ -78,6 +79,7 @@ static void load (void) {
             hacks[count].crc = (uint32_t) crc;
             memcpy(hacks[count].code, code, 4);
             snprintf(hacks[count].name, NAME_LENGTH, "%s", &line[used]);
+            hacks[count].told = false;
             count++;
         }
     }
@@ -94,15 +96,30 @@ bool hack_games_code (const char *path, int64_t size, char *code) {
     bool known_crc = dump_check_crc(path, size, &crc);
     const char *slash = strrchr(path, '/');
     const char *name = slash ? slash + 1 : path;
+    int by_name = -1;
     for (int i = 0; i < count; i++) {
         bool size_ok = (size <= 0) || (hacks[i].size == (uint32_t) size);
+        bool same_name = (strcasecmp(hacks[i].name, name) == 0);
         bool match = (known_crc && hacks[i].crc != 0)
             ? (hacks[i].crc == crc && size_ok)
-            : (size_ok && strcasecmp(hacks[i].name, name) == 0);
+            : (size_ok && same_name);
+        if (same_name && by_name < 0) {
+            by_name = i;
+        }
         if (match) {
             memcpy(code, hacks[i].code, 4);
             return true;
         }
+    }
+    /* The same name with other contents: the hack was updated since it was set up. */
+    if (by_name >= 0 && !dump_check_known_good(path, size)
+            && !(hacks[by_name].crc != 0 && dump_check_crc_elsewhere(path, hacks[by_name].crc))) {
+        if (!hacks[by_name].told) {
+            hacks[by_name].told = true;
+            debugf("hack games: %s has changed since it was set up, still %.4s by its name\n", name, hacks[by_name].code);
+        }
+        memcpy(code, hacks[by_name].code, 4);
+        return true;
     }
     return false;
 }

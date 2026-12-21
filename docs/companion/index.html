@@ -3519,7 +3519,7 @@ function parseVerified(text) {
   if (lines[0].trim() !== VERIFIED_HEADER) return out;
   for (var i = 1; i < lines.length; i++) {
     var m = /^([0-9a-f]{8}) (\d+) ([0-9a-f]{8}) ([VMU])(?: (.*))?$/.exec(lines[i].trim());
-    if (m) out.set(m[1] + ' ' + m[2], { crc: parseInt(m[3], 16) });
+    if (m) out.set(m[1] + ' ' + m[2], { crc: parseInt(m[3], 16), result: m[4] });
   }
   return out;
 }
@@ -5477,6 +5477,19 @@ function formatHacks(entries) {
     return e.size + ' ' + (e.crc ? ('0000000' + (e.crc >>> 0).toString(16)).slice(-8) : '0') + ' ' + e.code + ' ' + e.name;
   })).join('\n') + '\n';
 }
+// The entry for a file, as hack_games_code() in src/menu/hack_games.c finds
+// it: by its CRC (where Card Prep noted one), else its name and size; else by
+// its name alone, so an updated hack keeps its code. Not then for a known
+// good dump (`good`), or while another file on the card has the entry's CRC.
+function matchHack(entries, name, size, crc, good, crcElsewhere) {
+  var same = function (e) { return e.name.toLowerCase() === name.toLowerCase(); };
+  var exact = entries.find(function (e) {
+    return e.size === size && ((crc && e.crc) ? e.crc === crc : same(e));
+  });
+  if (exact) return exact;
+  var named = entries.find(same);
+  return (named && !good && !(named.crc && crcElsewhere(named.crc))) ? named : null;
+}
 function nameTooLong(name) { return new TextEncoder().encode(name).length > HACK_NAME_MAX; }
 
 // A game name from a file name: no extension, no (..) or [..] tags, a
@@ -5775,11 +5788,10 @@ function knownCrc(item) {
 }
 // The hacks.txt entry for a file on the card: as the menu matches it.
 function listedFor(item) {
-  var crc = knownCrc(item), name = baseName(item.path);
-  return hk.entries.find(function (e) {
-    var sizeOk = e.size === item.file.size;
-    return (crc && e.crc) ? (e.crc === crc && sizeOk) : (sizeOk && e.name.toLowerCase() === name.toLowerCase());
-  }) || null;
+  var key = P.hex8(P.pathKey('sd:/' + item.path)), k = hk.verified.get(key + ' ' + item.file.size);
+  return matchHack(hk.entries, baseName(item.path), item.file.size, knownCrc(item), !!k && k.result === 'V', function (crc) {
+    return Array.from(hk.verified).some(function (v) { return v[1].crc === crc && v[0].slice(0, 8) !== key; });
+  });
 }
 function takenCodes(except) {
   var t = new Set(hk.folders);

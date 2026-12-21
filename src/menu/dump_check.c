@@ -88,6 +88,28 @@ bool dump_check_crc (const char *path, int64_t size, uint32_t *crc) {
     return false;
 }
 
+bool dump_check_known_good (const char *path, int64_t size) {
+    load();
+    uint32_t key = path_key(path);
+    for (int i = 0; i < count; i++) {
+        if (keys[i] == key && (size <= 0 || sizes[i] == (uint32_t) size)) {
+            return results[i] == 'V';
+        }
+    }
+    return false;
+}
+
+bool dump_check_crc_elsewhere (const char *path, uint32_t crc) {
+    load();
+    uint32_t key = path_key(path);
+    for (int i = 0; i < count; i++) {
+        if (crcs[i] == crc && keys[i] != key) {
+            return true;
+        }
+    }
+    return false;
+}
+
 /* Does the file name (any case) hold this? */
 static bool name_has (const char *name, const char *part) {
     size_t n = strlen(part);

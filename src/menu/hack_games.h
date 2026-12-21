@@ -14,7 +14,10 @@
  * A file is matched by its CRC-32 when Card Prep has noted one for it in
  * verified.txt (so it is found whatever it is called), otherwise by its
  * file name (without the folder, any case) and size; a CRC of 0 means
- * "match by name". From then on the menu knows the file by the new code:
+ * "match by name". When neither fits, the file name alone decides: a hack
+ * updated to a new version under the same name keeps its code. Not for a
+ * file Card Prep knows as a good dump, or while the listed file is on the
+ * card elsewhere (an original with the same name in another folder). From then on the menu knows the file by the new code:
  * its cover, name, description and players come from
  * sd:/menu/metadata/X/M/L/E/ like any game's, and it stays apart from its
  * original. How the game runs (save type, accessories) still comes from

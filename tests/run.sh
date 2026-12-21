@@ -36,6 +36,12 @@ gcc -Wall -Wextra -Werror -std=gnu11 -I"$here/../src/libs" -I"$here/../src/libs/
 "$out/cheat_text_test" "$here/../assets/data/cheats.bin" || status=1
 
 echo
+echo "== hacks with codes of their own =="
+gcc -Wall -Wextra -Werror -Wno-format-truncation -std=gnu11 -I"$here/stubs" -include stdlib.h -Dfopen=card_open '-Ddebugf(...)=((void)0)' \
+    -o "$out/hack_games_test" "$here/hack_games_test.c" "$here/../src/menu/hack_games.c" "$here/../src/menu/dump_check.c"
+"$out/hack_games_test" "$out" || status=1
+
+echo
 echo "== game notes =="
 gcc -Wall -Wextra -Werror -std=gnu11 \
     -o "$out/game_notes_test" "$here/game_notes_test.c" "$here/../src/menu/game_notes_parse.c"

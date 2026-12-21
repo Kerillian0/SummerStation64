@@ -36,6 +36,12 @@ dump_state_t dump_check (const char *path, int64_t size, bool hack);
  */
 bool dump_check_crc (const char *path, int64_t size, uint32_t *crc);
 
+/** Card Prep found this file to be exactly a known good dump (also with Dump Check Marks off): so it is no hack. */
+bool dump_check_known_good (const char *path, int64_t size);
+
+/** verified.txt lists another file than this one with that CRC-32. */
+bool dump_check_crc_elsewhere (const char *path, uint32_t crc);
+
 /** A short word for the state ("Verified", ...), or NULL for DUMP_NONE. */
 const char *dump_check_label (dump_state_t state);
 

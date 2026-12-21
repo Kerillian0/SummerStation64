@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'companion', 'in
 const a = html.indexOf('// --- hacks logic'), b = html.indexOf('// --- end hacks logic ---');
 if (a < 0 || b < 0) throw new Error('Could not find the logic block in the Hacks tab; did it change?');
 const h = new Function(html.slice(a, b) +
-  'return {parseHacks, formatHacks, nameTooLong, tidyName, codeOk, codeFolder, suggestCode, iniValue, metadataIni, parseMetaIni, coverCut, zipStore, parsePopularHacks, matchPopularHack};')();
+  'return {parseHacks, formatHacks, matchHack, nameTooLong, tidyName, codeOk, codeFolder, suggestCode, iniValue, metadataIni, parseMetaIni, coverCut, zipStore, parsePopularHacks, matchPopularHack};')();
 
 let checks = 0, failures = 0;
 function check(cond, what) {
@@ -34,6 +34,18 @@ check(h.formatHacks([{ size: 8, crc: 0x00ab, code: 'XABE', name: 'A b.z64' }]).s
       'a CRC is written as eight digits, as the menu reads it (%lx)');
 check(h.parseHacks('verified 1\n') === null, 'another file is not taken for hacks.txt');
 check(h.nameTooLong('x'.repeat(95)) === false && h.nameTooLong('x'.repeat(96)) === true, 'the menu\'s name limit (95)');
+
+console.log('Finding a file\'s entry (as tests/hack_games_test.c checks the menu)');
+const one = [{ size: 32, crc: 0x1234, code: 'XWXE', name: 'WrestleMania X.z64' }], no = () => false, yes = () => true;
+const at = (...a) => (h.matchHack(one, ...a) || {}).code;
+check(at('WrestleMania X.z64', 32, 0x1234, false, no) === 'XWXE', 'by its CRC');
+check(at('Renamed.z64', 32, 0x1234, false, no) === 'XWXE', 'by its CRC, renamed');
+check(at('wrestlemania x.z64', 32, 0, false, no) === 'XWXE', 'by its name and size');
+check(at('WrestleMania X.z64', 32, 0x9999, false, no) === 'XWXE', 'updated, the same size');
+check(at('WrestleMania X.z64', 64, 0, false, no) === 'XWXE', 'updated, another size');
+check(at('WrestleMania X.z64', 32, 0x9999, true, no) === undefined, 'not a known good dump of the same name');
+check(at('WrestleMania X.z64', 32, 0x9999, false, yes) === undefined, 'not while the listed file is elsewhere on the card');
+check(at('Other.z64', 32, 0x9999, false, no) === undefined, 'not another game');
 
 console.log('Names and codes');
 check(h.tidyName('Legend of Zelda, The - Missing Link (U) (V1.3) [h1].z64') === 'The Legend of Zelda - Missing Link', 'a file name tidied');
