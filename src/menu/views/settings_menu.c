@@ -772,6 +772,7 @@ static const item_t library_items[] = {
     ACTION("Shown on Games...", open_shown_row,
         "Which kinds of game the Games tab shows beside your N64 games: homebrew, ROM hacks, and retro games (NES, SNES, Game Boy). Each has a tab of its own as well."),
     FEATURE("Game Status", FEATURE_GAME_STATUS, "Mark games Playing, Beaten, 100% or Backlog with Z on a cover or in Game info's Options. The mark shows under the cover, C-up / C-down step to each, and Backlog and Beaten become collections. Off hides it all; marks are kept."),
+    FEATURE("Shrink Wrap", FEATURE_SHRINK_WRAP, "A game new to the SD card that you haven't started yet shows its cover still in its plastic wrap. The first time you play it, the wrap comes off for good. Games already on the card when the menu was first set up have none."),
     FEATURE("Never Played Step", FEATURE_NEVER_PLAYED_STEP, "C-up and C-down on the Games tab also step to Never Played: the games (and 64DD disks) you haven't started yet, each version on its own."),
 };
 

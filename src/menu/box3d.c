@@ -62,6 +62,8 @@ static const int faces[FACE_COUNT][4] = {
 static int draw_alpha = 255;
 /* Leave out the see-through parts of the picture (a cartridge's edges). */
 static bool draw_cutout = false;
+static bool front_shown = false;    /* the last box's front was drawn, at front_seen (box3d_front_corners()) */
+static float front_seen[4][2];
 
 /* The outline every N64 cartridge shares, across its picture from (0, 0) at
    the top left to (1, 1): straight sides, a flat bottom, an arched top.
@@ -481,12 +483,26 @@ void box3d_draw (const box3d_art_t *art, int x0, int y0, int w, int h, const box
                 side_face(faces[FACE_RIGHT], art->back ? art->left : art->right, art->side, SIDE_SHADE, art->bright);
             }
         }
+        front_shown = false;
         if (front_part && art->front && facing(faces[FACE_FRONT])) {
             draw_cutout = art->cartridge;
             face_picture(faces[FACE_FRONT], art->front, 1.0f, art->bright);
             draw_cutout = false;
+            for (int i = 0; i < 4; i++) {
+                float near;
+                project(corners[faces[FACE_FRONT][i]], &front_seen[i][0], &front_seen[i][1], &near);
+            }
+            front_shown = true;
         }
     rdpq_mode_pop();
+}
+
+bool box3d_front_corners (float out[4][2]) {
+    if (!front_shown) {
+        return false;
+    }
+    memcpy(out, front_seen, sizeof(front_seen));
+    return true;
 }
 
 void box3d_project (const box3d_pose_t *pose, float x, float y, float z, float *sx, float *sy) {

@@ -24,6 +24,7 @@
 #include "menu_features.h"
 #include "path.h"
 #include "safe_file.h"
+#include "shrink_wrap.h"
 #include "ui_components.h"
 
 /* How long the selection must rest before any art is loaded. */
@@ -78,6 +79,7 @@ typedef struct {
     bool plain_back;            /* a retro cartridge turned over with no back picture: its front painted plain */
     uint32_t drawn;             /* the frame it was last drawn in (art_frame) */
     uint64_t shown_ms;          /* when its art was first drawn (Showy fades it in from then) */
+    uint8_t wrap;               /* shrink wrap (shrink_wrap.h): 0 not worked out yet, 1 none, 2 wrapped */
 } slot_t;
 
 typedef enum {
@@ -909,6 +911,25 @@ void carousel_art_arrived (menu_t *menu, int index) {
     }
 }
 
+/* Is this cover still in its shrink wrap? Worked out once per slot; never a cartridge. */
+static bool slot_wrapped (slot_t *slot) {
+    if (slot->cart || !features_enabled(FEATURE_SHRINK_WRAP) || !art_menu) {
+        return false;
+    }
+    if (slot->wrap == 0) {
+        slot->wrap = shrink_wrap_wanted(art_menu, slot->entry) ? 2 : 1;
+    }
+    return slot->wrap == 2;
+}
+
+/* The wrap over a box just drawn, if its front showed. */
+static void wrap_box (slot_t *slot, int alpha) {
+    float corners[4][2];
+    if (slot_wrapped(slot) && box3d_front_corners(corners)) {
+        shrink_wrap_draw(corners, alpha);
+    }
+}
+
 static int arrive_bright (slot_t *slot) {
     if (slot->shown_ms == 0) {
         slot->shown_ms = get_ticks_ms();
@@ -1054,6 +1075,9 @@ bool carousel_art_draw_box (menu_t *menu, int index, int x0, int y0, int w, int 
         pose.amount = 1.0f;     /* the amount scales the angles: keep the spin whole */
     }
     box3d_draw(&art, x0, y0, w, h, &pose);
+    if (ready) {
+        wrap_box(slot, (box_alpha * art.bright) / 255);
+    }
     box_motion_shown();
     return true;
 }
@@ -1091,6 +1115,7 @@ bool carousel_art_draw_side_box (menu_t *menu, int index, int x0, int y0, int w,
        comes out narrower, as it should. */
     box3d_pose_t pose = { .yaw = yaw, .pitch = BOX_PITCH, .amount = 1.0f, .fit_yaw = BOX_YAW, .fit_pitch = BOX_PITCH };
     box3d_draw(&art, x0, y0, w, h, &pose);
+    wrap_box(slot, (alpha * art.bright) / 255);
     return true;
 }
 
@@ -1402,6 +1427,9 @@ bool carousel_art_draw (menu_t *menu, int index, int x0, int y0, int w, int h, i
             .scale_y = scale_y,
         });
     rdpq_mode_pop();
+    if (slot_wrapped(slot)) {
+        shrink_wrap_draw_rect(x0 + (w - draw_w) / 2, y0 + (h - draw_h) / 2, draw_w, draw_h, (alpha * bright) / 255);
+    }
 
     return true;
 }
@@ -1483,6 +1511,10 @@ bool carousel_art_draw_angled (menu_t *menu, int index, int x0, int y0, int w, i
             rdpq_triangle(&TRIFMT_TEX, tl, br, bl);
         }
     rdpq_mode_pop();
+    if (slot_wrapped(slot)) {
+        const float corners[4][2] = { { lx, cy - lh / 2 }, { rx, cy - rh / 2 }, { rx, cy + rh / 2 }, { lx, cy + lh / 2 } };
+        shrink_wrap_draw(corners, (alpha * bright) / 255);
+    }
     return true;
 }
 
