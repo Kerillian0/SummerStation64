@@ -197,10 +197,15 @@ void avatar_pick_draw (void) {
     }
     text(VISIBLE_AREA_X0, LABEL_Y, VISIBLE_AREA_WIDTH, ALIGN_CENTER, STL_DEFAULT, label);
 
-    ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_LEFT, VALIGN_TOP, "A: Choose\nB: Back");
-    if (manuals || can_rename()) {
-        ui_components_actions_bar_text_draw(STL_DEFAULT, ALIGN_RIGHT, VALIGN_TOP, "%s\n%s",
-            can_rename() ? "START: Rename" : "", manuals ? "Z: From a manual" : "");
+    /* The hints, with the button pictures as on the cover rows. */
+    games_ui_hints_backdrop_draw();
+    games_ui_hint_draw(GAMES_UI_HINTS_X, 0, "A", "Choose");
+    games_ui_hint_draw(GAMES_UI_HINTS_X, 1, "B", "Back");
+    if (can_rename()) {
+        games_ui_hint_right_draw(0, "START", "Rename");
+    }
+    if (manuals) {
+        games_ui_hint_right_draw(1, "Z", "From a manual");
     }
     letter_wheel_draw();    /* the new name being spelled */
     if (get_ticks_ms() < failed_until) {
