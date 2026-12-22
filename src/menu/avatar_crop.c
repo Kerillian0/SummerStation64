@@ -30,6 +30,7 @@
 #define SIZE_PER_S      (50.0f)
 #define MIN_SIZE        (16.0f)
 #define STICK_DEADZONE  (12)
+#define HINTS_APART     (14)            /* the gap games_ui.c leaves after each hint (HINT_GAP) */
 
 static bool open_now = false;
 static surface_t pic;                   /* the cover, copied (16-bit) */
@@ -283,7 +284,14 @@ void avatar_crop_draw (void) {
     rdpq_text_printf(&(rdpq_textparms_t) { .width = PREVIEW_SIZE + 40, .height = 26, .align = ALIGN_CENTER, .valign = VALIGN_CENTER,
         .style_id = STL_GRAY }, FNT_DEFAULT, PREVIEW_X - 20, py + PREVIEW_SIZE + 8, "Your picture");
 
-    rdpq_text_printf(&(rdpq_textparms_t) { .width = 560, .height = 26, .align = ALIGN_CENTER, .valign = VALIGN_CENTER,
-        .style_id = STL_DEFAULT }, FNT_DEFAULT, DISPLAY_CENTER_X - 280, top + 380 - 34,
-        "Stick: Move    C-Up/Down: Size    A: Take    B: Cancel");
+    rdpq_text_printf(&(rdpq_textparms_t) { .width = PREVIEW_SIZE + 40, .height = 48, .align = ALIGN_CENTER, .wrap = WRAP_WORD,
+        .style_id = STL_GRAY }, FNT_DEFAULT, PREVIEW_X - 20, py + PREVIEW_SIZE + 40, "Move the frame with the stick.");
+
+    /* The hints, with the button pictures as on the cover rows, in one row across the middle. */
+    int hint_y = top + 380 - 34;
+    int width = games_ui_hint_width("A", "Take") + games_ui_hint_width("B", "Cancel") + games_ui_hint_width("C\u25B2\u25BC", "Size") + (2 * HINTS_APART);
+    int x = (DISPLAY_CENTER_X - (width / 2)) & ~1;
+    x = games_ui_hint_draw_at(x, hint_y, "A", "Take");
+    x = games_ui_hint_draw_at(x, hint_y, "B", "Cancel");
+    games_ui_hint_draw_at(x, hint_y, "C\u25B2\u25BC", "Size");
 }
