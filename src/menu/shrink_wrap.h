@@ -8,8 +8,8 @@
  * rim and folds at two corners. Starting it the first time takes the wrap
  * off for good (play_stats.h counts the start). Games on the card at the
  * first run never get one. Games > Library > Shrink Wrap turns it off.
- * Drawn over the cover with no picture of its own (a few see-through
- * triangles), so it costs no memory and little of the graphics chip.
+ * Drawn over the cover from one small grey picture made on first use
+ * (3 KB) and four rim strips: one draw per cover, not dozens of shapes.
  */
 
 #ifndef SHRINK_WRAP_H__

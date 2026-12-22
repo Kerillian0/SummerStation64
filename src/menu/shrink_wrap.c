@@ -1,3 +1,4 @@
+#include <math.h>
 #include <libdragon.h>
 
 #include "shrink_wrap.h"
@@ -17,10 +18,8 @@ static const band_t BANDS[] = {
     { 0.50f, 0.06f, 0.35f },
     { 0.95f, 0.10f, 0.24f },
 };
-#define LEAN        (0.6f)      /* a band moves this many cover heights left from top to bottom */
 #define RIM         (0.55f)     /* the bright edge round the plastic */
 #define RIM_PX      (2.0f)      /* 2 px: one line of a 240p picture */
-#define FADED       (0.02f)     /* "clear": a shade ramp must not reach 0 or 1 (it can overshoot and wrap) */
 
 /* The folds: short lines from one edge to another, near two corners
    (in the cover's own 0-1 space), and how strong. */
@@ -42,6 +41,87 @@ bool shrink_wrap_wanted (menu_t *menu, entry_t *entry) {
     return wrapped;
 }
 
+/* The light and the folds, drawn once into a small grey picture (3 KB,
+   on first use): each cover then takes it stretched over it in one draw.
+   Drawn as triangles per cover instead, the wrap cost 12 ms of the chip and
+   as much of the processor on a grid of covers (2026-12-22): it was the
+   number of shapes, not their pixels. A grey (I8) picture's brightness is
+   also how strongly it mixes toward white. */
+#define TEX_W       (64)
+#define TEX_H       (48)
+#define TEX_LEAN    (0.43f)     /* a band moves 0.6 cover heights left from top to bottom: on an N64 box (0.72 as tall as wide), 0.43 widths */
+
+static surface_t texture;
+static bool texture_made = false;
+
+static float band_light (float u, float v) {
+    float x = u + TEX_LEAN * v;     /* where along the top this point's band line starts */
+    float most = 0.0f;
+    for (int i = 0; i < (int) (sizeof(BANDS) / sizeof(BANDS[0])); i++) {
+        const band_t *b = &BANDS[i];
+        float half = b->width / 2;
+        float d = fabsf(x - (b->start + half));
+        if (d < half) {
+            float light = b->strength * (1.0f - d / half);
+            most = (light > most) ? light : most;
+        }
+    }
+    return most;
+}
+
+static float crease_light (float u, float v) {
+    float most = 0.0f;
+    for (int i = 0; i < (int) (sizeof(CREASES) / sizeof(CREASES[0])); i++) {
+        const crease_t *f = &CREASES[i];
+        /* distance in texels from the fold's line */
+        float ax = f->u0 * TEX_W, ay = f->v0 * TEX_H, bx = f->u1 * TEX_W, by = f->v1 * TEX_H;
+        float px = u * TEX_W, py = v * TEX_H;
+        float dx = bx - ax, dy = by - ay;
+        float t = ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy);
+        t = (t < 0) ? 0 : (t > 1) ? 1 : t;
+        float ex = ax + dx * t - px, ey = ay + dy * t - py;
+        float d = sqrtf(ex * ex + ey * ey);
+        if (d < 1.0f) {
+            float light = f->strength * (1.0f - d);
+            most = (light > most) ? light : most;
+        }
+    }
+    return most;
+}
+
+static bool texture_ready (void) {
+    if (texture_made) {
+        return true;
+    }
+    texture = surface_alloc(FMT_I8, TEX_W, TEX_H);
+    if (!texture.buffer) {
+        return false;
+    }
+    uint8_t *pixels = texture.buffer;
+    for (int y = 0; y < TEX_H; y++) {
+        for (int x = 0; x < TEX_W; x++) {
+            float u = (x + 0.5f) / TEX_W, v = (y + 0.5f) / TEX_H;
+            float light = band_light(u, v);
+            float fold = crease_light(u, v);
+            light = (fold > light) ? fold : light;
+            pixels[y * texture.stride + x] = (uint8_t) (light * 255.0f + 0.5f);
+        }
+    }
+    data_cache_hit_writeback(texture.buffer, texture.stride * TEX_H);
+    texture_made = true;
+    return true;
+}
+
+/* White, mixed in by the picture's brightness times the cover's own alpha. */
+static void light_mode (float k) {
+    rdpq_set_mode_standard();
+    rdpq_mode_filter(FILTER_BILINEAR);
+    rdpq_mode_combiner(RDPQ_COMBINER1((0,0,0,PRIM), (TEX0,0,PRIM,0)));
+    rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);   /* a see-through mix toward white: an adding blend would wrap to black */
+    rdpq_mode_dithering(DITHER_BAYER_NONE);
+    rdpq_set_prim_color(RGBA32(0xFF, 0xFF, 0xFF, (uint8_t) (k * 255.0f)));
+}
+
 /* A point of the cover (u across, v down, both 0-1) on the screen: the four
    corners mixed by how near each one is. */
 static void place (const float c[4][2], float u, float v, float *x, float *y) {
@@ -50,51 +130,8 @@ static void place (const float c[4][2], float u, float v, float *x, float *y) {
     *y = c[0][1] * tl + c[1][1] * tr + c[2][1] * br + c[3][1] * bl;
 }
 
-typedef struct { float u, v, a; } point_t;
-
-/* Keep the part of a shape on one side of u = edge (keep_above: u >= edge),
-   the strength carried along where it is cut. */
-static int clip_u (const point_t *in, int n, point_t *out, float edge, bool keep_above) {
-    int count = 0;
-    for (int i = 0; i < n; i++) {
-        const point_t *p = &in[i];
-        const point_t *q = &in[(i + 1) % n];
-        bool p_in = keep_above ? (p->u >= edge) : (p->u <= edge);
-        bool q_in = keep_above ? (q->u >= edge) : (q->u <= edge);
-        if (p_in) {
-            out[count++] = *p;
-        }
-        if (p_in != q_in) {
-            float t = (edge - p->u) / (q->u - p->u);
-            out[count++] = (point_t) { edge, p->v + (q->v - p->v) * t, p->a + (q->a - p->a) * t };
-        }
-    }
-    return count;
-}
-
-/* A four-cornered patch of the cover, cut to the cover's sides, drawn white
-   with its corners' strengths (shaded triangles, see-through). */
-static void patch (const float c[4][2], const point_t quad[4], float alpha) {
-    point_t a[8], b[8];
-    int n = clip_u(quad, 4, a, 0.0f, true);
-    n = clip_u(a, n, b, 1.0f, false);
-    if (n < 3) {
-        return;
-    }
-    float v[8][6];
-    for (int i = 0; i < n; i++) {
-        place(c, b[i].u, b[i].v, &v[i][0], &v[i][1]);
-        v[i][2] = v[i][3] = v[i][4] = 1.0f;
-        float s = b[i].a * alpha;
-        v[i][5] = (s < FADED) ? FADED : s;
-    }
-    for (int i = 1; i + 1 < n; i++) {
-        rdpq_triangle(&TRIFMT_SHADE, v[0], v[i], v[i + 1]);
-    }
-}
-
-/* A line across the cover from (u0, v0) to (u1, v1), `px` wide on the screen. */
-static void line (const float c[4][2], float u0, float v0, float u1, float v1, float px, float strength, float alpha) {
+/* A line across the cover from (u0, v0) to (u1, v1), `px` wide on the screen (two shaded triangles). */
+static void line (const float c[4][2], float u0, float v0, float u1, float v1, float px, float strength) {
     float x0, y0, x1, y1;
     place(c, u0, v0, &x0, &y0);
     place(c, u1, v1, &x1, &y1);
@@ -104,60 +141,62 @@ static void line (const float c[4][2], float u0, float v0, float u1, float v1, f
         return;
     }
     float nx = -dy / length * px / 2, ny = dx / length * px / 2;
-    float s = strength * alpha;
-    float a[6] = { x0 + nx, y0 + ny, 1, 1, 1, s };
-    float b[6] = { x1 + nx, y1 + ny, 1, 1, 1, s };
-    float d[6] = { x1 - nx, y1 - ny, 1, 1, 1, s };
-    float e[6] = { x0 - nx, y0 - ny, 1, 1, 1, s };
+    float a[6] = { x0 + nx, y0 + ny, 1, 1, 1, strength };
+    float b[6] = { x1 + nx, y1 + ny, 1, 1, 1, strength };
+    float d[6] = { x1 - nx, y1 - ny, 1, 1, 1, strength };
+    float e[6] = { x0 - nx, y0 - ny, 1, 1, 1, strength };
     rdpq_triangle(&TRIFMT_SHADE, a, b, d);
     rdpq_triangle(&TRIFMT_SHADE, a, d, e);
 }
 
 void shrink_wrap_draw (const float c[4][2], int alpha) {
-    if (alpha <= 0) {
+    if (alpha <= 0 || !texture_ready()) {
         return;
     }
     float k = (alpha > 255 ? 255 : alpha) / 255.0f;
-
-    /* How far a band leans, in the cover's widths: LEAN heights. */
     float wide = sqrtf((c[1][0] - c[0][0]) * (c[1][0] - c[0][0]) + (c[1][1] - c[0][1]) * (c[1][1] - c[0][1]));
     float tall = sqrtf((c[3][0] - c[0][0]) * (c[3][0] - c[0][0]) + (c[3][1] - c[0][1]) * (c[3][1] - c[0][1]));
     if (wide < 4.0f || tall < 4.0f) {
         return;
     }
-    float lean = LEAN * tall / wide;
 
     rdpq_mode_push();
-        rdpq_set_mode_standard();
-        rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
-        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);   /* a see-through mix toward white: an adding blend would wrap to black */
-        rdpq_mode_dithering(DITHER_BAYER_NONE);
-
-        /* Each band in two halves: clear at its edge, strongest in the middle. */
-        for (int i = 0; i < (int) (sizeof(BANDS) / sizeof(BANDS[0])); i++) {
-            const band_t *b = &BANDS[i];
-            float l = b->start, m = b->start + b->width / 2, r = b->start + b->width;
-            point_t left[4] = { { l, 0, 0 }, { m, 0, b->strength }, { m - lean, 1, b->strength }, { l - lean, 1, 0 } };
-            point_t right[4] = { { m, 0, b->strength }, { r, 0, 0 }, { r - lean, 1, 0 }, { m - lean, 1, b->strength } };
-            patch(c, left, k);
-            patch(c, right, k);
-        }
+        /* The picture on the four corners: two triangles. */
+        light_mode(k);
+        rdpq_tex_upload(TILE0, &texture, NULL);
+        float tl[5] = { c[0][0], c[0][1], 0, 0, 1 };
+        float tr[5] = { c[1][0], c[1][1], TEX_W, 0, 1 };
+        float br[5] = { c[2][0], c[2][1], TEX_W, TEX_H, 1 };
+        float bl[5] = { c[3][0], c[3][1], 0, TEX_H, 1 };
+        rdpq_triangle(&TRIFMT_TEX, tl, tr, br);
+        rdpq_triangle(&TRIFMT_TEX, tl, br, bl);
 
         /* The rim, just inside the cover's edges. */
-        float ru = RIM_PX / wide, rv = RIM_PX / tall;
-        line(c, 0, rv / 2, 1, rv / 2, RIM_PX, RIM, k);
-        line(c, 0, 1 - rv / 2, 1, 1 - rv / 2, RIM_PX, RIM, k);
-        line(c, ru / 2, rv, ru / 2, 1 - rv, RIM_PX, RIM, k);
-        line(c, 1 - ru / 2, rv, 1 - ru / 2, 1 - rv, RIM_PX, RIM, k);
-
-        for (int i = 0; i < (int) (sizeof(CREASES) / sizeof(CREASES[0])); i++) {
-            const crease_t *f = &CREASES[i];
-            line(c, f->u0, f->v0, f->u1, f->v1, 2.0f, f->strength, k);
-        }
+        rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+        float ru = RIM_PX / wide, rv = RIM_PX / tall, rim = RIM * k;
+        line(c, 0, rv / 2, 1, rv / 2, RIM_PX, rim);
+        line(c, 0, 1 - rv / 2, 1, 1 - rv / 2, RIM_PX, rim);
+        line(c, ru / 2, rv, ru / 2, 1 - rv, RIM_PX, rim);
+        line(c, 1 - ru / 2, rv, 1 - ru / 2, 1 - rv, RIM_PX, rim);
     rdpq_mode_pop();
 }
 
 void shrink_wrap_draw_rect (float x0, float y0, float w, float h, int alpha) {
-    const float c[4][2] = { { x0, y0 }, { x0 + w, y0 }, { x0 + w, y0 + h }, { x0, y0 + h } };
-    shrink_wrap_draw(c, alpha);
+    if (alpha <= 0 || w < 4.0f || h < 4.0f || !texture_ready()) {
+        return;
+    }
+    float k = (alpha > 255 ? 255 : alpha) / 255.0f;
+    rdpq_mode_push();
+        light_mode(k);
+        rdpq_tex_blit(&texture, x0, y0, &(rdpq_blitparms_t) { .scale_x = w / TEX_W, .scale_y = h / TEX_H });
+
+        /* The rim: four plain strips. */
+        rdpq_mode_combiner(RDPQ_COMBINER_FLAT);
+        rdpq_set_prim_color(RGBA32(0xFF, 0xFF, 0xFF, (uint8_t) (RIM * k * 255.0f)));
+        float x1 = x0 + w, y1 = y0 + h;
+        rdpq_fill_rectangle(x0, y0, x1, y0 + RIM_PX);
+        rdpq_fill_rectangle(x0, y1 - RIM_PX, x1, y1);
+        rdpq_fill_rectangle(x0, y0 + RIM_PX, x0 + RIM_PX, y1 - RIM_PX);
+        rdpq_fill_rectangle(x1 - RIM_PX, y0 + RIM_PX, x1, y1 - RIM_PX);
+    rdpq_mode_pop();
 }
