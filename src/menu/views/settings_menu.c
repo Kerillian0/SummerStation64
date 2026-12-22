@@ -813,6 +813,8 @@ static const item_t video_items[] = {
         "PAL consoles only. The picture may go dark if your TV can't show it; to undo that, edit menu/config.ini on the SD card."),
     CHOICES("Character Set", OPTION_FONT, FONT_COUNT, font_choice_name, NULL,
         "Latin Only frees about 700 KB of memory but can't show Japanese names. Full needs the Expansion Pak: without one, Latin Only is used. Auto picks for you. Restart the console to apply."),
+    CHOICES("Menu Font", OPTION_MENU_FONT, MENU_FONT_COUNT, menu_font_name, NULL,
+        "The menu's own lettering. Firple has every letter the same width; Lexend is rounder and wider-spaced. A theme's own font still takes over (Mix and Match > Font From). Restart the console to apply."),
     CHOICES("Performance Overlay", OPTION_PERF_OVERLAY, 2, debug_stats_overlay_name, NULL,
         "For testing: a strip at the bottom of the screen shows the frame time (33.4 ms is on time), how long the graphics chip took, and free memory."),
 };
@@ -2115,7 +2117,7 @@ static void draw_help (menu_t *menu, const item_t *it) {
     const char *note = "";
     const char *badge = NULL;
     char stock[64];
-    bool console = (it->type == ITEM_SWITCH) || (it->type == ITEM_CHOICE && (it->option == OPTION_FONT || it->option == OPTION_AVATAR_SHAPE || it->option == OPTION_CONSOLE_TYPE))
+    bool console = (it->type == ITEM_SWITCH) || (it->type == ITEM_CHOICE && (it->option == OPTION_FONT || it->option == OPTION_MENU_FONT || it->option == OPTION_AVATAR_SHAPE || it->option == OPTION_CONSOLE_TYPE))
         || (it->type == ITEM_INFO && it->info == default_folder);     /* config.ini and Character Set: not per profile */
 
     if (it->type == ITEM_SWITCH) {

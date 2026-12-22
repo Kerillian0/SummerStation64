@@ -1,3 +1,4 @@
+#include <stdio.h>
 #include <libdragon.h>
 
 #include "font_choice.h"
@@ -5,8 +6,28 @@
 #include "menu_options.h"
 #include "memory_note.h"
 
-#define FONT_FULL_PATH  "rom:/menu/fonts/Firple-Bold.font64"
-#define FONT_SMALL_PATH "rom:/menu/fonts/Firple-Bold-Latin.font64"
+/* Each typeface comes in the same five files: <base>.font64 (full),
+   -Latin, -Title, -Title20 and -Small (the Makefile's font rules). */
+static const char *const BASES[MENU_FONT_COUNT] = { "Firple-Bold", "LexendSS64-Bold" };
+
+const char *menu_font_name (int value) {
+    static const char *const names[MENU_FONT_COUNT] = { "Firple", "Lexend" };
+    return (value >= 0 && value < MENU_FONT_COUNT) ? names[value] : names[0];
+}
+
+static const char *base (void) {
+    int value = options_get(OPTION_MENU_FONT);
+    return BASES[(value >= 0 && value < MENU_FONT_COUNT) ? value : 0];
+}
+
+const char *font_choice_sized_path (const char *size) {
+    static char path[3][64];
+    static int next = 0;
+    char *out = path[next];
+    next = (next + 1) % 3;
+    snprintf(out, sizeof(path[0]), "rom:/menu/fonts/%s-%s.font64", base(), size);
+    return out;
+}
 
 const char *font_choice_name (int choice) {
     switch (choice) {
@@ -39,6 +60,12 @@ const char *font_choice_path (void) {
             break;
     }
 
-    debugf("font: %s\n", small ? "small (Latin)" : "full");
-    return small ? FONT_SMALL_PATH : FONT_FULL_PATH;
+    static char path[64];
+    if (small) {
+        snprintf(path, sizeof(path), "rom:/menu/fonts/%s-Latin.font64", base());
+    } else {
+        snprintf(path, sizeof(path), "rom:/menu/fonts/%s.font64", base());
+    }
+    debugf("font: %s\n", path);
+    return path;
 }

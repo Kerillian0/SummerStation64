@@ -114,6 +114,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_SCREEN_DIM] = { "screen_dim", 0 }, /* off */
     [OPTION_ATTRACT_STYLE] = { "attract_style", 0 }, /* drifting covers */
     [OPTION_ASSISTANT_NOW] = { "assistant_now", 0 }, /* not known */
+    [OPTION_MENU_FONT] = { "menu_font", 0 }, /* Firple */
     [OPTION_RA_TEST] = { "ra_test", 0 }, /* off: the RetroAchievements experiment */
 };
 
@@ -130,6 +131,7 @@ static bool shared (int option) {
     return option == OPTION_FONT || option == OPTION_FRAME_RATE || option == OPTION_PARTY_TEST
         || option == OPTION_AVATAR_SHAPE   /* the pictures show side by side on "Who's playing?" */
         || option == OPTION_CONSOLE_TYPE /* one console, whoever plays (setup_wizard.h) */
+        || option == OPTION_MENU_FONT    /* loaded at start-up, like Character Set (font_choice.h) */
         || option == OPTION_WHATS_NEW_SEEN
         || option == OPTION_BACKUP_VERSION   /* settings_backup.h: one console, one backup per new version */
         || option == OPTION_FOLDER_HINT      /* folder_hint.h: the card's folders, whoever plays */

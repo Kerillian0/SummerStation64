@@ -282,6 +282,10 @@ example.
 - Ideas from the [N64ever](https://github.com/bjerreman/N64FlashcartMenu-N64ever) fork.
 - Music by Eric Matyas, www.soundimage.org. Interface sounds by Lokif (CC0).
   Title lettering with the Anton and Mr Dafoe fonts (SIL Open Font License).
+- The menu's text is in [Firple](https://github.com/negset/Firple) by negset,
+  or [Lexend](https://github.com/googlefonts/lexend) (with Firple's arrows and
+  Japanese added: "Lexend SS64"), both under the SIL Open Font License
+  ([assets/fonts/CREDITS.md](assets/fonts/CREDITS.md)).
 - Genres and player counts come from
   [libretro-database](https://github.com/libretro/libretro-database)
   (CC-BY-SA 4.0); the table built from it, `assets/data/gamedata.txt`, is

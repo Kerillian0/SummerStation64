@@ -469,6 +469,25 @@ $(FILESYSTEM_DIR)/menu/fonts/Firple-Bold-Title20.font64: $(ASSETS_DIR)/fonts/Fir
 	@mkdir -p $(dir $@)
 	@cp $(BUILD_DIR)/font-title20/Firple-Bold.font64 $@
 
+# Lexend SS64 (Console > TV & Video > Menu Font): the same five files as
+# Firple's, from assets/fonts/LexendSS64-Bold.ttf (make_lexend_ss64.py). The
+# full one is made by the general font rule above; its title size is 25: at
+# 26 its lines are taller than Firple's.
+$(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold.font64 \
+	$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Latin.font64 $(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Title.font64 \
+	$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Title20.font64 $(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Small.font64
+$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold.font64: MKFONT_FLAGS+=--compress 1 --outline 1 --size 15 --charset $(ASSETS_DIR)/fonts/charset.txt --ellipsis 2026,1
+$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Latin.font64: LEXEND_ARGS = --size 15 --charset $(ASSETS_DIR)/fonts/charset-latin.txt --ellipsis 2026,1
+$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Title.font64: LEXEND_ARGS = --size 25 --charset $(ASSETS_DIR)/fonts/charset-title.txt --ellipsis 2026,1
+$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Title20.font64: LEXEND_ARGS = --size 20 --charset $(ASSETS_DIR)/fonts/charset-title.txt --ellipsis 2026,1
+$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-Small.font64: LEXEND_ARGS = --size 12 --charset $(ASSETS_DIR)/fonts/charset-small.txt
+$(FILESYSTEM_DIR)/menu/fonts/LexendSS64-Bold-%.font64: $(ASSETS_DIR)/fonts/LexendSS64-Bold.ttf $(wildcard $(ASSETS_DIR)/fonts/charset*.txt)
+	@echo "    [FONT] $@"
+	@mkdir -p $(BUILD_DIR)/font-lexend-$*
+	@$(N64_MKFONT) --compress 1 --outline 1 $(LEXEND_ARGS) -o $(BUILD_DIR)/font-lexend-$* "$<"
+	@mkdir -p $(dir $@)
+	@cp $(BUILD_DIR)/font-lexend-$*/LexendSS64-Bold.font64 $@
+
 $(BUILD_DIR)/menu/views/credits.o: .FORCE
 $(BUILD_DIR)/menu/settings_backup.o: FLAGS+=-DMENU_VERSION=\"$(MENU_VERSION)\"
 $(BUILD_DIR)/menu/views/credits.o: FLAGS+=-DMENU_VERSION=\"$(MENU_VERSION)\" -DBUILD_TIMESTAMP=\"$(BUILD_TIMESTAMP)\"
