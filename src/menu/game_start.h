@@ -4,8 +4,9 @@
  * Look > Start-up > Game Start).
  *
  * Box Opens: when A starts a game on Game info, its cover flies to the
- * middle as a 3D box, the box's top flap opens and the cartridge pops up out
- * of it (the "opening", drawn by Game info's own frames while the music
+ * middle as a 3D box (a game's first start: its shrink wrap peels off as it
+ * lands, half a second more), the box's top flap opens and the cartridge pops
+ * up out of it (the "opening", drawn by Game info's own frames while the music
  * fades out). Then, while the game is copied into the cart, the box drops
  * away and the cartridge spins to the middle of the screen, growing, stops
  * on its label, winds up and snaps into the screen's bottom edge, and the

@@ -41,6 +41,14 @@ bool shrink_wrap_wanted (menu_t *menu, entry_t *entry) {
     return wrapped;
 }
 
+bool shrink_wrap_wanted_path (const char *path) {
+    if (!path || !features_enabled(FEATURE_SHRINK_WRAP)) {
+        return false;
+    }
+    /* size 0: matched by name alone (a replaced file was noted again when its list was read) */
+    return game_index_added_days(path, 0) >= 0 && play_stats_get(path, NULL) == 0;
+}
+
 /* The light and the folds, drawn once into a small grey picture (3 KB,
    on first use): each cover then takes it stretched over it in one draw.
    Drawn as triangles per cover instead, the wrap cost 12 ms of the chip and
@@ -178,6 +186,129 @@ void shrink_wrap_draw (const float c[4][2], int alpha) {
         line(c, 0, 1 - rv / 2, 1, 1 - rv / 2, RIM_PX, rim);
         line(c, ru / 2, rv, ru / 2, 1 - rv, RIM_PX, rim);
         line(c, 1 - ru / 2, rv, 1 - ru / 2, 1 - rv, RIM_PX, rim);
+    rdpq_mode_pop();
+}
+
+/* ---------- the peel ---------- */
+
+/* The lifted sheet: whitest along the fold, fainter towards its far end;
+   the fold itself a bright line. Kept inside 0.015..0.985 (shaded ramps). */
+#define FLAP_NEAR   (0.50f)
+#define FLAP_FAR    (0.22f)
+#define FOLD        (0.85f)
+#define FLAP_FADE   (0.70f)     /* from here on (of t) the sheet fades as it leaves */
+
+/* The cover's square (u, v 0-1) cut by the fold u + v = s: the part beyond
+   it (`beyond`, still on) or before it (lifted). Up to 5 corners. */
+static int square_cut (float s, bool beyond, float out[5][2]) {
+    static const float sq[4][2] = { { 0, 0 }, { 1, 0 }, { 1, 1 }, { 0, 1 } };
+    int n = 0;
+    for (int i = 0; i < 4; i++) {
+        const float *a = sq[i], *b = sq[(i + 1) % 4];
+        float fa = a[0] + a[1] - s, fb = b[0] + b[1] - s;
+        if (!beyond) {
+            fa = -fa;
+            fb = -fb;
+        }
+        if (fa >= 0) {
+            out[n][0] = a[0];
+            out[n][1] = a[1];
+            n++;
+        }
+        if ((fa >= 0) != (fb >= 0)) {
+            float k = fa / (fa - fb);
+            out[n][0] = a[0] + (b[0] - a[0]) * k;
+            out[n][1] = a[1] + (b[1] - a[1]) * k;
+            n++;
+        }
+    }
+    return n;
+}
+
+/* A rim line, only the part still under the wrap (u + v >= s). */
+static void rim_cut (const float c[4][2], float u0, float v0, float u1, float v1, float s, float strength) {
+    float f0 = u0 + v0 - s, f1 = u1 + v1 - s;
+    if (f0 < 0 && f1 < 0) {
+        return;
+    }
+    if (f0 < 0 || f1 < 0) {
+        float k = f0 / (f0 - f1);
+        float um = u0 + (u1 - u0) * k, vm = v0 + (v1 - v0) * k;
+        if (f0 < 0) {
+            u0 = um;
+            v0 = vm;
+        } else {
+            u1 = um;
+            v1 = vm;
+        }
+    }
+    line(c, u0, v0, u1, v1, RIM_PX, strength);
+}
+
+void shrink_wrap_peel_draw (const float c[4][2], float t) {
+    t = (t < 0.0f) ? 0.0f : t;
+    if (t >= 1.0f || !texture_ready()) {
+        return;
+    }
+    float wide = sqrtf((c[1][0] - c[0][0]) * (c[1][0] - c[0][0]) + (c[1][1] - c[0][1]) * (c[1][1] - c[0][1]));
+    float tall = sqrtf((c[3][0] - c[0][0]) * (c[3][0] - c[0][0]) + (c[3][1] - c[0][1]) * (c[3][1] - c[0][1]));
+    if (wide < 4.0f || tall < 4.0f) {
+        return;
+    }
+    float s = 2.0f * t;     /* the fold, from the top-left corner (0) to the bottom-right (2) */
+    float poly[5][2];
+
+    rdpq_mode_push();
+        /* What is still on: the picture over that part, a fan of triangles. */
+        light_mode(1.0f);
+        rdpq_tex_upload(TILE0, &texture, NULL);
+        int n = square_cut(s, true, poly);
+        float v[5][5];
+        for (int i = 0; i < n; i++) {
+            place(c, poly[i][0], poly[i][1], &v[i][0], &v[i][1]);
+            v[i][2] = poly[i][0] * TEX_W;
+            v[i][3] = poly[i][1] * TEX_H;
+            v[i][4] = 1;
+        }
+        for (int i = 1; i + 1 < n; i++) {
+            rdpq_triangle(&TRIFMT_TEX, v[0], v[i], v[i + 1]);
+        }
+
+        rdpq_mode_combiner(RDPQ_COMBINER_SHADE);
+        float ru = RIM_PX / wide, rv = RIM_PX / tall;
+        rim_cut(c, 0, rv / 2, 1, rv / 2, s, RIM);
+        rim_cut(c, 0, 1 - rv / 2, 1, 1 - rv / 2, s, RIM);
+        rim_cut(c, ru / 2, rv, ru / 2, 1 - rv, s, RIM);
+        rim_cut(c, 1 - ru / 2, rv, 1 - ru / 2, 1 - rv, s, RIM);
+
+        /* The lifted part, folded back over the fold line: (u, v) lands on
+           (s - v, s - u). It may reach past the cover's edges, as the real
+           sheet would. */
+        float fade = (t <= FLAP_FADE) ? 1.0f : 1.0f - (t - FLAP_FADE) / (1.0f - FLAP_FADE);
+        n = square_cut(s, false, poly);
+        if (n >= 3 && fade > 0.02f) {
+            float f[5][6];
+            for (int i = 0; i < n; i++) {
+                float d = s - poly[i][0] - poly[i][1];     /* how far from the fold */
+                d = (d > 1.0f) ? 1.0f : d;
+                place(c, s - poly[i][1], s - poly[i][0], &f[i][0], &f[i][1]);
+                f[i][2] = f[i][3] = f[i][4] = 1.0f;
+                f[i][5] = (FLAP_NEAR + (FLAP_FAR - FLAP_NEAR) * d) * fade;
+                f[i][5] = (f[i][5] < 0.015f) ? 0.015f : f[i][5];
+            }
+            for (int i = 1; i + 1 < n; i++) {
+                rdpq_triangle(&TRIFMT_SHADE, f[0], f[i], f[i + 1]);
+            }
+        }
+
+        /* The fold. */
+        if (s > 0.0f && s < 2.0f) {
+            if (s <= 1.0f) {
+                line(c, s, 0, 0, s, RIM_PX, FOLD * fade);
+            } else {
+                line(c, 1, s - 1, s - 1, 1, RIM_PX, FOLD * fade);
+            }
+        }
     rdpq_mode_pop();
 }
 

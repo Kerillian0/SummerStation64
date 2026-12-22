@@ -492,7 +492,7 @@ void box3d_draw (const box3d_art_t *art, int x0, int y0, int w, int h, const box
                 float near;
                 project(corners[faces[FACE_FRONT][i]], &front_seen[i][0], &front_seen[i][1], &near);
             }
-            front_shown = true;
+            front_shown = !art->cartridge;     /* a box's front only: the wrap never goes on a cartridge */
         }
     rdpq_mode_pop();
 }

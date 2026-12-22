@@ -66,7 +66,7 @@ typedef struct {
 void box3d_draw (const box3d_art_t *art, int x0, int y0, int w, int h, const box3d_pose_t *pose);
 
 /** Where the front of the box last drawn showed on the screen: top-left, top-right, bottom-right, bottom-left (shrink_wrap.h).
-    @return false if its front wasn't drawn (turned away, or no front picture). */
+    @return false if its front wasn't drawn (turned away, or no front picture), or it was a cartridge. */
 bool box3d_front_corners (float out[4][2]);
 
 /** Where a point of the shared space (pose->world) shows on the screen, at the pose's turn and tip. */

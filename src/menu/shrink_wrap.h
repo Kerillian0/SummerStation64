@@ -29,6 +29,17 @@ bool shrink_wrap_wanted (menu_t *menu, entry_t *entry);
  */
 void shrink_wrap_draw (const float corners[4][2], int alpha);
 
+/** Is the game at this path still wrapped (and Shrink Wrap on)? For screens that have a path, not a list entry (Game info, the game start). */
+bool shrink_wrap_wanted_path (const char *path);
+
+/**
+ * The wrap coming off, as the game is started the first time (game_start.c):
+ * a fold sweeps from the top-left corner to the bottom-right, the plastic
+ * behind it lifted as a see-through sheet that fades as it leaves.
+ * @param t 0 (all on, as shrink_wrap_draw()) to 1 (all off).
+ */
+void shrink_wrap_peel_draw (const float corners[4][2], float t);
+
 /** The same over a flat cover. */
 void shrink_wrap_draw_rect (float x0, float y0, float w, float h, int alpha);
 

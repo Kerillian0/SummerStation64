@@ -20,13 +20,15 @@
 #include "ui_components/constants.h"
 #include "utils/fs.h"
 #include "video_preview.h"
+#include "shrink_wrap.h"
 #include "volume.h"
 
 /* The opening, on Game info's own frames (the music fades meanwhile). */
 #define FLY_MS          (280)   /* the cover flies to the middle, becoming a box; the page fades into its backdrop */
+#define PEEL_MS         (520)   /* a game's first start: its shrink wrap peels off the front (shrink_wrap.h) */
 #define FLAP_MS         (240)   /* the top flap swings open, a little past, and settles */
 #define RISE_MS         (360)   /* the cartridge pops up out of the box */
-#define OPENING_MS      (FLY_MS + FLAP_MS + RISE_MS)
+#define OPENING_MS      (FLY_MS + peel_ms + FLAP_MS + RISE_MS)
 #define MUSIC_GONE_MS   (OPENING_MS - 150)  /* silent a few frames before loading, so the sound chip's buffers hold silence */
 
 /* While the game loads. The animation keeps its own time; the part before
@@ -91,6 +93,7 @@ static float from_x, from_y, from_w;    /* the cover's place on Game info */
 static float box_w, box_h, cart_w, cart_h;
 
 static bool logo = false;           /* Spinning Logo, not the box */
+static int peel_ms = 0;             /* PEEL_MS when the box is still in its wrap, else 0 */
 static char logo_name[96];
 static float logo_bar = 0.0f;       /* how full the bar is drawn */
 
@@ -139,6 +142,7 @@ bool game_start_begin (menu_t *menu, component_boxart_t *cover) {
     }
     free_all();
     menu_now = menu;
+    peel_ms = 0;
     video_preview_stop();   /* the cover, not its clip, goes into the box */
     if (options_get(OPTION_GAME_START) == GAME_START_LOGO) {
         logo = true;
@@ -176,6 +180,7 @@ bool game_start_begin (menu_t *menu, component_boxart_t *cover) {
         thunk = wav64_load(THUNK_PATH, &(wav64_loadparms_t) { .streaming_mode = WAV64_STREAMING_NONE });     /* whole, into memory */
     }
     thunked = false;
+    peel_ms = (front && shrink_wrap_wanted_path(path_get(menu->load.rom_path))) ? PEEL_MS : 0;
     cart_w = BOX_LONG * CART_SHARE;
     cart_h = cart_w * cart_model_shape();
 
@@ -335,9 +340,9 @@ static void opening_draw (menu_t *menu, float t) {
         .world = true, .camera = CAMERA, .amount = e, .yaw = YAW, .pitch = PITCH,
         .width = mixf(from_w, box_w, e), .cx = mixf(from_x, ORIGIN_X, e), .cy = mixf(from_y, ORIGIN_Y, e),
     };
-    float open_t = clamp01((t - FLY_MS) / FLAP_MS);
+    float open_t = clamp01((t - FLY_MS - peel_ms) / FLAP_MS);
     float open = (open_t > 0.0f) ? animations_ease_back(open_t) : 0.0f;
-    float rise_t = clamp01((t - FLY_MS - FLAP_MS) / RISE_MS);
+    float rise_t = clamp01((t - FLY_MS - peel_ms - FLAP_MS) / RISE_MS);
     float rise = (rise_t > 0.0f) ? animations_ease_back(rise_t) : 0.0f;
     if (!front) {
         cart_draw(pose, out_y, 0.0f, YAW, 255, (int) (255 * fly), 1.0f);     /* no cover: the cartridge just appears */
@@ -348,6 +353,10 @@ static void opening_draw (menu_t *menu, float t) {
         cart_draw(pose, mixf(inside_y, out_y, rise), 0.0f, YAW, 255, 255, 1.0f);
     }
     box_draw(pose, open, BOX3D_PART_FRONT, 255, 255);
+    float corners[4][2];
+    if (peel_ms && box3d_front_corners(corners)) {
+        shrink_wrap_peel_draw(corners, smooth((t - FLY_MS) / PEEL_MS));    /* on through the fly, off once it lands */
+    }
 }
 
 /* The height in the scene that shows on screen line `line` (at the middle's depth). */

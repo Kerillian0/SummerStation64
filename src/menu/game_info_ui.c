@@ -21,7 +21,9 @@
 #include "path.h"
 #include "play_stats.h"
 #include "game_info_box.h"
+#include "box3d.h"
 #include "save_peek.h"
+#include "shrink_wrap.h"
 #include "theme.h"
 #include "title_font.h"
 #include "ui_components/constants.h"
@@ -280,6 +282,21 @@ void game_info_ui_hide_cover (bool hide) {
     cover_hidden = hide;
 }
 
+/* Shrink wrap (shrink_wrap.h): asked once per game shown; drawn over the
+   front cover only (not the game's other pictures, not the classic page). */
+static char wrap_for[256];
+static bool wrap_game = false;
+static bool wrap_now = false;
+
+static void wrap_update (menu_t *menu, bool front_picture) {
+    const char *path = menu->load.rom_path ? path_get(menu->load.rom_path) : "";
+    if (strncmp(wrap_for, path, sizeof(wrap_for)) != 0) {
+        snprintf(wrap_for, sizeof(wrap_for), "%s", path);
+        wrap_game = path[0] && shrink_wrap_wanted_path(path);
+    }
+    wrap_now = wrap_game && front_picture;
+}
+
 static void fly_begin (menu_t *menu) {
     fly_screen = menu->mode;
     if (animations_cover_take(fly_screen, fly_from)) {
@@ -396,6 +413,9 @@ static void draw_cover (surface_t *image) {
             .scale_y = scale_y,
         });
     rdpq_mode_pop();
+    if (wrap_now) {
+        shrink_wrap_draw_rect(x, y, w, h, 255);
+    }
 }
 
 /* The game's clip in the cover's place, once it has started (video_preview.c):
@@ -432,7 +452,14 @@ static bool draw_box (surface_t *image, float settled) {
         amount = e;
     }
     color_t side = ring_tint_ready ? ring_tint : theme_get()->panel;
-    return game_info_box_draw(image, x, y, w, h, amount * (1.0f - settled), side, game_info_tabs_inside());
+    if (!game_info_box_draw(image, x, y, w, h, amount * (1.0f - settled), side, game_info_tabs_inside())) {
+        return false;
+    }
+    float corners[4][2];
+    if (wrap_now && box3d_front_corners(corners)) {
+        shrink_wrap_draw(corners, 255);
+    }
+    return true;
 }
 
 static void draw_cover_or_clip (surface_t *image, const char *clip);
@@ -1079,6 +1106,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     const page_layout_t *base = hero ? &hero_layout : &tabbed_layout;
     page_layout = base;
     fly_begin(menu);
+    wrap_update(menu, view->front_picture);
     backdrop_update(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, image, view->front_picture);
     if (backdrop.buffer && !hero) {
         draw_backdrop(&backdrop);   /* Hero keeps the theme's background */
@@ -1252,6 +1280,7 @@ void game_info_ui_draw_page (menu_t *menu, component_boxart_t *art, const game_i
 
     page_layout = &classic_layout;
     fly_begin(menu);
+    wrap_now = false;   /* 64DD and Retro: no wrap here */
     fact_boxes = 3;     /* not a game: no review score */
     backdrop_update(page->path, image, page->front_picture);
     if (backdrop.buffer) {
