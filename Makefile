@@ -266,6 +266,8 @@ IMAGES = \
 	expansion_pak.png \
 	jumper_pak.png \
 	button.png \
+	button_icons.png \
+	button_icons_240p.png \
 	heart.png \
 	port.png \
 	mark_check.png \
@@ -298,6 +300,9 @@ IMAGES = \
 # The smallest formats that hold them: 16 colors for the paks, 16 shades for the button disc.
 MKSPRITE_FLAGS ?= --format CI4
 $(FILESYSTEM_DIR)/menu/sprites/button.sprite: MKSPRITE_FLAGS=--format I4
+# The hint buttons after the controller (make_button_icons.py): full color, soft edges.
+$(FILESYSTEM_DIR)/menu/sprites/button_icons.sprite: MKSPRITE_FLAGS=--format RGBA32
+$(FILESYSTEM_DIR)/menu/sprites/button_icons_240p.sprite: MKSPRITE_FLAGS=--format RGBA32
 $(FILESYSTEM_DIR)/menu/sprites/heart.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/port.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/mark_check.sprite: MKSPRITE_FLAGS=--format I4

@@ -21,6 +21,7 @@
 #include "game_status.h"
 #include "menu_features.h"
 #include "menu_options.h"
+#include "setup_wizard.h"
 #include "theme.h"
 #include "title_font.h"
 #include "ui_components/constants.h"
@@ -964,6 +965,34 @@ static bool button_is_round (const char *button) {
     return (strlen(button) == 1) && (strcmp(button, "Z") != 0);
 }
 
+/* The buttons drawn after the controller's own (assets/images/make_button_icons.py,
+   which prints this table): each one's place in rom:/menu/sprites/button_icons.sprite.
+   "L R" is the two shoulder buttons side by side; the D-Pad hints are the
+   cross with those arms lit. Others ("Hold") keep the tinted shape. */
+typedef struct { const char *name; int x; int width; } button_picture_t;
+static const button_picture_t BUTTON_ICONS[] = {
+    { "A", 0, 20 },
+    { "B", 20, 20 },
+    { "C", 40, 22 },
+    { "START", 62, 20 },
+    { "Z", 82, 16 },
+    { "L", 98, 20 },
+    { "R", 118, 20 },
+    { "\xE2\x97\x80\xE2\x96\xB6", 138, 20 },                         /* ◀▶ */
+    { "\xE2\x96\xB2\xE2\x96\xBC", 158, 20 },                         /* ▲▼ */
+    { "\xE2\x97\x80\xE2\x96\xB2\xE2\x96\xBC\xE2\x96\xB6", 178, 20 },     /* ◀▲▼▶ */
+};
+#define PAIR_GAP    (2)     /* between L and R in "L R" */
+
+static const button_picture_t *button_picture (const char *button) {
+    for (int i = 0; i < (int) (sizeof(BUTTON_ICONS) / sizeof(BUTTON_ICONS[0])); i++) {
+        if (strcmp(BUTTON_ICONS[i].name, button) == 0) {
+            return &BUTTON_ICONS[i];
+        }
+    }
+    return NULL;
+}
+
 /* Measuring a word means laying it out, which is slow, and the hints are
    the same few words every frame. So each word's width is remembered. */
 #define WIDTHS_REMEMBERED   (32)
@@ -996,13 +1025,64 @@ static int text_width (const char *string) {
 
 /* How wide the button part of a hint is. */
 static int button_width (const char *button) {
+    if (features_enabled(FEATURE_BUTTON_ICONS)) {
+        const button_picture_t *picture = button_picture(button);
+        if (picture) {
+            return picture->width;
+        }
+        if (strcmp(button, "L R") == 0) {
+            return button_picture("L")->width + PAIR_GAP + button_picture("R")->width;
+        }
+    }
     if (features_enabled(FEATURE_BUTTON_ICONS) && button_is_round(button)) {
         return BADGE_HEIGHT;
     }
     return text_width(button) + (BADGE_PADDING * 2);
 }
 
+/* Which strip suits the screen. At 240p the console shows only every other
+   line, and on a CRT one-line details flicker in 480i: there the icons with
+   every line doubled. The full-detail ones for an HDMI mod, the Analogue 3D
+   or the M64 in 480i (Settings > Console > TV & Video > Played On). The VI
+   says whether the picture is interlaced now (Video Output needs a restart). */
+static bool button_lines_doubled (void) {
+    bool interlaced = (*VI_CTRL & VI_CTRL_SERRATE) != 0;
+    return !interlaced || options_get(OPTION_CONSOLE_TYPE) == CONSOLE_TYPE_CRT;
+}
+
+/* One button from the strip, its soft edges blended over what is behind. */
+static void button_picture_draw (int x, int y, const button_picture_t *picture) {
+    static sprite_t *strip = NULL;
+    static bool strip_doubled = false;
+    bool doubled = button_lines_doubled();
+    if (strip && strip_doubled != doubled) {    /* Played On changed */
+        rspq_wait();
+        sprite_free(strip);
+        strip = NULL;
+    }
+    if (!strip) {
+        strip = sprite_load(doubled ? "rom:/menu/sprites/button_icons_240p.sprite" : "rom:/menu/sprites/button_icons.sprite");
+        strip_doubled = doubled;
+    }
+    rdpq_mode_push();
+        rdpq_set_mode_standard();
+        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+        rdpq_sprite_blit(strip, x, y, &(rdpq_blitparms_t) { .s0 = picture->x, .width = picture->width });
+    rdpq_mode_pop();
+}
+
 static void button_icon_draw (int x, int y, const char *button) {
+    const button_picture_t *picture = button_picture(button);
+    if (picture) {
+        button_picture_draw(x, y, picture);
+        return;
+    }
+    if (strcmp(button, "L R") == 0) {
+        button_picture_draw(x, y, button_picture("L"));
+        button_picture_draw(x + button_picture("L")->width + PAIR_GAP, y, button_picture("R"));
+        return;
+    }
+
     static sprite_t *disc = NULL;
     if (!disc) {
         disc = sprite_load("rom:/menu/sprites/button.sprite");

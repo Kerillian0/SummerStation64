@@ -806,7 +806,7 @@ static const char *console_type_name (int value) {
 
 static const item_t video_items[] = {
     CHOICES("Played On", OPTION_CONSOLE_TYPE, CONSOLE_TYPE_COUNT, console_type_name, NULL,
-        "What the menu is played on: an N64 on a CRT TV, an N64 with an HDMI mod or upscaler, the Analogue 3D or the ModRetro M64. Nothing changes with it yet; it's kept for picture settings made for HDMI screens later."),
+        "What the menu is played on: an N64 on a CRT TV, an N64 with an HDMI mod or upscaler, the Analogue 3D or the ModRetro M64. On a CRT TV, or at 240p, the button pictures in hints are drawn to suit it; elsewhere in full detail."),
     CHOICE("Video Output", force_progressive_scan, false, "480i", "240p", NULL,
         "480i is sharper but can flicker. 240p is steady with softer text, and suits TVs that struggle with interlaced video. Restart the console to apply."),
     SWITCH("PAL60 Mode", pal60_enabled, false, apply_pal60,
