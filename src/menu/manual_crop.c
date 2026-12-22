@@ -585,7 +585,7 @@ static void page_draw (void) {
     int hint = games_ui_hint_draw_at(GAMES_UI_CONTENT_X0, HINT_Y, "A", "Take");
     hint = games_ui_hint_draw_at(hint, HINT_Y, "B", "Back");
     hint = games_ui_hint_draw_at(hint, HINT_Y, "L R", "Page");
-    games_ui_hint_draw_at(hint, HINT_Y, "C", "▲▼ Size");
+    games_ui_hint_draw_at(hint, HINT_Y, "C▲▼", "Size");
 }
 
 void manual_crop_draw (void) {

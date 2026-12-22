@@ -981,6 +981,8 @@ static const button_picture_t BUTTON_ICONS[] = {
     { "\xE2\x97\x80\xE2\x96\xB6", 138, 20 },                         /* ◀▶ */
     { "\xE2\x96\xB2\xE2\x96\xBC", 158, 20 },                         /* ▲▼ */
     { "\xE2\x97\x80\xE2\x96\xB2\xE2\x96\xBC\xE2\x96\xB6", 178, 20 },     /* ◀▲▼▶ */
+    { "C\xE2\x97\x80\xE2\x96\xB6", 198, 22 },                        /* C◀▶: C left and right lit */
+    { "C\xE2\x96\xB2\xE2\x96\xBC", 220, 22 },                        /* C▲▼: C up and down lit */
 };
 #define PAIR_GAP    (2)     /* between L and R in "L R" */
 
@@ -1162,6 +1164,12 @@ int games_ui_hint_draw_at (int x, int y, const char *button, const char *action)
 
 void games_ui_hint_right_draw (int row, const char *button, const char *action) {
     games_ui_hint_draw(GAMES_UI_CONTENT_X1 - games_ui_hint_width(button, action), row, button, action);
+}
+
+void games_ui_hint_pair_right_draw (int row, const char *button1, const char *action1, const char *button2, const char *action2) {
+    int x = GAMES_UI_CONTENT_X1 - games_ui_hint_width(button1, action1) - HINT_GAP - games_ui_hint_width(button2, action2);
+    x = games_ui_hint_draw(x, row, button1, action1);
+    games_ui_hint_draw(x, row, button2, action2);
 }
 
 void games_ui_hint_mark_draw (int row, int state, const char *label, int style) {

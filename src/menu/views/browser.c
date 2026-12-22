@@ -2861,7 +2861,11 @@ static void carousel_hints_draw (menu_t *menu) {
     }
 
     games_ui_hint_right_draw(0, "START", "Settings");
-    games_ui_hint_right_draw(1, "C", (homebrew_tab || collections_tab || hacks_tab) ? "Scroll ◀▶" : "Scroll ◀▶ Filter ▲▼"); // the Homebrew, Hacks and Collections tabs have no filter steps (Retro steps through its systems)
+    if (homebrew_tab || collections_tab || hacks_tab) {
+        games_ui_hint_right_draw(1, "C◀▶", "Scroll");
+    } else {
+        games_ui_hint_pair_right_draw(1, "C◀▶", "Scroll", "C▲▼", "Filter");
+    } // the Homebrew, Hacks and Collections tabs have no filter steps (Retro steps through its systems)
 }
 #endif
 

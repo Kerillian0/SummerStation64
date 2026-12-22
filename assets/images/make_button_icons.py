@@ -17,6 +17,7 @@ step.
   Z         the trigger under the pad
   L, R      the shoulder buttons ("L R" is the two side by side)
   D-Pad     the cross, the arms in use lit: left-right, up-down, all four
+  C pairs   the C buttons with left-right or up-down lit, the others dimmed
 
 Two strips, the same table:
   button_icons.png       full detail, for an HDMI mod, the Analogue 3D or the
@@ -40,6 +41,7 @@ SS = 8          # drawn this many times larger, then shrunk: soft edges
 
 BLUE, GREEN, YELLOW, RED, GREY = (0x1C, 0x54, 0xD8), (0x14, 0x94, 0x34), (0xE8, 0xB4, 0x10), (0xCC, 0x20, 0x28), (0x8C, 0x8C, 0x96)
 INK = (0x24, 0x24, 0x2A)        # letters on the grey buttons
+UNLIT = (0x6A, 0x5C, 0x30)      # C buttons not in use
 
 
 def font(px):
@@ -78,14 +80,16 @@ def disc(color, mark):
     return finish(img)
 
 
-def c_buttons():
+def c_buttons(lit=('up', 'left', 'right', 'down')):
+    """The four C buttons; those not in use (lit) dimmed."""
     w = 22
     img = canvas(w)
     d = ImageDraw.Draw(img)
     u, r = SS, 4.6 * SS
-    for cx, cy in ((11, 4.6), (4.6, 10), (17.4, 10), (11, 15.4)):
-        d.ellipse((cx * u - r, cy * u - r, cx * u + r, cy * u + r), fill=shade(YELLOW, 0.62))
-        d.ellipse((cx * u - r + u * 0.8, cy * u - r + u * 0.8, cx * u + r - u * 0.8, cy * u + r - u * 0.8), fill=YELLOW)
+    for name, (cx, cy) in zip(('up', 'left', 'right', 'down'), ((11, 4.6), (4.6, 10), (17.4, 10), (11, 15.4))):
+        face = YELLOW if name in lit else UNLIT
+        d.ellipse((cx * u - r, cy * u - r, cx * u + r, cy * u + r), fill=shade(face, 0.62))
+        d.ellipse((cx * u - r + u * 0.8, cy * u - r + u * 0.8, cx * u + r - u * 0.8, cy * u + r - u * 0.8), fill=face)
     return finish(img)
 
 
@@ -137,6 +141,8 @@ ICONS = [
     ('LR_PAD', dpad(['left', 'right'])),
     ('UD_PAD', dpad(['up', 'down'])),
     ('ALL_PAD', dpad(['up', 'down', 'left', 'right'])),
+    ('C_LR', c_buttons(['left', 'right'])),
+    ('C_UD', c_buttons(['up', 'down'])),
 ]
 
 if __name__ == '__main__':

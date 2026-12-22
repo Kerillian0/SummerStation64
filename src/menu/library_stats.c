@@ -654,6 +654,6 @@ void library_stats_draw (void) {
     games_ui_hints_backdrop_draw();
     int x = games_ui_hint_draw(GAMES_UI_HINTS_X, 1, "B", "Back");
     if (year_count > 0) {
-        games_ui_hint_draw(x, 1, "C", "\u25C0\u25B6 Year");
+        games_ui_hint_draw(x, 1, "C\u25C0\u25B6", "Year");
     }
 }

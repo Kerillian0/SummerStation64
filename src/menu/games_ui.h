@@ -167,6 +167,9 @@ int games_ui_hint_width (const char *button, const char *action);
 /** The same, placed against the right edge. */
 void games_ui_hint_right_draw (int row, const char *button, const char *action);
 
+/** Two hints side by side against the right edge ("C◀▶ Scroll  C▲▼ Filter"). */
+void games_ui_hint_pair_right_draw (int row, const char *button1, const char *action1, const char *button2, const char *action2);
+
 /**
  * Each tabbed screen says "I am showing" when it opens, so that a screen
  * opened from it (a game's info) knows where B should go back to.
