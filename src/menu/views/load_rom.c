@@ -28,6 +28,7 @@
 #include "../save_peek.h" // what's in the save's files, in a panel on Overview
 #include "../game_status.h"
 #include "../baked_art.h" // the cover comes from art baked into the menu when there is some
+#include "../title_logo.h" // the logo, read while its cover rested
 #include "../metadata_clear.h" // Options > "Clear Metadata...": the game's own pictures and details to the trash
 #include "../baked_meta.h" // the full description, baked into the menu or from the card
 #include "../game_index.h"
@@ -746,8 +747,6 @@ static bool own_code_art (menu_t *menu) {
    on every press of A, mostly in looking for it, so it is found in one frame
    and read in the next once the page is up (late_poll()), then the clip is
    looked for. Read it whole: unpacked in pieces it took 350-600 ms. */
-#define LOGO_FILE           "logo.sprite"
-#define LOGO_MAX_BYTES      (128 * 1024)    // read whole into memory; fetch_logos.py makes them at most 288 x 78, about 88 KB
 #define LOGO_RESERVE_BYTES  (256 * 1024)    // left for the rest of the menu
 static sprite_t *logo = NULL;
 
@@ -777,20 +776,10 @@ static void logo_free (void) {
 // Find it and open it: logo_file is set if there is one to read.
 static void logo_open (menu_t *menu) {
     const char *code = menu->load.rom_info.game_code;
-    for (int i = 0; i < 4; i++) {
-        char c = code[i];
-        if (!((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9'))) {
-            return; // homebrew without a proper code: no folder to look in
-        }
-    }
-    const char *prefix = menu->storage_prefix;
-    const char *slash = (prefix[0] && prefix[strlen(prefix) - 1] == '/') ? "" : "/";
     for (int letters = 4; letters >= 3; letters--) {
         char path[96];
-        if (letters == 4) {
-            snprintf(path, sizeof(path), "%s%smenu/metadata/%c/%c/%c/%c/" LOGO_FILE, prefix, slash, code[0], code[1], code[2], code[3]);
-        } else {
-            snprintf(path, sizeof(path), "%s%smenu/metadata/%c/%c/%c/" LOGO_FILE, prefix, slash, code[0], code[1], code[2]);
+        if (!title_logo_path(menu, code, letters, path, sizeof(path))) {
+            return; // homebrew without a proper code: no folder to look in
         }
         struct stat st;
         logo_file = fopen(path, "rb"); // opened at once: each look for it by name costs several ms
@@ -798,7 +787,7 @@ static void logo_open (menu_t *menu) {
             continue;
         }
         setbuf(logo_file, NULL);
-        if (fstat(fileno(logo_file), &st) != 0 || st.st_size <= 0 || st.st_size > LOGO_MAX_BYTES) {
+        if (fstat(fileno(logo_file), &st) != 0 || st.st_size <= 0 || st.st_size > TITLE_LOGO_MAX_BYTES) {
             debugf("Load ROM: %s is too big for a title logo\n", path);
             logo_read_end();
             return;
@@ -830,7 +819,7 @@ static void late_poll (menu_t *menu) {
         case LATE_DONE:
             return;
         case LATE_FIRST_FRAME: // busy enough by itself
-            late = LATE_FIND_LOGO;
+            late = logo ? LATE_FIND_CLIP : LATE_FIND_LOGO;
             late_began = began;
             late_longest = 0;
             late_steps = 0;
@@ -1646,6 +1635,11 @@ void view_load_rom_init (menu_t *menu) {
     passing = launch && !rom_requires_missing_expansion_pak(menu);
     passing_since = get_ticks_ms();
     clip_path[0] = '\0';
+    logo = title_logo_take(menu->load.rom_info.game_code); // read while its cover rested: there from the first frame
+    if (logo && (passing || !own_code_art(menu))) {
+        logo_free(); // never seen, or its original's
+    }
+    debugf("Game info: logo %s\n", logo ? "ready already" : "not ready, read after the page");
     late = passing ? LATE_DONE : LATE_FIRST_FRAME; // its logo and clip, once the page is up (passing: they would never be seen)
     clip_rest_from = get_ticks_ms(); // the box first
     debugf("Game info: opened in %d ms (details %d, cover %d, tabs %d)\n", (int) (get_ticks_ms() - opened_at),

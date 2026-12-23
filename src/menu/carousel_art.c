@@ -26,6 +26,7 @@
 #include "path.h"
 #include "safe_file.h"
 #include "shrink_wrap.h"
+#include "title_logo.h"
 #include "ui_components.h"
 
 /* How long the selection must rest before any art is loaded. */
@@ -40,6 +41,7 @@
    stepping through the row only the selected cover's art is fetched. */
 #define SIDE_SETTLE_TIME_MS (700)
 #define INDEX_SAVE_REST_MS  (3000)
+#define LOGO_REST_MS        (150)   /* then the selected game's title logo is read, for Game info (title_logo.h) */
 /* The covers stay while Game info is open if this much is still free for it (its clip, logo and manual). */
 #define KEEP_MIN_FREE       (2048 * 1024)
 
@@ -1151,6 +1153,7 @@ static void let_go (bool keep_covers) {
     cover_clip_reset();
     carousel_art_clip_free();
     if (!keep_covers) {
+        title_logo_drop();      /* else Game info takes it */
         cover_shelf_reset();    /* the spines stay with the covers */
     }
 }
@@ -1206,6 +1209,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
         edges_clear();
         box_motion_reset();
         box_from_flat = false;
+        title_logo_drop();
         center_index = selected;
         center_entry = entry;
         center_hash = hash;
@@ -1348,6 +1352,10 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     }
     if (shelf && !started_one) {
         cover_shelf_update(menu);   /* a spine, once the cover is in */
+    }
+
+    if (art_quiet && !started_one && flip == FLIP_NONE && (now - changed_at) >= LOGO_REST_MS && !attract_running()) {
+        title_logo_poll(menu, selected);
     }
 
     /* Also saved once the selection has rested a while, in case the console
