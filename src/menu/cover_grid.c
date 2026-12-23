@@ -7,6 +7,7 @@
 #include <math.h>
 
 #include "animations.h"
+#include "baked_art.h"
 #include "carousel_art.h"
 #include "cover_grid.h"
 #include "cover_grid_move.h"
@@ -43,7 +44,6 @@
 #define SELECT_MS       (150)   /* the frame gliding to the next cover, which grows and brightens */
 #define RAPID_MS        (120)   /* moves closer together than this jump instead */
 #define BACK_MS         (300)   /* back from Game info: the cover flies to its place (Showy) */
-#define BACK_WAIT_MS    (400)   /* ... once it has its art, or after this long */
 #define LABEL_H         (24)    /* the name across a card's foot */
 
 static int top = 0;             /* the first row in view */
@@ -65,9 +65,11 @@ static bool frame_glides = false;
 static int left_behind = -1;    /* the cover selected before, shrinking back */
 static uint64_t select_since = 0;
 
-static enum { BACK_NONE, BACK_WAITING, BACK_FLYING } back = BACK_NONE;
 static int back_from[4];
-static uint64_t back_since = 0;
+static uint64_t back_since = 0;     /* the cover flies back from Game info since then; 0: it doesn't */
+static bool back_plain = false;     /* ... as a plain box: its picture is on the card, not in the pack */
+static const entry_t *plain_entry = NULL;   /* the game that came back plain, and its cover's shape on Game info */
+static float plain_aspect = 0.0f;
 
 const char *cover_grid_layout_name (int value) {
     return (value == COVER_LAYOUT_ROW) ? "Row" : (value == COVER_LAYOUT_GRID) ? "Grid" : (value == COVER_LAYOUT_SHELF) ? "Shelf" : "";
@@ -212,7 +214,11 @@ static bool tile_fit (menu_t *menu, int index, float grown, int *x, int *y, int 
     float aspect;
     bool art = carousel_art_aspect(menu, index, &aspect) && aspect > 0.0f;
     float fit_w = TILE_W, fit_h = TILE_H;
-    if (art) {
+    bool plain = !art && !card_name && plain_entry && plain_entry == &cover_list_current(menu)->list[index];
+    if (plain) {
+        aspect = plain_aspect;      /* just back from Game info: its picture comes in the same shape */
+    }
+    if (art || plain) {
         if (fit_w / fit_h > aspect) {
             fit_w = fit_h * aspect;
         } else {
@@ -262,36 +268,48 @@ static void tile_draw (menu_t *menu, entry_t *entry, int index, int x, int y, fl
     }
 }
 
-/* The selected cover on its way back from Game info. @return true while it flies (or waits to). */
-static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
-    uint64_t now = get_ticks_ms();
-    if (!card_name && animations_cover_take(menu->mode, back_from)) {
-        back = BACK_WAITING;
-        back_since = now;
+/* Just back from Game info? A cover from the pack is loaded now, so no frame
+   is without it; for one on the card a plain box of its shape flies at once. */
+static void back_begin (menu_t *menu, const cover_list_t *covers) {
+    if (card_name || !animations_cover_take(menu->mode, back_from)) {
+        return;
     }
-    float aspect;
-    bool art = carousel_art_aspect(menu, index, &aspect);
-    if (back == BACK_WAITING) {
-        if (!art && now - back_since < BACK_WAIT_MS) {
-            return true;    /* its art comes first: a frame or two */
+    int index = covers->selected;
+    char code[5];
+    back_plain = !(carousel_art_code(menu, index, code) && baked_art_has(code, IMAGE_BOXART_FRONT));
+    plain_entry = NULL;
+    if (back_plain) {
+        int w = back_from[2] - back_from[0], h = back_from[3] - back_from[1];
+        if (w > 0 && h > 0) {
+            plain_entry = &covers->list[index];
+            plain_aspect = (float) w / h;
         }
-        back = art ? BACK_FLYING : BACK_NONE;
-        back_since = now;
+    } else {
+        carousel_art_load_now(menu);
         carousel_art_arrived(menu, index);      /* at full brightness from the start */
     }
-    if (back != BACK_FLYING) {
+    back_since = get_ticks_ms();
+}
+
+bool cover_grid_loading_waits (void) {
+    return back_plain && back_since && animations_progress(back_since, BACK_MS) < 1.0f;
+}
+
+/* The selected cover on its way back from Game info. @return true while it flies. */
+static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
+    if (!back_since) {
         return false;
     }
     float t = animations_progress(back_since, BACK_MS);
     if (t >= 1.0f) {
-        back = BACK_NONE;
+        back_since = 0;
         return false;
     }
     float e = animations_ease_out(t);
     int x0 = (int) between(back_from[0], x, e), y0 = (int) between(back_from[1], y, e);
     int fw = (int) between(back_from[2] - back_from[0], w, e), fh = (int) between(back_from[3] - back_from[1], h, e);
-    if (fw > 4 && fh > 4) {
-        carousel_art_draw(menu, index, x0, y0, fw, fh, 255, false);
+    if (fw > 4 && fh > 4 && !carousel_art_draw(menu, index, x0, y0, fw, fh, 255, false)) {
+        box(x0, y0, x0 + fw, y0 + fh, theme_get()->panel);
     }
     return true;
 }
@@ -310,6 +328,9 @@ void cover_grid_draw (menu_t *menu, int bright) {
     int sy = GRID_Y + (covers->selected / COLUMNS) * PITCH_Y - scrolled;
     int sw, sh;
     bool landing = versions_screen_active();    /* the versions column's cover is landing here */
+    if (!landing) {
+        back_begin(menu, covers);
+    }
     tile_fit(menu, covers->selected, moved, &sx, &sy, &sw, &sh);
 
     if (moving) {

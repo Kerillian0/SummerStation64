@@ -58,6 +58,9 @@ int cover_grid_wanted (menu_t *menu, int *wanted, int max, int *in_view);
 /** A direction is held, so covers fly past: none are worth loading until it stops. */
 bool cover_grid_rapid (void);
 
+/** The cover flies back from Game info as a plain box: its picture, on the card, waits until it has landed (searching would hold the flight up). */
+bool cover_grid_loading_waits (void);
+
 /** Where the selected cover's middle is, and the most room a cover has. */
 void cover_grid_selected_place (int *center_x, int *center_y, int *w, int *h);
 
