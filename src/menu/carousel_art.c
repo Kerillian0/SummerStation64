@@ -1227,7 +1227,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     bool decoder_free = !any_loading();
     const uint64_t load_began = now;
     bool started_one = false;   /* a cover was started this frame: the top labels wait for the next one */
-    if (flip == FLIP_NONE && (now - changed_at) >= settle) {
+    if (flip == FLIP_NONE && (now - changed_at) >= settle && !(shelf && cover_shelf_loading_waits())) {
         for (int j = 0; j < wanted_count; j++) {
             int index = wanted[j];
             const bool ahead = (j >= in_view);

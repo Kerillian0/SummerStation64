@@ -40,6 +40,9 @@ void cover_shelf_update (menu_t *menu);
 /** Let go of every spine (leaving the screen, another layout). */
 void cover_shelf_reset (void);
 
+/** The cover flies back from Game info as a plain box: its picture, on the card, waits until it has landed (searching would hold the flight up). */
+bool cover_shelf_loading_waits (void);
+
 /** Where the selected cover's middle is, and the most room it has. */
 void cover_shelf_selected_place (int *center_x, int *center_y, int *w, int *h);
 

@@ -57,7 +57,6 @@
 #define SELECT_MS       (120)       /* the spine lifting out, the one before settling back */
 #define RAPID_MS        (120)       /* moves closer together than this: no lift, nothing loaded */
 #define BACK_MS         (300)       /* back from Game info: the cover flies to its place (Showy) */
-#define BACK_WAIT_MS    (400)
 
 /* A spine without a top label in the pack: one of these, by its name, with the name down it. */
 static const color_t PLAIN_SPINES[] = {
@@ -88,9 +87,11 @@ static uint64_t select_since = 0;
 static uint64_t last_move = 0;
 static bool rapid = false;
 
-static enum { BACK_NONE, BACK_WAITING, BACK_FLYING } back = BACK_NONE;
 static int back_from[4];
-static uint64_t back_since = 0;
+static uint64_t back_since = 0;     /* the cover flies back from Game info since then; 0: it doesn't */
+static bool back_plain = false;     /* ... as a plain box: its picture is on the card, not in the pack */
+static const entry_t *plain_entry = NULL;   /* the game that came back plain, and its cover's shape on Game info */
+static float plain_aspect = 0.0f;
 
 static int cover_x = COVER_X, cover_y = COVER_Y, cover_w = COVER_W, cover_h = COVER_H;
 
@@ -337,35 +338,22 @@ static char first_letter (const entry_t *entry) {
     return '#';
 }
 
-/* The selected cover on its way back from Game info. @return true while it flies (or waits to). */
+/* The selected cover on its way back from Game info. @return true while it flies. */
 static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
-    uint64_t now = get_ticks_ms();
-    float aspect;
-    bool art = carousel_art_aspect(menu, index, &aspect);
-    if (back == BACK_WAITING) {
-        if (!art && now - back_since < BACK_WAIT_MS) {
-            /* A picture from the card is still unpacking: its place, where Game info left it. */
-            box(back_from[0], back_from[1], back_from[2], back_from[3], theme_get()->panel);
-            return true;
-        }
-        back = art ? BACK_FLYING : BACK_NONE;
-        back_since = now;
-        carousel_art_arrived(menu, index);
-    }
-    if (back != BACK_FLYING) {
+    if (!back_since) {
         return false;
     }
     float t = animations_progress(back_since, BACK_MS);
     if (t >= 1.0f) {
-        back = BACK_NONE;
+        back_since = 0;
         return false;
     }
     float e = animations_ease_out(t);
     int x0 = back_from[0] + (int) ((x - back_from[0]) * e), y0 = back_from[1] + (int) ((y - back_from[1]) * e);
     int fw = (back_from[2] - back_from[0]) + (int) ((w - (back_from[2] - back_from[0])) * e);
     int fh = (back_from[3] - back_from[1]) + (int) ((h - (back_from[3] - back_from[1])) * e);
-    if (fw > 4 && fh > 4) {
-        carousel_art_draw(menu, index, x0, y0, fw, fh, 255, false);
+    if (fw > 4 && fh > 4 && !carousel_art_draw(menu, index, x0, y0, fw, fh, 255, false)) {
+        box(x0, y0, x0 + fw, y0 + fh, theme_get()->panel);
     }
     return true;
 }
@@ -373,14 +361,30 @@ static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
 static void cover_draw (menu_t *menu, const cover_list_t *covers, int bright) {
     int index = covers->selected;
     if (!versions_screen_active() && animations_cover_take(menu->mode, back_from)) {
-        carousel_art_load_now(menu);    /* back from Game info: no frame without the cover */
-        back = BACK_WAITING;
+        /* Back from Game info. In the pack: load it now, so no frame is without
+           it. On the card: a plain box of its shape flies at once instead. */
+        char code[5];
+        back_plain = !(carousel_art_code(menu, index, code) && baked_art_has(code, IMAGE_BOXART_FRONT));
+        plain_entry = NULL;
+        if (back_plain) {
+            int bw = back_from[2] - back_from[0], bh = back_from[3] - back_from[1];
+            if (bw > 0 && bh > 0) {
+                plain_entry = &covers->list[index];
+                plain_aspect = (float) bw / bh;
+            }
+        } else {
+            carousel_art_load_now(menu);
+            carousel_art_arrived(menu, index);      /* at full brightness from the start */
+        }
         back_since = get_ticks_ms();
     }
     float aspect;
     bool art = carousel_art_aspect(menu, index, &aspect) && aspect > 0.0f;
     int w = COVER_W, h = COVER_H;
-    if (art) {
+    if (!art && plain_entry == &covers->list[index]) {
+        aspect = plain_aspect;      /* its picture comes in the same shape */
+    }
+    if (art || plain_entry == &covers->list[index]) {
         if ((float) COVER_W / COVER_H > aspect) {
             w = (int) (COVER_H * aspect);
         } else {
@@ -520,6 +524,10 @@ void cover_shelf_draw (menu_t *menu, int bright) {
     }
 
     cover_draw(menu, covers, bright);   /* last: flying back from Game info, it passes over the spines and the facts */
+}
+
+bool cover_shelf_loading_waits (void) {
+    return back_plain && back_since && animations_progress(back_since, BACK_MS) < 1.0f;
 }
 
 void cover_shelf_selected_place (int *center_x, int *center_y, int *w, int *h) {
