@@ -145,6 +145,11 @@ void carousel_art_open_out (void);
 /** Every cover on show has its art loaded and unpacked, or is known to have none (the deal waits for it). */
 bool carousel_art_quiet (void);
 
+/** Load the selected cover now, without waiting for the selection to rest: before the first
+    frame back from Game info, so its cover can fly on without a gap. A cover from the pack is
+    ready on return (about 12 ms); one from the card has only started. */
+void carousel_art_load_now (menu_t *menu);
+
 /** The log: which wanted cover keeps carousel_art_quiet() false, and why (for the cover deal's wait). */
 void carousel_art_log_waiting (void);
 

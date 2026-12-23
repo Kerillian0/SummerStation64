@@ -340,14 +340,12 @@ static char first_letter (const entry_t *entry) {
 /* The selected cover on its way back from Game info. @return true while it flies (or waits to). */
 static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
     uint64_t now = get_ticks_ms();
-    if (animations_cover_take(menu->mode, back_from)) {
-        back = BACK_WAITING;
-        back_since = now;
-    }
     float aspect;
     bool art = carousel_art_aspect(menu, index, &aspect);
     if (back == BACK_WAITING) {
         if (!art && now - back_since < BACK_WAIT_MS) {
+            /* A picture from the card is still unpacking: its place, where Game info left it. */
+            box(back_from[0], back_from[1], back_from[2], back_from[3], theme_get()->panel);
             return true;
         }
         back = art ? BACK_FLYING : BACK_NONE;
@@ -374,6 +372,11 @@ static bool back_draw (menu_t *menu, int index, int x, int y, int w, int h) {
 
 static void cover_draw (menu_t *menu, const cover_list_t *covers, int bright) {
     int index = covers->selected;
+    if (!versions_screen_active() && animations_cover_take(menu->mode, back_from)) {
+        carousel_art_load_now(menu);    /* back from Game info: no frame without the cover */
+        back = BACK_WAITING;
+        back_since = get_ticks_ms();
+    }
     float aspect;
     bool art = carousel_art_aspect(menu, index, &aspect) && aspect > 0.0f;
     int w = COVER_W, h = COVER_H;
@@ -386,10 +389,11 @@ static void cover_draw (menu_t *menu, const cover_list_t *covers, int bright) {
     }
     int x = COVER_X, y = COVER_Y + ((COVER_H - h) / 2 & ~1);
     cover_x = x; cover_y = y; cover_w = w; cover_h = h;
-    animations_cover_note(menu->mode, x, y, x + w, y + h);     /* where Game info's cover flies from */
     if (versions_screen_active() || back_draw(menu, index, x, y, w, h)) {
         return;     /* the versions column's cover is landing here, or it flies back from Game info */
     }
+    /* Only now: noting it earlier would wipe out Game info's place before back_draw() has taken it. */
+    animations_cover_note(menu->mode, x, y, x + w, y + h);     /* where Game info's cover flies from */
     color_t ring = dimmed(theme_get()->accent, bright);
     if (options_get(OPTION_SELECTION) != SELECTION_OFF) {
         box(x - RING, y - RING, x + w + RING, y + h + RING, ring);
@@ -457,7 +461,6 @@ void cover_shelf_draw (menu_t *menu, int bright) {
     const theme_t *t = theme_get();
     bool text = (bright >= 255);    /* text can't fade: it waits for the fade-in */
 
-    cover_draw(menu, covers, bright);
     if (text) {
         const char *name = display_name(&covers->list[covers->selected]);
         uint8_t font = title_font_pick(name, FACTS_W);
@@ -515,6 +518,8 @@ void cover_shelf_draw (menu_t *menu, int bright) {
             spine_draw(&covers->list[index], i, x, y, others);
         }
     }
+
+    cover_draw(menu, covers, bright);   /* last: flying back from Game info, it passes over the spines and the facts */
 }
 
 void cover_shelf_selected_place (int *center_x, int *center_y, int *w, int *h) {

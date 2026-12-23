@@ -1140,6 +1140,14 @@ void carousel_art_reset (void) {
     cover_shelf_reset();
 }
 
+static bool load_at_once = false;   /* carousel_art_load_now() */
+
+void carousel_art_load_now (menu_t *menu) {
+    load_at_once = true;
+    carousel_art_update(menu, false);
+    load_at_once = false;
+}
+
 void carousel_art_update (menu_t *menu, bool side_covers) {
     art_menu = menu;
     const bool shelf = cover_shelf_on() && !attract_showcase();     /* the shelf: only the selected cover; its spines are cover_shelf.c's */
@@ -1209,7 +1217,7 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
 
     /* Start at most one new decode, once the selection has settled. */
     int settle = baked_lately ? BAKED_SETTLE_TIME_MS : SETTLE_TIME_MS;
-    if (grid && !cover_grid_rapid()) {
+    if (load_at_once || (grid && !cover_grid_rapid())) {
         settle = 0;     /* single moves: at once, while the rows still slide */
     }
     int side_settle = grid ? settle : (baked_lately ? BAKED_SIDE_SETTLE_TIME_MS : SIDE_SETTLE_TIME_MS);     /* a grid's covers are all wanted at once */
