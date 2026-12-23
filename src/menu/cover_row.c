@@ -197,8 +197,8 @@ void cover_row_after_draw (menu_t *menu) {
     }
 }
 
-void cover_row_close (void) {
-    carousel_art_reset();
+void cover_row_close (menu_t *menu) {
+    carousel_art_leave(menu);   /* free the covers, or keep them while Game info is open */
     game_facts_reset();
     cover_list_use(NULL);
     row_items = NULL;

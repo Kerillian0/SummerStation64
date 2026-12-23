@@ -176,4 +176,13 @@ void carousel_art_clip_free (void);
 /** Free all art, e.g. when leaving the browser. */
 void carousel_art_reset (void);
 
+/**
+ * Leaving the covers for another screen (menu->next_mode). For Game info, with
+ * the Expansion Pak and memory to spare, the loaded covers stay, so the way
+ * back has nothing to load; otherwise all are freed. A kept cover is used
+ * again only for the same game in the same place. Call carousel_art_reset()
+ * when the list is read again or a game's pictures change meanwhile.
+ */
+void carousel_art_leave (menu_t *menu);
+
 #endif /* CAROUSEL_ART_H__ */

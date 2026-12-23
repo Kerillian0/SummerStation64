@@ -44,6 +44,6 @@ void cover_row_draw (menu_t *menu, const char *empty_message, const char *z_acti
 void cover_row_after_draw (menu_t *menu);
 
 /** Stop showing the list and free its box art. */
-void cover_row_close (void);
+void cover_row_close (menu_t *menu);
 
 #endif /* COVER_ROW_H__ */

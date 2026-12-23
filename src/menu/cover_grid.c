@@ -276,7 +276,9 @@ static void back_begin (menu_t *menu, const cover_list_t *covers) {
     }
     int index = covers->selected;
     char code[5];
-    back_plain = !(carousel_art_code(menu, index, code) && baked_art_has(code, IMAGE_BOXART_FRONT));
+    float kept_aspect;
+    back_plain = !carousel_art_aspect(menu, index, &kept_aspect)     /* kept while Game info was open */
+        && !(carousel_art_code(menu, index, code) && baked_art_has(code, IMAGE_BOXART_FRONT));
     plain_entry = NULL;
     if (back_plain) {
         int w = back_from[2] - back_from[0], h = back_from[3] - back_from[1];

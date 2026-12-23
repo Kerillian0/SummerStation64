@@ -364,7 +364,9 @@ static void cover_draw (menu_t *menu, const cover_list_t *covers, int bright) {
         /* Back from Game info. In the pack: load it now, so no frame is without
            it. On the card: a plain box of its shape flies at once instead. */
         char code[5];
-        back_plain = !(carousel_art_code(menu, index, code) && baked_art_has(code, IMAGE_BOXART_FRONT));
+        float kept_aspect;
+        back_plain = !carousel_art_aspect(menu, index, &kept_aspect)     /* kept while Game info was open */
+            && !(carousel_art_code(menu, index, code) && baked_art_has(code, IMAGE_BOXART_FRONT));
         plain_entry = NULL;
         if (back_plain) {
             int bw = back_from[2] - back_from[0], bh = back_from[3] - back_from[1];

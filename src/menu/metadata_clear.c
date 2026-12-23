@@ -8,6 +8,7 @@
 
 #include "baked_art.h"
 #include "baked_meta.h"
+#include "carousel_art.h"
 #include "fonts.h"
 #include "game_index.h"
 #include "games_ui.h"
@@ -182,6 +183,9 @@ static void clear (menu_t *menu) {
     }
     baked_meta_forget();        /* the descriptions it kept may be the ones just moved */
     back_to_covers = (moved > 0);
+    if (moved > 0) {
+        carousel_art_reset();   /* the covers kept while Game info is open: this one's picture is gone */
+    }
     if (moved == file_count) {
         tell("Moved %d file%s to\nmenu/trash/%s.\n\nFind Missing Metadata lists the game\nagain, for the Companion to fill in.%s",
              moved, (moved == 1) ? "" : "s", stamp,

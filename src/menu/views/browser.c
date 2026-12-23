@@ -3104,6 +3104,7 @@ static void draw (menu_t *menu, surface_t *d) {
 
 
 void view_browser_init (menu_t *menu) {
+    if (menu->browser.reload || !menu->browser.valid) carousel_art_reset(); // covers kept while Game info was open: the list they belong to is read again
     if (menu->browser.reload || !menu->browser.valid) games_list_drop(); // something changed (Settings, a profile, the Games folders): read the Games list afresh
     games_ui_set_origin(MENU_MODE_BROWSER); // where B on a game's info screen comes back to
     if (menu->browser.select_file) tabs_browser_show_folders(true); // being sent to a particular file: that is the Folders tab's job
@@ -3198,7 +3199,7 @@ void view_browser_display (menu_t *menu, surface_t *display) {
     if (!folders_tab && !simple_mode_on() && menu->next_mode == MENU_MODE_BROWSER) folder_hint_update(menu); // then, once: other folders with games the Games tab doesn't show?
     if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER) dd_pair_after_draw(menu, menu->browser.entry); // a disk's ID, for "With ..." on its panel
 
-    if (menu->next_mode != MENU_MODE_BROWSER) carousel_art_reset(); // free the cover before another screen loads its own
+    if (menu->next_mode != MENU_MODE_BROWSER) carousel_art_leave(menu); // free the covers before another screen loads its own, or keep them while Game info is open
     if (menu->next_mode != MENU_MODE_BROWSER) collections_ui_free();
     if (menu->next_mode != MENU_MODE_BROWSER && menu->next_mode != MENU_MODE_HISTORY && menu->next_mode != MENU_MODE_FAVORITE) folder_memory_flush(); // not for a tab switch: saved after a rest instead
     if (menu->next_mode != MENU_MODE_BROWSER) game_facts_reset(); // favorites may change while away

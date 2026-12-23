@@ -40,6 +40,8 @@
    stepping through the row only the selected cover's art is fetched. */
 #define SIDE_SETTLE_TIME_MS (700)
 #define INDEX_SAVE_REST_MS  (3000)
+/* The covers stay while Game info is open if this much is still free for it (its clip, logo and manual). */
+#define KEEP_MIN_FREE       (2048 * 1024)
 
 /* The selected cover plus two either side; or a grid's covers and the rows near them (cover_grid.h). */
 #define ROW_SLOTS           (5)
@@ -1122,12 +1124,23 @@ bool carousel_art_draw_side_box (menu_t *menu, int index, int x0, int y0, int w,
 
 /* ---------- the cache ---------- */
 
-void carousel_art_reset (void) {
+static void let_go (bool keep_covers) {
     video_preview_fill_size(0, 0);  /* no box to fill now */
     edges_clear();
     cart_back_free();
+    int kept = 0;
     for (int i = 0; i < SLOT_COUNT; i++) {
-        slot_clear(&slots[i]);
+        /* Not one still unpacking (Game info needs the decoder), nor the selected box if it shows its back. */
+        bool keep = keep_covers && slots[i].used && !slots[i].card_pending && !(slots[i].art && slots[i].art->loading)
+            && !(side != IMAGE_BOXART_FRONT && slots[i].index == center_index);
+        if (keep) {
+            kept++;
+        } else {
+            slot_clear(&slots[i]);
+        }
+    }
+    if (keep_covers) {
+        debugf("covers: %d kept while Game info is open\n", kept);
     }
     center_index = -1;
     center_entry = NULL;
@@ -1137,7 +1150,18 @@ void carousel_art_reset (void) {
     game_index_flush();     /* leaving the covers: save what was learned about the games */
     cover_clip_reset();
     carousel_art_clip_free();
-    cover_shelf_reset();
+    if (!keep_covers) {
+        cover_shelf_reset();    /* the spines stay with the covers */
+    }
+}
+
+void carousel_art_reset (void) {
+    let_go(false);
+}
+
+void carousel_art_leave (menu_t *menu) {
+    bool info = menu->next_mode == MENU_MODE_LOAD_ROM || menu->next_mode == MENU_MODE_LOAD_DISK || menu->next_mode == MENU_MODE_LOAD_EMULATOR;
+    let_go(info && is_memory_expanded() && memory_free_for(KEEP_MIN_FREE));
 }
 
 static bool load_at_once = false;   /* carousel_art_load_now() */
