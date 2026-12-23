@@ -20,6 +20,7 @@
 #include "game_index.h"
 #include "cover_list.h"
 #include "cover_grid.h"
+#include "cover_shelf.h"
 #include "dd_pair.h"
 #include "menu_features.h"
 #include "path.h"
@@ -1136,10 +1137,17 @@ void carousel_art_reset (void) {
     game_index_flush();     /* leaving the covers: save what was learned about the games */
     cover_clip_reset();
     carousel_art_clip_free();
+    cover_shelf_reset();
 }
 
 void carousel_art_update (menu_t *menu, bool side_covers) {
     art_menu = menu;
+    const bool shelf = cover_shelf_on() && !attract_showcase();     /* the shelf: only the selected cover; its spines are cover_shelf.c's */
+    if (shelf) {
+        side_covers = false;
+    } else {
+        cover_shelf_reset();
+    }
 
     if (!features_enabled(FEATURE_COVER_ART) || cover_list_current(menu)->entries <= 0 || cover_list_current(menu)->selected < 0) {
         carousel_art_reset();
@@ -1300,11 +1308,14 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     }
 
     flip_update(menu);
-    if (!grid) {
-        edges_update(menu, now);    /* a grid's covers are flat */
+    if (!grid && !shelf) {
+        edges_update(menu, now);    /* a grid's covers are flat, and the shelf's cover */
     }
-    if (!started_one && !grid) {
+    if (!started_one && !grid && !shelf) {
         slot_tops_update(menu);     /* not with a cover's start: the two together ran the frame late */
+    }
+    if (shelf && !started_one) {
+        cover_shelf_update(menu);   /* a spine, once the cover is in */
     }
 
     /* Also saved once the selection has rested a while, in case the console

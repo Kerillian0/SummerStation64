@@ -24,6 +24,7 @@
 typedef enum {
     COVER_LAYOUT_ROW,       /**< one row, the selected cover large in the middle (the default) */
     COVER_LAYOUT_GRID,
+    COVER_LAYOUT_SHELF,     /**< spines on a shelf, the selected box pulled out (cover_shelf.h) */
     COVER_LAYOUT_COUNT
 } cover_layout_t;
 

@@ -104,6 +104,7 @@ SRCS = \
 	menu/showcase.c \
 	menu/simple_pick.c \
 	menu/sound.c \
+	menu/cover_shelf.c \
 	menu/shrink_wrap.c \
 	menu/retro_compat.c \
 	menu/retro_compat_parse.c \

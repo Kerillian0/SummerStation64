@@ -13,6 +13,7 @@
 #include "cover_list.h"
 #include "cover_grid.h"
 #include "cover_grid_move.h"
+#include "cover_shelf.h"
 #include "hidden_games.h"
 #include "cover_row.h"
 #include "fonts.h"
@@ -109,14 +110,15 @@ int cover_row_process (menu_t *menu) {
         return -1;
     }
 
-    int grid_rows = cover_grid_on() ? controls_grid_rows(menu) : 0;
+    int grid_rows = (cover_grid_on() || cover_shelf_on()) ? controls_grid_rows(menu) : 0;
     if (controls_consume_flip_request() && carousel_art_flip()) {
         sound_play_effect(SFX_CURSOR);
     }
 
     /* controls_remap_tabs() has turned left/right into "up" and "down". */
     bool wrap = menu->settings.wrap_file_list_scrolling && row.entries > 1;
-    int to = cover_grid_step(row.selected, row.entries, grid_rows, wrap);
+    int to = cover_shelf_on() ? cover_grid_step_by(row.selected, row.entries, grid_rows, wrap, COVER_SHELF_SPINES)
+        : cover_grid_step(row.selected, row.entries, grid_rows, wrap);
     if (to != row.selected) {
         row.selected = to;      /* a grid: up or down a row, or a page */
         sound_play_effect(SFX_CURSOR);

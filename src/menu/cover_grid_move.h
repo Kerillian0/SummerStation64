@@ -20,6 +20,9 @@
  */
 int cover_grid_step (int selected, int entries, int rows, bool wrap);
 
+/** The same with `columns` across (the shelf: a shelf of spines is one row). */
+int cover_grid_step_by (int selected, int entries, int rows, bool wrap, int columns);
+
 /** The first row in view once entry `selected` is, when row `top` was first: it moves no more than it has to. */
 int cover_grid_top (int selected, int entries, int top);
 

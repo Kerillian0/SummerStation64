@@ -65,6 +65,7 @@
 #include "../simple_pick.h"
 #include "../showcase.h"
 #include "../cover_grid_move.h"
+#include "../cover_shelf.h"
 #include "../carousel.h"
 #include "../tabs.h"
 #include "../memory_note.h"
@@ -1884,7 +1885,7 @@ static void process (menu_t *menu) {
     }
 
     controls_remap_tabs(menu, !folders_tab); // Games: left/right scroll the covers. Folders: up/down move down the list. L/R tabs, Z options
-    int grid_rows = (!folders_tab && cover_grid_on()) ? controls_grid_rows(menu) : 0; // a grid: up and down are a row, C-left and C-right a page
+    int grid_rows = (!folders_tab && (cover_grid_on() || cover_shelf_on())) ? controls_grid_rows(menu) : 0; // a grid: up and down are a row, C-left and C-right a page; the shelf: a shelf
     if (!folders_tab && controls_consume_flip_request() && carousel_art_flip()) sound_play_effect(SFX_CURSOR); // up/down: turn the box over
     int filter_step = controls_consume_filter_step();
     if (!folders_tab && filter_step && games_filter_step(menu, filter_step)) sound_play_effect(SFX_CURSOR); // C-up/C-down: All, USA, Japan, Europe, 64DD, Hacks, Party
@@ -1894,7 +1895,9 @@ static void process (menu_t *menu) {
     int scroll_speed = menu->actions.go_fast ? 10 : 1;
 
     if (menu->browser.entries > 1) {
-        int grid_to = cover_grid_step(menu->browser.selected, menu->browser.entries, grid_rows, menu->settings.wrap_file_list_scrolling);
+        int grid_to = cover_shelf_on()
+            ? cover_grid_step_by(menu->browser.selected, menu->browser.entries, grid_rows, menu->settings.wrap_file_list_scrolling, COVER_SHELF_SPINES)
+            : cover_grid_step(menu->browser.selected, menu->browser.entries, grid_rows, menu->settings.wrap_file_list_scrolling);
         if (grid_to != menu->browser.selected) {
             menu->browser.selected = grid_to;
             sound_play_effect(SFX_CURSOR);
@@ -2051,6 +2054,10 @@ static float cover_size_k (void) {
 void carousel_middle (int *center_x, int *center_y, int *w, int *h) {
     if (cover_grid_on()) {
         cover_grid_selected_place(center_x, center_y, w, h);
+        return;
+    }
+    if (cover_shelf_on()) {
+        cover_shelf_selected_place(center_x, center_y, w, h);
         return;
     }
     *center_x = DISPLAY_CENTER_X;
@@ -2376,6 +2383,15 @@ void carousel_draw (menu_t *menu) {
         drawn_moving = false;
         drawn_center = (carousel_box_t) { 10000, 10000, -10000, -10000 };
         carousel_panel_draw(menu);
+        return;
+    }
+    if (cover_shelf_on()) {
+        // The shelf (cover_shelf.h): the pulled-out box and its facts stand in for the title panel.
+        cover_shelf_draw(menu, 255 - carousel_dark);
+        carousel_dark = 0;
+        drawn_count = 0;
+        drawn_moving = false;
+        drawn_center = (carousel_box_t) { 10000, 10000, -10000, -10000 };
         return;
     }
     cover_deal_start(menu); // the first time: the covers will deal in, and back from a game its cover is selected (cover_deal.h)

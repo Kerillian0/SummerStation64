@@ -6,12 +6,16 @@
 #include "cover_grid_move.h"
 
 int cover_grid_step (int selected, int entries, int rows, bool wrap) {
-    if (entries <= 0 || selected < 0 || selected >= entries) {
+    return cover_grid_step_by(selected, entries, rows, wrap, COVER_GRID_COLUMNS);
+}
+
+int cover_grid_step_by (int selected, int entries, int rows, bool wrap, int columns) {
+    if (entries <= 0 || selected < 0 || selected >= entries || columns < 1) {
         return selected;
     }
-    int column = selected % COVER_GRID_COLUMNS;
-    int row = selected / COVER_GRID_COLUMNS;
-    int last = (entries - 1) / COVER_GRID_COLUMNS;
+    int column = selected % columns;
+    int row = selected / columns;
+    int last = (entries - 1) / columns;
 
     if (rows > 0) {
         if (row == last) {
@@ -26,7 +30,7 @@ int cover_grid_step (int selected, int entries, int rows, bool wrap) {
             row = (row + rows > 0) ? row + rows : 0;
         }
     }
-    int to = row * COVER_GRID_COLUMNS + column;
+    int to = row * columns + column;
     return (to < entries) ? to : entries - 1;
 }
 

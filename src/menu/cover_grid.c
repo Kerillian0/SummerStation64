@@ -70,7 +70,7 @@ static int back_from[4];
 static uint64_t back_since = 0;
 
 const char *cover_grid_layout_name (int value) {
-    return (value == COVER_LAYOUT_ROW) ? "Row" : (value == COVER_LAYOUT_GRID) ? "Grid" : "";
+    return (value == COVER_LAYOUT_ROW) ? "Row" : (value == COVER_LAYOUT_GRID) ? "Grid" : (value == COVER_LAYOUT_SHELF) ? "Shelf" : "";
 }
 
 bool cover_grid_on (void) {
