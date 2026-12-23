@@ -1,5 +1,6 @@
 #include <ctype.h>
 #include "datel_codes.h"
+#include "folder_index.h" // SummerStation64
 #include <string.h>
 #include <libdragon.h> // only included for debugf
 #include <sys/stat.h>
@@ -288,6 +289,7 @@ void load_cheats_from_file(char *path) {
 void save_cheats_to_file(char *path) {
 
     FILE *f = fopen(path, "w");
+    folder_index_changed(path); // SummerStation64: perhaps a new file (folder_index.h)
     if (!f) {
         debugf("Cheat Editor: Failed to open file for writing: %s\n", path);
         return;

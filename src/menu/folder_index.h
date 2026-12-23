@@ -32,6 +32,19 @@
  */
 bool folder_index_read (const char *path, void *out, uint32_t bytes);
 
+/**
+ * Is this file surely not on the card? Looking for a file that isn't there
+ * makes the card read its whole folder; Game info asks for half a dozen
+ * beside every game (settings, details, cheats).
+ * @return true only when its folder was read to the end and has no such
+ *         file; false when it is there, or can't be told: look for it by name.
+ */
+bool folder_index_missing (const char *path);
+
+/** A file was made or renamed: forget what its folder held. Call it after
+    writing anything beside a game. */
+void folder_index_changed (const char *path);
+
 /** Forget every folder read (the game list was read again). games_filter.c calls it. */
 void folder_index_forget (void);
 

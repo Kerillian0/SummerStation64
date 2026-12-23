@@ -1185,7 +1185,7 @@ static void load_rom_meta_from_file (path_t *path, rom_info_t *rom_info) {
     debugf("[META] load_rom_meta_from_file: looking for '%s'\n", meta_path_str);
     
     // Try to load as ZIP file first (handles .meta files that are ZIP archives)
-    if (load_metadata_from_zip_file(meta_path_str, rom_info)) {
+    if (!folder_index_missing(meta_path_str) && load_metadata_from_zip_file(meta_path_str, rom_info)) { // SummerStation64: folder_index.h
         debugf("[META] load_rom_meta_from_file: loaded as ZIP file\n");
         path_free(rom_info_meta_path);
         return;
@@ -1198,11 +1198,12 @@ static void load_rom_meta_from_file (path_t *path, rom_info_t *rom_info) {
     meta_path_str = path_get(rom_info_meta_path);
 
     char baked_meta[40];
-    if (!file_exists(path_get(rom_info_meta_path)) && baked_meta_path(rom_info->game_code, baked_meta, sizeof(baked_meta))) {
+    bool beside = !folder_index_missing(meta_path_str) && file_exists(path_get(rom_info_meta_path)); // SummerStation64: asked once
+    if (!beside && baked_meta_path(rom_info->game_code, baked_meta, sizeof(baked_meta))) {
         path_free(rom_info_meta_path);
         rom_info_meta_path = path_create(baked_meta);  // baked into the menu file (baked_meta.c)
         meta_path_str = path_get(rom_info_meta_path);
-    } else if (!file_exists(path_get(rom_info_meta_path))) {
+    } else if (!beside) {
         debugf("[META] load_rom_meta_from_file: metadata.ini not found at '%s'\n", meta_path_str);
         // If that file does not exist, fall back to the shared metadata database using the
         // game code (or homebrew title), matching how boxart/metadata images are resolved.
@@ -1565,7 +1566,7 @@ static void load_rom_config_from_file (path_t *path, rom_info_t *rom_info) {
 
     path_ext_replace(rom_info_path, "ini");
 
-    ini_t *rom_config_ini = ini_load(path_get(rom_info_path));
+    ini_t *rom_config_ini = folder_index_missing(path_get(rom_info_path)) ? NULL : ini_load(path_get(rom_info_path)); // SummerStation64: no search for a file that isn't there
 
     rom_info->boot_override.cic = false;
     rom_info->boot_override.save = false;
@@ -1619,7 +1620,9 @@ static rom_err_t save_rom_config_setting_to_file (path_t *path, const char *type
     bool empty = ini_is_empty(rom_config_ini);
 
     if (!empty) {
-        if (!ini_save(rom_config_ini, path_get(rom_info_path))) {
+        bool saved = ini_save(rom_config_ini, path_get(rom_info_path));
+        folder_index_changed(path_get(rom_info_path)); // SummerStation64: perhaps a new file (folder_index.h)
+        if (!saved) {
             path_free(rom_info_path);
             ini_free(rom_config_ini);
             return ROM_ERR_SAVE_IO;
@@ -1762,6 +1765,7 @@ rom_err_t rom_config_load (path_t *path, rom_info_t *rom_info) {
     
     debugf("[META] rom_config_load: starting for '%s'\\n", path_get(path));
 
+    if (!folder_index_read(path_get(path), &rom_header, sizeof(rom_header))) { // SummerStation64: as in rom_info_load_basic
     if ((f = fopen(path_get(path), "rb")) == NULL) {
         debugf("rom_config_load: can't open %s: %s (errno %d)\n", path_get(path), strerror(errno), errno); // SummerStation64: why, in the log
         return ROM_ERR_NO_FILE;
@@ -1773,6 +1777,7 @@ rom_err_t rom_config_load (path_t *path, rom_info_t *rom_info) {
     }
     if (fclose(f)) {
         return ROM_ERR_LOAD_IO;
+    }
     }
 
     fix_rom_header_endianness(&rom_header, rom_info);

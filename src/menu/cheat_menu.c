@@ -9,6 +9,7 @@
 #include <libdragon.h>
 
 #include "cheat_menu.h"
+#include "folder_index.h"
 #include "cheat_ready.h"
 #include "cheat_text.h"
 #include "path.h"
@@ -36,7 +37,7 @@ static bool path_with (const char *rom_path, const char *ending, char *out, size
     path_ext_replace(p, (char *) ending);
     snprintf(out, size, "%s", path_get(p));
     path_free(p);
-    return file_exists(out);
+    return !folder_index_missing(out) && file_exists(out);
 }
 
 bool cheat_menu_available (const char *rom_path) {
@@ -115,6 +116,7 @@ static void save (menu_t *menu, const cheat_item_t *items, int items_count, cons
             cheat_text_write(lines, line_count, cheats, cheat_count, items, items_count, must, out, size + 1);
             ok = (fwrite(out, 1, size, f) == size);
             ok = (fclose(f) == 0) && ok && safe_file_replace(temp, file_path);
+            folder_index_changed(file_path);    /* perhaps a new file */
         }
         free(out);
     }

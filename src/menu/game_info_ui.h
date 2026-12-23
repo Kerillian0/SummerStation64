@@ -43,6 +43,7 @@ typedef struct {
     bool clear_rdram;           /**< "clear memory before start" switched on */
     bool front_picture;         /**< the picture being shown is the front cover */
     sprite_t *logo;             /**< the game's title logo, drawn in the name's place, or NULL */
+    bool logo_coming;           /**< the logo is still being read: its place stays empty, not the name for a moment */
     const char *clip;           /**< the game's preview clip (video_preview.h), or NULL */
 } game_info_view_t;
 

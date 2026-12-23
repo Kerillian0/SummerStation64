@@ -232,7 +232,9 @@ static void backdrop_update (const char *key_path, surface_t *image, bool front_
     }
 
     if (!backdrop.buffer && image && front_picture) {
+        uint32_t began = get_ticks_ms();
         backdrop_make(image);
+        debugf("Game info: backdrop and ring colour in %d ms\n", (int) (get_ticks_ms() - began));
     }
 }
 
@@ -1152,7 +1154,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
 
     if (view->logo) {
         draw_logo(view->logo);
-    } else {
+    } else if (!view->logo_coming) {
         draw_title(view->name);
     }
 

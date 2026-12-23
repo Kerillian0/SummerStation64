@@ -742,13 +742,31 @@ static bool own_code_art (menu_t *menu) {
 
 /* The game's title logo, shown in its name's place: logo.sprite from
    scripts/fetch_logos.py, beside the box art (the region's own folder, then
-   the one for every region). Read once, when the screen opens. */
+   the one for every region). Reading one whole took 40-60 ms, a visible hitch
+   on every press of A, mostly in looking for it, so it is found in one frame
+   and read in the next once the page is up (late_poll()), then the clip is
+   looked for. Read it whole: unpacked in pieces it took 350-600 ms. */
 #define LOGO_FILE           "logo.sprite"
 #define LOGO_MAX_BYTES      (128 * 1024)    // read whole into memory; fetch_logos.py makes them at most 288 x 78, about 88 KB
 #define LOGO_RESERVE_BYTES  (256 * 1024)    // left for the rest of the menu
 static sprite_t *logo = NULL;
 
+static enum { LATE_DONE, LATE_FIRST_FRAME, LATE_FIND_LOGO, LATE_READ_LOGO, LATE_FIND_CLIP } late = LATE_DONE;
+static FILE *logo_file = NULL;              // found, not read yet
+static int logo_size = 0;
+static uint32_t late_began, late_longest;   // for the log
+static int late_steps;
+
+static void logo_read_end (void) {
+    if (logo_file) {
+        fclose(logo_file);
+        logo_file = NULL;
+    }
+}
+
 static void logo_free (void) {
+    logo_read_end();
+    late = LATE_DONE;
     if (logo) {
         rspq_wait(); // nothing may still be drawing from it
         sprite_free(logo);
@@ -756,7 +774,8 @@ static void logo_free (void) {
     }
 }
 
-static void logo_load (menu_t *menu) {
+// Find it and open it: logo_file is set if there is one to read.
+static void logo_open (menu_t *menu) {
     const char *code = menu->load.rom_info.game_code;
     for (int i = 0; i < 4; i++) {
         char c = code[i];
@@ -774,22 +793,76 @@ static void logo_load (menu_t *menu) {
             snprintf(path, sizeof(path), "%s%smenu/metadata/%c/%c/%c/" LOGO_FILE, prefix, slash, code[0], code[1], code[2]);
         }
         struct stat st;
-        if (stat(path, &st) != 0 || !S_ISREG(st.st_mode)) {
+        logo_file = fopen(path, "rb"); // opened at once: each look for it by name costs several ms
+        if (!logo_file) {
             continue;
         }
-        if (st.st_size > LOGO_MAX_BYTES) {
+        setbuf(logo_file, NULL);
+        if (fstat(fileno(logo_file), &st) != 0 || st.st_size <= 0 || st.st_size > LOGO_MAX_BYTES) {
             debugf("Load ROM: %s is too big for a title logo\n", path);
+            logo_read_end();
             return;
         }
+        logo_size = (int) st.st_size;
         // The loader stops the whole menu if it can't get memory.
         heap_stats_t heap;
         sys_get_heap_stats(&heap);
         if ((heap.total - heap.used) < (int) st.st_size + LOGO_RESERVE_BYTES) {
             memory_note_cut(MEMORY_CUT_TITLE_LOGO);
+            logo_read_end();
             return;
         }
-        logo = sprite_load(path);
         return;
+    }
+}
+
+static void logo_read (void) {
+    void *buffer = asset_loadf(logo_file, &logo_size);
+    logo = sprite_load_buf(buffer, logo_size);
+    logo->flags |= SPRITE_FLAGS_OWNEDBUFFER; // sprite_free frees the buffer
+    logo_read_end();
+}
+
+// What the page can do without at first, one step a frame after it is drawn.
+static void late_poll (menu_t *menu) {
+    uint32_t began = get_ticks_ms();
+    switch (late) {
+        case LATE_DONE:
+            return;
+        case LATE_FIRST_FRAME: // busy enough by itself
+            late = LATE_FIND_LOGO;
+            late_began = began;
+            late_longest = 0;
+            late_steps = 0;
+            return;
+        case LATE_FIND_LOGO:
+            if (!own_code_art(menu)) {
+                late = LATE_DONE; // neither would be this game's
+                return;
+            }
+            logo_open(menu);
+            late = logo_file ? LATE_READ_LOGO : LATE_FIND_CLIP;
+            break;
+        case LATE_READ_LOGO:
+            logo_read();
+            late = LATE_FIND_CLIP;
+            break;
+        case LATE_FIND_CLIP:
+            if (!video_preview_find(menu->storage_prefix, menu->load.rom_info.game_code, clip_path, sizeof(clip_path))) {
+                clip_path[0] = '\0'; // no clip: the cover stays, as it always did
+            }
+            video_preview_carry_on(clip_path); // the clip its cover was playing goes on from where it was (cover_clip.h)
+            late = LATE_DONE;
+            break;
+    }
+    uint32_t took = get_ticks_ms() - began;
+    debugf("Game info: step %d after the page, %d ms\n", ++late_steps, (int) took);
+    if (took > late_longest) {
+        late_longest = took;
+    }
+    if (late == LATE_DONE) {
+        debugf("Game info: logo %s, clip %s, %d ms after the page in %d steps, the longest %d ms\n", logo ? "read" : "none",
+            clip_path[0] ? "found" : "none", (int) (get_ticks_ms() - late_began), late_steps, (int) late_longest);
     }
 }
 
@@ -1243,6 +1316,7 @@ static void draw (menu_t *menu, surface_t *d) {
             .clear_rdram = menu->load.rom_info.settings.clear_rdram_enabled,
             .front_picture = (current_metadata_image_index == 0),
             .logo = logo,
+            .logo_coming = !logo && (late == LATE_FIRST_FRAME || late == LATE_FIND_LOGO || late == LATE_READ_LOGO),
             .clip = (clip_path[0] && clip_rested()) ? clip_path : NULL,
         });
 #else
@@ -1382,6 +1456,8 @@ static void load (menu_t *menu) {
     debugf("Load ROM: load function called\n");
     manual_reader_close(); // the game is about to go over its cart memory
     video_preview_stop(); // its memory and the RSP back before the game is loaded
+    logo_read_end(); // started before its logo was all there
+    late = LATE_DONE;
     save_backup_before_launch(menu); // keep a copy of the save as it is before this session
     cart_load_err_t err;
     if (game_start_load_begin()) { // the cartridge goes into the console as it loads (game_start.h)
@@ -1518,6 +1594,7 @@ void view_load_rom_init (menu_t *menu) {
     show_expansion_pak_warning = false;
 
     debugf("Load ROM: loading ROM info from %s\n", path_get(menu->load.rom_path));
+    uint32_t opened_at = get_ticks_ms(); // how long each part of opening takes, for the log
     rom_err_t err = rom_config_load(menu->load.rom_path, &menu->load.rom_info);
     if (err != ROM_OK) {
         rom_info_free_meta(&menu->load.rom_info);
@@ -1540,6 +1617,7 @@ void view_load_rom_init (menu_t *menu) {
         menu_show_error(menu, "ROM metadata was skipped\nmetadata.ini exceeds size limit");
     }
 
+    uint32_t details_at = get_ticks_ms();
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     if (!menu->settings.rom_autoload_enabled) {
 #endif
@@ -1549,6 +1627,7 @@ void view_load_rom_init (menu_t *menu) {
 #ifdef FEATURE_AUTOLOAD_ROM_ENABLED
     }
 #endif
+    uint32_t cover_at = get_ticks_ms();
     has_cheat_file = cheat_menu_available(path_get(menu->load.rom_path));
     cheats_to_add = launch ? 0 : cheat_add_available(menu);
     game_info_tabs_open(); // the rows filled again; the tab shown stays (game_info_tabs.h)
@@ -1566,15 +1645,11 @@ void view_load_rom_init (menu_t *menu) {
     logo_free(); // back from the cheat code editor, which doesn't close this screen
     passing = launch && !rom_requires_missing_expansion_pak(menu);
     passing_since = get_ticks_ms();
-    bool own_art = !passing && own_code_art(menu); // its logo and clip would never be seen
-    if (own_art) {
-        logo_load(menu);
-    }
-    if (!own_art || !video_preview_find(menu->storage_prefix, menu->load.rom_info.game_code, clip_path, sizeof(clip_path))) {
-        clip_path[0] = '\0';   // no clip: the cover stays, as it always did
-    }
-    video_preview_carry_on(clip_path); // the clip its cover was playing goes on from where it was (cover_clip.h)
+    clip_path[0] = '\0';
+    late = passing ? LATE_DONE : LATE_FIRST_FRAME; // its logo and clip, once the page is up (passing: they would never be seen)
     clip_rest_from = get_ticks_ms(); // the box first
+    debugf("Game info: opened in %d ms (details %d, cover %d, tabs %d)\n", (int) (get_ticks_ms() - opened_at),
+        (int) (details_at - opened_at), (int) (cover_at - details_at), (int) (get_ticks_ms() - cover_at));
 
     if (passing) {
         menu->load_pending.rom_file = true;
@@ -1593,8 +1668,15 @@ void view_load_rom_display (menu_t *menu, surface_t *display) {
         bar = !game_start_begin(menu, boxart);
     }
 
+    uint32_t draw_began = get_ticks_ms();
     draw(menu, display);
+    if (late == LATE_FIRST_FRAME) {
+        debugf("Game info: first frame drawn in %d ms\n", (int) (get_ticks_ms() - draw_began));
+    }
     if (!passing) {
+        if (!game_start_opening() && !menu->load_pending.rom_file) {
+            late_poll(menu); // the title logo and the clip, a step a frame
+        }
         save_peek_poll(menu); // the save and the game's icons, after the first frame is up
         game_info_box_poll(); // the box's pictures, one a frame
         if (!game_start_opening() && !menu->load_pending.rom_file) {

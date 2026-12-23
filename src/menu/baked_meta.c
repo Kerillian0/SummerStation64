@@ -11,6 +11,7 @@
 
 #include "baked_meta.h"
 #include "baked_art.h"
+#include "folder_index.h"
 
 bool baked_meta_path (const char *game_code, char *path, size_t size) {
     if (!game_code) {
@@ -95,7 +96,7 @@ const char *baked_meta_own_description (const char *rom_path, const char *long_d
         int stem = (dot && (!slash || dot > slash)) ? (int) (dot - rom_path) : (int) strlen(rom_path);
         snprintf(path, sizeof(path), "%.*s.description.txt", stem, rom_path);
     }
-    own_text = read_text(path);
+    own_text = folder_index_missing(path) ? NULL : read_text(path);     /* no search of a big folder for a file that isn't there */
     if (own_text) {
         debugf("own description: %s\n", path);
     }

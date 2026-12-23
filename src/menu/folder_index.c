@@ -32,6 +32,7 @@ typedef struct {
     spot_t *spots;      /* sorted by hash */
     int count;
     uint32_t used;      /* when it was last asked for */
+    bool complete;      /* read to its end: a name not in it isn't in the folder */
     bool checked;       /* its first read matched the file opened by name */
 } folder_t;
 
@@ -40,7 +41,11 @@ static folder_t folders[FOLDERS];
 static uint32_t hash_of (const char *s, size_t length) {
     uint32_t h = 2166136261u;
     for (size_t i = 0; i < length; i++) {
-        h = (h ^ (unsigned char) s[i]) * 16777619u;
+        unsigned char c = (unsigned char) s[i];
+        if (c >= 'A' && c <= 'Z') {
+            c += 'a' - 'A';     /* the card's file names ignore case */
+        }
+        h = (h ^ c) * 16777619u;
     }
     return h ? h : 1;
 }
@@ -131,7 +136,14 @@ static bool folder_read (folder_t *f, const char *folder, uint32_t hash) {
     f->fs_id = dir.obj.fs->id;
     int room = 0, unknown = 0;
     FILINFO info;
-    while (f_readdir(&dir, &info) == FR_OK && info.fname[0] && f->count < MOST_FILES) {
+    while (f_readdir(&dir, &info) == FR_OK) {
+        if (!info.fname[0]) {
+            f->complete = true;
+            break;
+        }
+        if (f->count == MOST_FILES) {
+            break;
+        }
         if (info.fattrib & AM_DIR) {
             continue;
         }
@@ -189,6 +201,43 @@ static folder_t *folder_for (const char *folder, size_t length) {
     return oldest;
 }
 
+/* How much of a file's path is its folder: "sd:/" for the top of the card. */
+static size_t folder_part (const char *path, const char *slash) {
+    return (slash == path + 3) ? 4 : (size_t) (slash - path);
+}
+
+bool folder_index_missing (const char *path) {
+    const char *slash = strrchr(path, '/');
+    if (!slash || strncmp(path, "sd:/", 4) != 0) {
+        return false;
+    }
+    const char *name = slash + 1;
+    for (const char *c = name; *c; c++) {
+        if ((unsigned char) *c >= 0x80 || *c == '~') {
+            return false;   /* accents, or perhaps a file's short name: the card's own search decides */
+        }
+    }
+    folder_t *f = folder_for(path, folder_part(path, slash));
+    if (!f || !f->complete || f->fs->fs_type == 0 || f->fs->id != f->fs_id) {
+        return false;
+    }
+    spot_t want = { .hash = hash_of(name, strlen(name)) };
+    return f->count == 0 || !bsearch(&want, f->spots, f->count, sizeof(spot_t), by_hash);
+}
+
+void folder_index_changed (const char *path) {
+    const char *slash = strrchr(path, '/');
+    if (!slash || strncmp(path, "sd:/", 4) != 0) {
+        return;
+    }
+    uint32_t hash = hash_of(path, folder_part(path, slash));
+    for (int i = 0; i < FOLDERS; i++) {
+        if (folders[i].hash == hash) {
+            folder_free(&folders[i]);
+        }
+    }
+}
+
 bool folder_index_read (const char *path, void *out, uint32_t bytes) {
     static uint8_t buffer[MOST_BYTES] __attribute__((aligned(16)));
     const char *slash = strrchr(path, '/');
@@ -227,6 +276,7 @@ bool folder_index_read (const char *path, void *out, uint32_t bytes) {
         if (!same) {
             debugf("folder index: CHECK FAILED for %s: its folder is read by name again\n", path);
             f->count = 0;
+            f->complete = false;
             return false;
         }
         f->checked = true;

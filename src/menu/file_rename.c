@@ -15,6 +15,7 @@
 #include "dd_pair.h"
 #include "dump_check.h"
 #include "file_rename.h"
+#include "folder_index.h"
 #include "game_facts.h"
 #include "game_status.h"
 #include "game_index.h"
@@ -43,7 +44,10 @@ static int64_t file_size = 0;
 static const char *const beside[] = { ".sav", ".ini", ".meta", ".metadata.ini", ".datel", ".datel.txt" };
 
 static bool rename_on_card (const char *from, const char *to) {
-    return f_rename(strip_fs_prefix((char *) from), strip_fs_prefix((char *) to)) == FR_OK;
+    bool moved = f_rename(strip_fs_prefix((char *) from), strip_fs_prefix((char *) to)) == FR_OK;
+    folder_index_changed(from);
+    folder_index_changed(to);
+    return moved;
 }
 
 /* One file or folder named after the game, if it is there and the new name is free. */
