@@ -196,7 +196,7 @@ a Put the games in a Games folder and add the Retro tab in Settings > Games > Ta
 
 topic Trouble
 q The menu says "Watchdog timeout".
-a The cart has to read the whole menu file within five seconds. Since v0.5 it's about 3 MB, the art being in menu/art.pak; an older menu with the art inside is ten times that, so update.
+a The cart has to read the whole menu file within five seconds. Since v0.5 it's only a few MB, the art being in menu/art.pak; an older menu with the art inside is ten times that, so update.
 a Still happening? The card may be fragmented or badly formatted: back it up, reformat it (FAT32 or exFAT), and copy everything back.
 q A game won't start.
 a Some games need the Expansion Pak (Majora's Mask, Donkey Kong 64, most of Perfect Dark); the menu warns first. Otherwise try another copy: an amber ? from Card Prep means it differs from the known good dump.

@@ -75,19 +75,23 @@ here.
 | | |
 |---|---|
 | 🎮 **Cover row** | Your games as 3D boxes or cartridges that hover; hold B to turn one round, or turn it over to see its back. Japanese and 64DD boxes keep their own shape. |
+| 🗃️ **Grid and Shelf** | Or nine covers at once, or 12 games standing on a shelf with their spines out. New games stay in shrink wrap until you play them. |
 | 🗂️ **Tabs** | Games, Favorites, Folders, Recent, Collections, Homebrew, Retro, Hacks, any one collection, or a folder of its own (a Utilities tab for tool ROMs), up to eight in the order you choose, each with a name of your own if you like. Games gathers games from as many folders as you like. |
 | ⭐ **Favorites** | Up to 50; add or remove one from any cover with Z, without opening Game info. |
 | 🔎 **Find a game** | Hold Z for a letter dial; filter by region, 64DD, hacks or party size; sort by name, recently played or added, release date or developer; or a random game. |
 | 📚 **Collections** | Series and multiplayer collections found by themselves, and your own, as cards; one cover per game with its hacks and other regions' copies underneath. |
 | 🕹️ **More than N64** | NES, SNES and Game Boy games on a Retro tab with their own box shapes; 64DD disks that start with their cartridge. |
-| 📁 **Files** | Rename any file on the console, with its save, backups, cheats, play time and everything else that goes by its name; the Folders tab keeps the full file browser. |
+| 📁 **Files** | Rename any file on the console, with its save, backups, cheats, play time and everything else that goes by its name; the Folders tab is the full file browser, with a panel that shows what's in a folder before you open it. |
+| 🔓 **Simple Mode** | For guests and kids: only the games you tick, A starts one at once, and nothing can be changed. |
 | ⚙️ **Settings** | START opens Settings at once, with the menu's information screens, the Controller Pak Manager and the clock inside; settings with many choices open a list. |
 | 📸 **Screenshots and clips** | Hold START (or L + R, for the 8BitDo mod kit) for a screenshot; record a clip of the menu and turn it into a GIF with the [Companion](https://kerillian0.github.io/SummerStation64/companion/#clips). |
 | 🏷️ **Badges** | Players, Expansion Pak, save found, Controller / Rumble / Transfer Pak, a Hack badge, and a ✓ for known good dumps (checked with [Card Prep](https://kerillian0.github.io/SummerStation64/companion/#prep)). |
-| 📖 **Game info** | The cover over a blurred copy of itself, a big title, genre, players and co-op/versus, times played, and the full description, scrolling. |
+| 📖 **Game info** | Tabs for the description, details, saves, your own notes, cheats and the manual, beside the game's floating 3D box or a big cover. |
+| 📕 **Game manuals** | Read a game's manual on the TV, with turning pages and zoom. [Card Prep](https://kerillian0.github.io/SummerStation64/companion/#prep) gets them onto your card. |
+| 🛠️ **ROM hacks** | The [Companion](https://kerillian0.github.io/SummerStation64/companion/#hacks) patches your own copy of a game, then gives the hack its own name, details and pictures. |
 | 🔤 **Title logos** | Game info shows the game's own logo in place of its name, from libretro's logo collection, fetched and sized for the screen with `scripts/fetch_logos.py`. |
 | 🎬 **Video previews** | A short clip of the game fades in over its cover on Game info and loops, decoded on the RSP in the menu's spare time so the menu keeps its 30 frames a second (Expansion Pak). Clips are made from any video with `scripts/make_preview_clip.py`. |
-| 🎯 **Cheats** | GameShark / Action Replay codes for 1,300+ games from the [Companion](https://kerillian0.github.io/SummerStation64/companion/#cheats), switched on and off from Game info (Expansion Pak). |
+| 🎯 **Cheats** | Up to 50 cheats each for 377 games built in, and GameShark / Action Replay codes for 1,300+ games from the [Companion](https://kerillian0.github.io/SummerStation64/companion/#cheats), switched on and off from Game info (Expansion Pak). |
 | 🎨 **Themes** | Six built-in themes, or your own made with the [Theme Maker](https://kerillian0.github.io/SummerStation64/companion/#themes) and shared with a short code. |
 | 💾 **Save backups** | Each start keeps the game's save from before, dated, five per game; "Restore save" brings one back. |
 | 🛡️ **Safe by design** | Safe mode (hold Z at power-on), safe settings saves, a friendly crash screen, and it leaves extras out instead of stopping when memory is short. |
@@ -97,7 +101,7 @@ here.
 
 Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two downloads:
 
-- **`sc64menu.n64`**: the menu, about 3 MB, with the game details
+- **`sc64menu.n64`**: the menu, about 4 MB, with the game details
   (descriptions, release dates, developers, players) built in. Copy it to
   the top folder of your SD card.
 - **Covers, Logos and Clips** (`.zip`): box art for most N64 games
@@ -109,7 +113,7 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
 
 > [!WARNING]
 > **"Watchdog timeout" at power-on?** The SummerCart64 gives the menu file 5
-> seconds to load. Since v0.5 it's about 3 MB (the box art is in its own
+> seconds to load. Since v0.5 it's only a few MB (the box art is in its own
 > file), which any card loads in time; an older menu with the art inside was
 > about 33 MB, so update. If it still happens, the card may be failing or
 > badly formatted: copy your files off, reformat it (FAT32 or exFAT, for
@@ -118,8 +122,8 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
 
 ## 📚 Documentation
 
-- **[Release notes and install guide](docs/RELEASE_NOTES_v0.6.md)**
-  ([v0.5](docs/RELEASE_NOTES_v0.5.md), [v0.4a](docs/RELEASE_NOTES_v0.4a.md), [v0.3c](docs/RELEASE_NOTES_v0.3c.md), [v0.3a](docs/RELEASE_NOTES_v0.3a.md), [v0.3](docs/RELEASE_NOTES_v0.3.md), [v0.2](docs/RELEASE_NOTES_v0.2.md), [v0.1](docs/RELEASE_NOTES_v0.1.md)): what's
+- **[Release notes and install guide](docs/RELEASE_NOTES_v0.7.md)**
+  ([v0.6](docs/RELEASE_NOTES_v0.6.md), [v0.5](docs/RELEASE_NOTES_v0.5.md), [v0.4a](docs/RELEASE_NOTES_v0.4a.md), [v0.3c](docs/RELEASE_NOTES_v0.3c.md), [v0.3a](docs/RELEASE_NOTES_v0.3a.md), [v0.3](docs/RELEASE_NOTES_v0.3.md), [v0.2](docs/RELEASE_NOTES_v0.2.md), [v0.1](docs/RELEASE_NOTES_v0.1.md)): what's
   new, installing, first steps, controls, settings and known limitations.
 - **[SummerStation64 Companion](https://kerillian0.github.io/SummerStation64/companion/)**:
   the Theme Maker, Card Prep (checks your games against known good dumps),
@@ -166,7 +170,10 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
   (aurora, synthwave horizon, starfield), a Night Theme, Theme Shuffle, cover
   wallpapers and profile pictures, layout choices, eight tabs, and settings
   backup.
-- **After v0.5:** extra support for the **ModRetro M64** and **Analogue 3D**:
+- **v0.7** ✅ released: your games: a grid and a shelf, shrink wrap, Game info
+  in tabs with notes and manuals, built-in cheats, a new Folders tab, Simple
+  Mode, saved assistants, and hacks patched and set up in the Companion.
+- **After v0.7:** extra support for the **ModRetro M64** and **Analogue 3D**:
   32-bit color, 60 frames a second, a layout that uses the safe area of HDMI
   displays, and widescreen if needed.
 - **Later:** save states (Expansion Pak only), building on
