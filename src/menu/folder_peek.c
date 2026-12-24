@@ -22,8 +22,8 @@
 #include "rom_info.h"
 #include "utils/fs.h"
 
-#define REST_MS         (250)       /* the highlight still this long first */
-#define STEP_MS         (4)         /* reading a folder: about this long a frame */
+#define REST_MS         (150)       /* the highlight still this long first */
+#define STEP_MS         (9)         /* reading a folder, or loading its covers: no new piece after this long in a frame */
 #define CANDIDATES      (12)        /* games whose covers are tried, to fill the 6 places */
 #define CARD_TRIES      (6)         /* pictures looked for on the card, not in the pack: a search each */
 #define PACK_MIN_FREE   (288 * 1024)    /* the memory reserve plus a cover (as the shelf's spines) */
@@ -56,6 +56,12 @@ static DIR dir;
 static bool dir_open = false;
 static uint32_t read_us = 0;        /* for the log */
 static uint32_t read_frames = 0;
+
+/* For the log: how long after the highlight stopped the pictures were here. */
+static void settled_now (const char *what) {
+    peek.settled = true;
+    debugf("folder peek: %s: %d covers, %d ms after the highlight stopped\n", what, peek.covers, (int) (get_ticks_ms() - resting_since));
+}
 
 static uint32_t hash_more (uint32_t h, const char *s) {
     for (; s && *s; s++) {
@@ -234,7 +240,7 @@ static component_boxart_t *cover_load (menu_t *menu, path_t *path, entry_type_t 
 /* One more cover of the folder, or none this frame. */
 static void covers_step (menu_t *menu, const char *folder) {
     if (candidate_next >= candidate_count || peek.covers >= FOLDER_PEEK_COVERS || !memory_free_for(PACK_MIN_FREE)) {
-        peek.settled = true;
+        settled_now(folder);
         return;
     }
     candidate_t *c = &candidates[candidate_next];
@@ -282,16 +288,21 @@ void folder_peek_update (menu_t *menu) {
         } else if (dir_open) {
             folder_step(menu, path_get(path));
         } else {
-            covers_step(menu, path_get(path));
+            /* Two or three from the pack a frame; one from the card, which takes longer. */
+            uint32_t began = TICKS_READ();
+            int tries = card_tries;
+            do {
+                covers_step(menu, path_get(path));
+            } while (!peek.settled && card_tries == tries && !png_decoder_busy() && TICKS_TO_US(TICKS_SINCE(began)) < STEP_MS * 1000);
         }
     } else if (entry->type == ENTRY_TYPE_ROM || entry->type == ENTRY_TYPE_DISK || entry->type == ENTRY_TYPE_EMULATOR) {
         if (!png_decoder_busy()) {      /* the picture before may still be unpacking */
             peek_key = key;
-            peek.settled = true;
             component_boxart_t *art = memory_free_for(PACK_MIN_FREE) ? cover_load(menu, path, entry->type, entry->size, false, true, true) : NULL;
             if (art) {
                 peek.cover[peek.covers++] = art;
             }
+            settled_now(entry->name);
         }
     } else {
         peek_key = key;
