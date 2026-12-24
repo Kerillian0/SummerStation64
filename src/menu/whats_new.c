@@ -19,7 +19,7 @@
 
 #define LIST_PATH       "rom:/whatsnew.txt"
 #define LIST_MAX_BYTES  (16 * 1024)
-#define ITEMS_MAX       (48)
+#define ITEMS_MAX       (64)
 
 /* Where things are: as the setup wizard. */
 #define FAIRY_X         (92)

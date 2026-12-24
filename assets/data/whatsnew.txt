@@ -11,6 +11,61 @@ whatsnew 1
 ;
 ; Paths must match settings_menu.c (tests/whats_new_check.py checks them).
 
+version 0.7
+item Game info in tabs
+go Look > Game Info > Layout
+about Overview, Details, Saves, Notes and Cheats down the left: up and down pick a tab, A goes in, B comes out. Two layouts: Box, with the game's floating 3D box, or Hero, with a big cover.
+item Quicker in and out
+about A on a game opens its info page with a much shorter pause, and big folders no longer stutter. With the Expansion Pak its logo is ready at once and going back is smooth.
+item Grid and Shelf
+go Look > Style > Cover Layout
+about Nine covers at once, or 12 games standing on a shelf with their spines out. The Shelf reads best in 480i or on an HD N64.
+item A new Folders tab
+go Games > Files > Folders Layout
+about Icons, and a panel beside the list: a folder's covers and how many games it holds, a game's cover, a file's kind and size. Plain List is still there.
+item Shrink wrap
+go Games > Library > Shrink Wrap
+about A game new to the card stays in its plastic until you play it. With Game Start on Box Opens, the wrap peels off the first time.
+item Game manuals
+about Read a game's manual on its info page: pages that turn, and zoom. The Companion's Card Prep gets the scans onto your card; then look for the Manual tab.
+item Cheats built in
+about Cheats for 377 games, up to 50 each: on Game info's Cheats tab, pick Add cheats... and tick the ones you want. They need the Expansion Pak.
+item Notes on your games
+about Game info's Notes tab keeps up to 200 characters a game: a hint, a code or where you stopped. Each player has their own.
+item A look inside your save
+about Ocarina of Time's info page shows each file in your save: name, hearts, medallions, stones and Gold Skulltulas, without starting the game.
+item Simple Mode
+go Console > Controls > Simple Mode...
+about For guests and kids: only the games you tick, A starts one at once, and nothing can be changed. Hold L + R + Z for three seconds to leave.
+item Hacks, set up in one go
+about The Companion's Hacks tab patches your own copy of the original game, then gives the hack its name, details and every picture. It shows as a game of its own.
+item Retro games on Games
+go Games > Library > Shown on Games... > Retro on Games
+about NES, SNES and Game Boy games can sit among the N64 ones on the Games tab, as well as on the Retro tab.
+item Showcase
+go Console > Clock & Idle > Attract Style
+about Left alone, Attract Mode can show one random game at a time: its box, its clip and a few facts.
+item More assistants
+go Console > Assistant > My Assistants...
+about Keep up to eight of us and swap whenever you like. A new one can be a butterfly, a wisp or a dragonfly, and a theme can bring its own.
+item Spinning Logo
+go Look > Start-up > Game Start
+about A third way to start a game: the 3D logo spins over the game's name and a bar that fills as it loads.
+item Choose the lettering
+go Console > TV & Video > Menu Font
+about Firple, as before, or Lexend, made to be easy to read. It changes after a restart.
+item New button pictures
+go Console > TV & Video > Played On
+about The hints show the N64 controller's own buttons. Set Played On to your console and they're drawn to suit your screen.
+item Pictures from manuals
+go Games > Profiles > Profile Picture
+about Z there cuts a profile picture from a manual's page, and START renames a picture that's on your card.
+item Your folders, found for you
+about The setup wizard lists the folders with games on your card to tick, a note names any the Games tab isn't showing, and you can add 16.
+item Two more effects
+go Look > Theme > Edit Theme
+about A ringed planet and a nebula join the background effects. Look > Style > Boxes... sets how see-through the boxes are.
+
 version 0.6
 item Themes, shown as you pick
 go Look > Theme > Theme

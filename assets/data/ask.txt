@@ -34,8 +34,9 @@ a Left and right move along the covers, L and R change tab, and C-up / C-down fi
 a A opens a game's info page, and A there plays it. Z opens Options; hold Z to search by letter. Up and down turn the box over, and holding B lets the stick spin it.
 a START opens Settings, and Z there searches every setting. Hold START for a second to save a screenshot.
 q Can I see more games at once?
-a Yes! Settings > Look > Style > Cover Layout: Grid shows nine covers instead of one big one.
-a The D-Pad or stick moves one cover at a time, C-left and C-right turn a whole page, and A, Z and START work as always. It has no button hints, so now you know!
+a Yes! Settings > Look > Style > Cover Layout: Grid shows nine covers instead of one big one, and Shelf stands 12 games side by side with their spines out, the one you're on shown above.
+a On the grid the D-Pad or stick moves one cover at a time, and C-left and C-right turn a whole page. It has no button hints, so now you know! On the Shelf, left and right go along it, up and down change shelf.
+a The Shelf's spines read best in 480i or on an HD N64; at 240p they're small.
 q Can guests use the menu without changing anything?
 a Yes: Settings > Console > Controls > Simple Mode. Tick the games they may play, from any system, and press START: only those show, and A starts one at once.
 a Settings, Options and the other tabs are out of reach, also after power-off. Hold L + R + Z for three seconds to get everything back.
@@ -69,6 +70,10 @@ a Settings > Games > Library > Sort By: by name either way, recently played, tim
 q What are collections?
 a The Collections tab holds series (all the Zelda games, say) and multiplayer sets, made for you, plus Backlog and Beaten once you mark games so. Your own come first. Each card says how many of its games you've beaten.
 a Press Z on any game and choose "Add to collection..." to make one or add to it. Add the tab in Settings > Games > Tabs.
+q What's on the Folders tab?
+a Every file and folder on the card by its real name. Stop on one and the panel beside the list says what it is: a folder's games and covers, a game's cover, a file's kind and size.
+a A opens it: pictures, music, text and zips too. Z on a folder adds it to Games, marks it as hacks or homebrew, or makes it a tab.
+a Long file names? Settings > Games > Files > Folders Layout: Plain List gives them the whole width.
 q How do I hide a game?
 a Press Z on its cover and choose "Hide this game". It stays on the card and in the Folders tab.
 a To bring it back, press Z on it in the Folders tab, or use Settings > Games > Game Folders > Unhide All Games.
@@ -97,6 +102,9 @@ a It saves them onto the card, or gives you a zip: drag its menu folder onto the
 q How do I read a manual?
 a Open an N64 game's info page, go down to the Manual tab and press A. The tab is there only for games with a manual on the card.
 a L and R turn the pages. A zooms in, three steps, and the stick or D-Pad moves around the page. B zooms back out; on the booklet, hold B to close it.
+q Why is a game in shrink wrap?
+a It's new to the card and you haven't played it yet. Start it once and the wrap is gone; with Settings > Look > Start-up > Game Start on Box Opens you'll see it peel off.
+a Rather not? Settings > Games > Library > Shrink Wrap.
 q What do the check marks mean?
 a They come from the Companion's Card Prep. A green check: a known good dump. An amber ?: the file differs from it, often harmlessly. A red X: the name marks it a bad dump.
 a Turn them off in Settings > Look > Badges > Dump Check Marks.
@@ -110,6 +118,10 @@ a The Companion's Theme Maker makes the file, and its Sounds tab makes music and
 q How do I make the menu livelier?
 a Settings > Look > Style > Animations: Showy adds movement everywhere. Snappy keeps the menu quick and plain.
 a Look > Covers and Look > Sides & 3D change how the games are shown, including cartridges instead of boxes.
+q Can I change the lettering?
+a Settings > Console > TV & Video > Menu Font: Firple or Lexend, after a restart. A theme with a font of its own still uses that one.
+q Can Game info look different?
+a Settings > Look > Game Info > Layout: Box floats the game's 3D box beside the tabs, Hero puts a big cover at the top right.
 q Can the boxes be see-through?
 a Settings > Look > Style > Boxes...: Tab Boxes, Title Box and Vee's Box go from 10 (solid) down to 0 (no box, the text alone). The Title Box slider also sets the band behind the button hints.
 a Who is playing, under the tabs, can be just a picture or hidden: Look > Badges > Player.
