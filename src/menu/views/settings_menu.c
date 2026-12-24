@@ -8,6 +8,7 @@
 #include "../assistant_ask.h"
 #include "../assistant_list.h"
 #include "../cover_clip.h"
+#include "../folders_ui.h"
 #include "../game_info_ui.h"
 #include "../fonts.h"
 #include "../folder_memory.h"
@@ -1001,6 +1002,8 @@ static const item_t tab_items[] = {
 };
 
 static const item_t file_items[] = {
+    CHOICES("Folders Layout", OPTION_FOLDERS_LAYOUT, FOLDERS_LAYOUT_COUNT, folders_ui_layout_name, NULL,
+        "The Folders tab. List + Preview shows what is highlighted beside the list: a folder's covers and how many games it holds, a game's cover, a file's kind and size. Plain List gives long file names the whole width."),
     SWITCH("Show Hidden Files", show_protected_entries, false, reload_browser, "Show files and folders the menu normally hides."),
     SWITCH("Use Saves Folder", use_saves_folder, true, NULL, "Keep game saves in a separate saves folder."),
     SWITCH("Show Saves Folder", show_saves_folder, false, reload_browser, "Show saves folders in the file list."),

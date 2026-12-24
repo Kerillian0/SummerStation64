@@ -107,6 +107,7 @@ SRCS = \
 	menu/cover_shelf.c \
 	menu/shrink_wrap.c \
 	menu/title_logo.c \
+	menu/folder_peek.c \
 	menu/retro_compat.c \
 	menu/retro_compat_parse.c \
 	menu/folder_index.c \

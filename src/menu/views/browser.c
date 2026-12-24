@@ -69,6 +69,7 @@
 #include "../carousel.h"
 #include "../tabs.h"
 #include "../memory_note.h"
+#include "../folder_peek.h"
 #include "../folders_ui.h"
 #include "../intro.h"
 #include "../versions_screen.h"
@@ -1612,6 +1613,7 @@ static void browser_show_tab (menu_t *menu, bool folders) {
     carousel_art_reset();
     game_facts_reset();
     folders_ui_forget(); // the Folders list's kept text
+    folder_peek_reset(); // and its panel's covers
     // Folder places are saved after a rest (folder_memory.h), not at every tab switch: it cost about 75 ms a time.
 
     if (folders_tab) {
@@ -3194,6 +3196,7 @@ void view_browser_display (menu_t *menu, surface_t *display) {
     }
     // Cover art is fetched here, after the picture has been handed to the graphics chip, so the chip draws while the art loads
     if (!folders_tab && !cards_showing() && menu->next_mode == MENU_MODE_BROWSER) carousel_art_update(menu, features_enabled(FEATURE_SIDE_COVERS));
+    if (folders_tab && menu->next_mode == MENU_MODE_BROWSER) folders_ui_after_draw(menu); // the highlighted folder's games and covers, or the game's cover
     if (cards_showing() && menu->next_mode == MENU_MODE_BROWSER) collections_ui_after_draw(menu); // the selected card's covers
     if (!folders_tab && menu->next_mode == MENU_MODE_BROWSER) game_learn_update(menu); // while idle, read the headers of games not known yet
     if (!folders_tab && !simple_mode_on() && menu->next_mode == MENU_MODE_BROWSER) folder_hint_update(menu); // then, once: other folders with games the Games tab doesn't show?
@@ -3201,6 +3204,7 @@ void view_browser_display (menu_t *menu, surface_t *display) {
 
     if (menu->next_mode != MENU_MODE_BROWSER) carousel_art_leave(menu); // free the covers before another screen loads its own, or keep them while Game info is open
     if (menu->next_mode != MENU_MODE_BROWSER) collections_ui_free();
+    if (menu->next_mode != MENU_MODE_BROWSER) folder_peek_reset(); // the Folders panel's covers
     if (menu->next_mode != MENU_MODE_BROWSER && menu->next_mode != MENU_MODE_HISTORY && menu->next_mode != MENU_MODE_FAVORITE) folder_memory_flush(); // not for a tab switch: saved after a rest instead
     if (menu->next_mode != MENU_MODE_BROWSER) game_facts_reset(); // favorites may change while away
 }
