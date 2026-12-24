@@ -8,17 +8,21 @@
 #include <strings.h>
 #include <libdragon.h>
 
+#include "animations.h"
+#include "attract.h"
 #include "folder_hint.h"
 #include "game_learn.h"
 #include "games_folders.h"
 #include "games_ui.h"
 #include "menu_options.h"
+#include "sound.h"
 #include "tabs.h"
 #include "ui_components.h"
 #include "utils/fs.h"
 
 #define REST_MS         (2000)      /* the Games tab still this long first */
-#define SHOW_MS         (9000)
+#define UNDERSTOOD      (1)         /* option folder_hint once A was pressed (older builds kept a key of the folders there) */
+#define PRESS_WAIT_MS   (600)       /* an A meant for the cover as the prompt came up doesn't close it */
 #define MOST_FOLDERS    (32)        /* top folders looked through */
 #define MOST_INSIDE     (16)        /* folders looked into inside each, one level down */
 #define NAME_LENGTH     FOLDER_HINT_NAME
@@ -34,18 +38,11 @@ static char folders[MOST_FOLDERS][NAME_LENGTH];
 static int folder_count = 0, next = 0;
 static char found[3][NAME_LENGTH];
 static int found_count = 0;
-static uint32_t found_hash = 2166136261u;
 static int selected = -1;
 static uint64_t rested_since = 0;
-static char note[256];
-static uint64_t note_until = 0;
-
-static uint32_t hash_more (uint32_t h, const char *s) {
-    for (; *s; s++) {
-        h = (h ^ (unsigned char) *s) * 16777619u;
-    }
-    return (h ^ '/') * 16777619u;
-}
+static char note[480];
+static bool showing = false;
+static uint64_t shown_since = 0;
 
 bool folder_hint_shown (menu_t *menu, const char *folder) {
     const char *listed[GAMES_FOLDERS_MAX + 1];
@@ -146,13 +143,18 @@ static void show_note (void) {
         snprintf(names + used, sizeof(names) - used, " and %d more", found_count - 3);
     }
     snprintf(note, sizeof(note), "%s on the card %s games not shown here: %s.\n"
-        "To show them: Folders tab, Z on the folder,\nAdd this folder to Games.",
-        (found_count == 1) ? "A folder" : "Other folders", (found_count == 1) ? "has" : "have", names);
-    note_until = get_ticks_ms() + SHOW_MS;
+        "To show them: Folders tab, Z on the folder,\nAdd this folder to Games.\n\n^%02XA: I understand^00",
+        (found_count == 1) ? "A folder" : "Other folders", (found_count == 1) ? "has" : "have", names, STL_GREEN);
+    showing = true;
+    shown_since = get_ticks_ms();
 }
 
 void folder_hint_update (menu_t *menu) {
     if (stage == DONE) {
+        return;
+    }
+    if (options_get(OPTION_FOLDER_HINT) == UNDERSTOOD) {
+        stage = DONE;   /* told once: never again, and the card isn't looked through */
         return;
     }
     uint64_t now = get_ticks_ms();
@@ -182,21 +184,32 @@ void folder_hint_update (menu_t *menu) {
                 snprintf(found[found_count], NAME_LENGTH, "%s", folder);
             }
             found_count++;
-            found_hash = hash_more(found_hash, folder);
         }
         return;
     }
-    stage = DONE;
-    int key = (int) (found_hash & 0x3FFFFFFF);
-    if (found_count == 0 || options_get(OPTION_FOLDER_HINT) == key) {
-        return;     /* nothing to point out, or this set was pointed out before */
+    if (found_count > 0) {
+        if (animations_popup_up() || attract_running()) {
+            return;     /* not over another pop-up, or while the covers drift by themselves */
+        }
+        show_note();
     }
-    options_set(OPTION_FOLDER_HINT, key);
-    show_note();
+    stage = DONE;
+}
+
+bool folder_hint_process (menu_t *menu) {
+    if (!showing) {
+        return false;
+    }
+    if (menu->actions.enter && get_ticks_ms() - shown_since >= PRESS_WAIT_MS) {
+        showing = false;
+        options_set(OPTION_FOLDER_HINT, UNDERSTOOD);
+        sound_play_effect(SFX_ENTER);
+    }
+    return true;
 }
 
 void folder_hint_draw (void) {
-    if (note_until && get_ticks_ms() < note_until) {
-        ui_components_messagebox_draw("%s", note);
+    if (showing) {
+        ui_components_messagebox_draw("%s", note);     /* the same look as "Hide from the cover tabs?" */
     }
 }

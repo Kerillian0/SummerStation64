@@ -99,7 +99,7 @@ typedef enum {
     OPTION_TITLE_BOX,   /**< 0-10: the title panel and the hint band, 9 the usual 85% */
     OPTION_VEE_BOX,     /**< 0-10: the assistant's words box, 10 solid (assistant.c) */
     OPTION_PLAYER_SHOWN,    /**< a player_shown_t value: the player's picture and name under the tabs (games_ui.h) */
-    OPTION_FOLDER_HINT,     /**< the set of folders with games last pointed out (folder_hint.h), as a key; the same for every player */
+    OPTION_FOLDER_HINT,     /**< 1: the player pressed A on "Other folders have games not shown here" (folder_hint.h); the same for every player */
     OPTION_GAME_INFO_LAYOUT,    /**< a game_info_layout_t value: Game info as Box or Hero (game_info_ui.h) */
     OPTION_COVER_LAYOUT,    /**< a cover_layout_t value: the cover tabs as a row or a grid (cover_grid.h) */
     OPTION_SIMPLE_MODE,     /**< 0 off, else the one tab Simple Mode shows (simple_mode.c) */

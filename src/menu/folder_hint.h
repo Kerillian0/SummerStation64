@@ -10,12 +10,14 @@
  * reader (game_learn.h) has finished, the card's top folders are looked
  * through, one a frame, each only until its first game (in it or one folder
  * down, as adding it would show). If some hold games the Games tab doesn't
- * show, a note says which and how to add them, for a few seconds.
+ * show, a prompt says which and how to add them, until A ("I understand").
  *
  * Left out: the menu's own, hidden and system folders, the start folder,
- * added folders and folder tabs. The same set of folders is pointed out only
- * once (option folder_hint, the console's): a folder kept off the Games tab
- * on purpose isn't nagged about, a new one is.
+ * added folders and folder tabs. Once A was pressed it never comes back,
+ * whatever folders change later and whoever plays (option folder_hint, the
+ * console's). It used to return for every change in the set of folders,
+ * which the owner found annoying (2026-12-24). Switched off before the
+ * press, it shows at the next start.
  */
 
 #ifndef FOLDER_HINT_H__
@@ -26,7 +28,10 @@
 /** Once a frame on the Games tab, after the frame has been handed over (browser.c). */
 void folder_hint_update (menu_t *menu);
 
-/** The note, while it shows (browser.c, over the covers). */
+/** The prompt's buttons. @return true while it shows: nothing else may act on them. */
+bool folder_hint_process (menu_t *menu);
+
+/** The prompt, while it shows (browser.c, over the covers). */
 void folder_hint_draw (void);
 
 /** Longest folder path kept ("/N64(US)"), with its end. */

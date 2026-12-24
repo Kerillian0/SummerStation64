@@ -1836,6 +1836,9 @@ static void process (menu_t *menu) {
     if (ui_components_context_menu_process(menu, &card_menu)) {
         return;     // the Collections tab's card Options
     }
+    if (folder_hint_process(menu)) {
+        return;     // "Other folders on the card have games not shown here", until A
+    }
     if (ui_components_context_menu_process(menu, menu->browser.archive ? &archive_context_menu : &entry_context_menu)) {
         return;
     }
