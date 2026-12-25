@@ -37,6 +37,7 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_CLOCK_24H] = { "clock_24h", 0 },
     [OPTION_MUSIC_BOOST] = { "music_boost", 0 }, /* off */
     [OPTION_WALLPAPER] = { "wallpaper", 0 },    /* the theme's background */
+    [OPTION_WALLPAPER_MOVED] = { "wallpaper_moved", 0 },    /* not looked for yet */
     [OPTION_NIGHT_THEME] = { "night_theme", 0 },    /* off */
     [OPTION_NIGHT_THEME_KEY] = { "night_theme_key", 0 },
     [OPTION_NIGHT_FROM] = { "night_from", 19 },     /* 7 PM */

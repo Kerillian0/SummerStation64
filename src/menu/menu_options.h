@@ -108,6 +108,7 @@ typedef enum {
     OPTION_ASSISTANT_NOW,   /**< which saved assistant the assistant options above belong to, from 1 (0: not known; assistant_list.c) */
     OPTION_MENU_FONT,       /**< a menu_font_t value: the built-in typeface, Firple or Lexend (font_choice.h); the same for every player */
     OPTION_FOLDERS_LAYOUT,  /**< a folders_layout_t value: the Folders tab with a panel beside its list, or the plain list (folders_ui.h) */
+    OPTION_WALLPAPER_MOVED, /**< 1: a background picture from before Wallpaper had its Picture choice was looked for (wallpaper.c) */
     OPTION_COUNT
 } option_t;
 

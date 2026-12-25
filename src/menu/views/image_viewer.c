@@ -117,8 +117,10 @@ static void draw (menu_t *menu, surface_t *d) {
         if (show_message) {
             ui_components_messagebox_draw(
                 "Set \"%s\" as background image?\n\n"
+                "%s"
                 "A: Yes, B: Back",
-                menu->browser.entry->name
+                menu->browser.entry->name,
+                is_memory_expanded() ? "" : "It shows a little softer without an Expansion Pak.\n\n"
             );
         } else if (image_set_as_background) {
             ui_components_messagebox_draw("Preparing background…");

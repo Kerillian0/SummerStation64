@@ -13,6 +13,7 @@
 #include "utils/fs.h"
 #include "../theme.h"
 #include "../safe_mode.h"
+#include "../wallpaper.h"
 
 #define CACHE_METADATA_MAGIC    (0x424B4731)
 #define BACKGROUND_CACHE_READ_CHUNK (32 * 1024)
@@ -38,6 +39,8 @@ typedef struct {
     FILE *cache_file;          /**< Cache being incrementally restored. */
     cache_metadata_t cache_metadata; /**< Metadata for the pending cache restore. */
     uint32_t cache_bytes_read;  /**< Bytes read from the pending cache. */
+    bool has_picture;           /**< SummerStation64: the cache file is on the card. */
+    bool wanted;                /**< SummerStation64: Wallpaper is on Picture. */
 } component_background_t;
 
 static component_background_t *background = NULL;
@@ -146,7 +149,25 @@ static void save_to_cache(component_background_t *c) {
 }
 
 /**
- * @brief Prepare the background image for display (darken and center).
+ * SummerStation64: a picture of another size than the screen (a small one, or
+ * one set without the Expansion Pak, which is kept smaller) is stretched until
+ * it fills the screen, keeping its shape; what sticks out is cut off, the same
+ * as the small copy in wallpaper.c.
+ */
+static void draw_filling(const surface_t *image) {
+    float scale_x = (float) DISPLAY_WIDTH / image->width;
+    float scale_y = (float) DISPLAY_HEIGHT / image->height;
+    float scale = (scale_x > scale_y) ? scale_x : scale_y;
+    rdpq_set_mode_standard();
+    rdpq_mode_filter(FILTER_BILINEAR);
+    rdpq_mode_dithering(DITHER_BAYER_NONE);
+    rdpq_mode_combiner(RDPQ_COMBINER_TEX);
+    rdpq_tex_blit(image, (DISPLAY_WIDTH - image->width * scale) / 2, (DISPLAY_HEIGHT - image->height * scale) / 2,
+        &(rdpq_blitparms_t) { .scale_x = scale, .scale_y = scale, .filtering = true });
+}
+
+/**
+ * @brief Prepare the background image for display (darken it, fill the screen).
  *
  * @param c Pointer to the background component structure.
  */
@@ -166,45 +187,15 @@ static void prepare_background(component_background_t *c) {
     rdpq_mode_pop();
     rdpq_detach();
 
-    uint16_t image_center_x = (c->image->width / 2);
-    uint16_t image_center_y = (c->image->height / 2);
-
     // Prepare display list
     rspq_block_begin();
     rdpq_mode_push();
         if ((c->image->width != DISPLAY_WIDTH) || (c->image->height != DISPLAY_HEIGHT)) {
-            rdpq_set_mode_fill(BACKGROUND_EMPTY_COLOR);
+            draw_filling(c->image);
+        } else {
+            rdpq_set_mode_copy(false);
+            rdpq_tex_blit(c->image, 0, 0, NULL);
         }
-        if (c->image->width != DISPLAY_WIDTH) {
-            rdpq_fill_rectangle(
-                0,
-                DISPLAY_CENTER_Y - image_center_y,
-                DISPLAY_CENTER_X - image_center_x,
-                DISPLAY_CENTER_Y + image_center_y
-            );
-            rdpq_fill_rectangle(
-                DISPLAY_CENTER_X + image_center_x - (c->image->width % 2),
-                DISPLAY_CENTER_Y - image_center_y,
-                DISPLAY_WIDTH,
-                DISPLAY_CENTER_Y + image_center_y
-            );
-        }
-        if (c->image->height != DISPLAY_HEIGHT) {
-            rdpq_fill_rectangle(
-                0,
-                0,
-                DISPLAY_WIDTH,
-                DISPLAY_CENTER_Y - image_center_y
-            );
-            rdpq_fill_rectangle(
-                0,
-                DISPLAY_CENTER_Y + image_center_y - (c->image->height % 2),
-                DISPLAY_WIDTH,
-                DISPLAY_HEIGHT
-            );
-        }
-        rdpq_set_mode_copy(false);
-        rdpq_tex_blit(c->image, DISPLAY_CENTER_X - image_center_x, DISPLAY_CENTER_Y - image_center_y, NULL);
     rdpq_mode_pop();
     c->image_display_list = rspq_block_end();
 }
@@ -286,8 +277,8 @@ static void poll_cache_restore(component_background_t *c) {
 
 /**
  * SummerStation64: the 600 KB decode buffer is only reserved while the player
- * has a background picture (its cache file is on the card), never in safe
- * mode. Without one the theme background is drawn and the memory stays free
+ * has a background picture (its cache file is on the card) and Wallpaper is
+ * on Picture (wallpaper.h), never in safe mode. Otherwise the theme background is drawn and the memory stays free
  * (the Jumper Pak can't spare it); the image viewer then decodes into memory
  * of its own, as before.
  */
@@ -295,7 +286,13 @@ static bool reserve_decode_buffer(component_background_t *c) {
     if (c->decode_buffer.buffer != NULL) {
         return true;
     }
-    if (safe_mode_active() || !c->cache_location || !file_exists(c->cache_location)) {
+    if (!c->has_picture || !wallpaper_picture_wanted()) {
+        return false;
+    }
+    if (!is_memory_expanded()) {
+        /* 600 KB is all a Jumper Pak has left for the games and their covers
+           (v0.7: "No games found" and "Out of memory"). wallpaper.c draws a
+           small copy instead. */
         return false;
     }
     c->decode_buffer = surface_alloc(FMT_RGBA16, DISPLAY_WIDTH, DISPLAY_HEIGHT);
@@ -319,6 +316,8 @@ void ui_components_background_init(char *cache_location) {
             return;
         }
         background->cache_location = strdup(cache_location);
+        background->has_picture = file_exists(cache_location);
+        background->wanted = wallpaper_picture_wanted();
         reserve_decode_buffer(background);
         load_from_cache(background);
         prepare_background(background);
@@ -350,14 +349,9 @@ void ui_components_background_free(void) {
     }
 }
 
-void ui_components_background_clear(void) {
-    if (!background) {
-        return;
-    }
+/* Lets go of the picture and its 600 KB; the file stays. */
+static void forget_picture(void) {
     background_cache_cancel(background);
-    if (background->cache_location) {
-        remove(background->cache_location);
-    }
     // Free image and display list but keep the struct and cache_location so
     // a new background can be set without rebooting
     rspq_wait();
@@ -374,12 +368,44 @@ void ui_components_background_clear(void) {
     background->decode_buffer = (surface_t){0};
 }
 
+void ui_components_background_clear(void) {
+    if (!background) {
+        return;
+    }
+    forget_picture();
+    if (background->cache_location) {
+        remove(background->cache_location);
+    }
+    background->has_picture = false;
+    background->wanted = false;
+    wallpaper_picture_removed();
+}
+
+bool ui_components_background_has_picture(void) {
+    return background && background->has_picture;
+}
+
+const char *ui_components_background_path(void) {
+    return background ? background->cache_location : NULL;
+}
+
 /**
  * @brief Replace the background image and update cache/display list.
  *
  * @param image Pointer to the new background image surface.
  */
 void ui_components_background_replace_image(surface_t *image) {
+    if (background && !is_memory_expanded()) {  // SummerStation64: saved, not kept in memory whole; wallpaper.c draws a small copy
+        background->image = image;
+        save_to_cache(background);
+        background->image = NULL;
+        rspq_wait();
+        surface_image_free(image);
+        background->has_picture = true;
+        wallpaper_picture_set();
+        theme_background_resume();
+        return;
+    }
     theme_background_resume();
     if (!background) {
         return;
@@ -399,6 +425,9 @@ void ui_components_background_replace_image(surface_t *image) {
     background->image = image;
     save_to_cache(background);
     prepare_background(background);
+    background->has_picture = true;
+    background->wanted = true;
+    wallpaper_picture_set();
 }
 
 /**
@@ -408,6 +437,14 @@ void ui_components_background_replace_image(surface_t *image) {
  * Otherwise the theme's generated background is drawn on every screen.
  */
 void ui_components_background_draw(void) {
+    if (background && background->wanted != wallpaper_picture_wanted()) {   // SummerStation64: Wallpaper was changed
+        background->wanted = !background->wanted;
+        if (!background->wanted) {
+            forget_picture();
+        } else if (reserve_decode_buffer(background)) {
+            begin_cache_restore(background);
+        }
+    }
     if (background && !safe_mode_active()) {
         poll_cache_restore(background);
     }

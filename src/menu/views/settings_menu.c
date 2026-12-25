@@ -555,7 +555,7 @@ static const item_t theme_items[] = {
     ACTION("New Theme", new_theme,
         "Make a theme from scratch: pick a look to start from (a built-in one or plain dark), then change it the same way as Edit Theme and save it under a name you choose."),
     CHOICES("Wallpaper", OPTION_WALLPAPER, WALLPAPER_COUNT, wallpaper_name, NULL,
-        "Theme draws the theme's own background. Selected Cover puts the selected game's cover, blurred, behind the rows of covers. Chosen Cover puts one cover behind every screen: pick it with Z on a game, Use as wallpaper."),
+        "Theme: the theme's own background. Selected Cover: the selected game's, blurred, behind the rows of covers. Chosen Cover: one cover on every screen (Z on a game, Use as wallpaper). Picture: a PNG or JPG of yours; open it in the Folders tab, then press A to set it."),
     CHOICES("Overlay", OPTION_OVERLAY, OVERLAY_CHOICE_COUNT, overlay_choice_name, NULL,
         "Something drifting over the background, behind the covers: snow, falling leaves, rain, stars, bubbles and more. Storm adds lightning now and then. By Season picks one by the month. Theme's shows what the theme asks for, usually nothing."),
 };
@@ -592,7 +592,7 @@ static const item_t style_items[] = {
         "The tab bar and the clock, and how see-through the boxes are: the tabs and clock, the title box with the hints band, and Vee's words box."),
     CHOICES("Minimal", OPTION_MINIMAL, 2, games_ui_minimal_name, NULL,
         "On leaves the button hints and the position bar off the rows of covers, for players who know the buttons. Settings and the other screens keep their hints."),
-    ACTION("Remove Background", remove_background, "Remove the background picture set from the image viewer."),
+    ACTION("Remove Background", remove_background, "Delete the picture of yours that Look > Theme > Wallpaper shows when it is on Picture. The PNG or JPG it was made from stays on the card."),
 };
 
 static const item_t cover_items[] = {

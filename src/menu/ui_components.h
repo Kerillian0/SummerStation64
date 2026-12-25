@@ -197,6 +197,12 @@ void ui_components_background_init(char *cache_location);
  */
 void ui_components_background_free(void);
 
+/** SummerStation64: whether the player has set a background picture (Wallpaper's Picture, wallpaper.h). */
+bool ui_components_background_has_picture(void);
+
+/** SummerStation64: the file that picture is kept in, or NULL. */
+const char *ui_components_background_path(void);
+
 /**
  * @brief Free and delete the cached background image.
  */
