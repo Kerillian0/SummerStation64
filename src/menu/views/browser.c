@@ -142,7 +142,9 @@ static bool directory_entry_limit_exceeded = false;
 // Jumper Pak". A fixed floor for every game was wrong: with a stored
 // background (Grape) a Jumper Pak has under 300 KB free before a single
 // game is read, and the list came up empty (2026-11-26).
-#define GAMES_LIST_SAFE_FREE    (128 * 1024)    // below this, stop at once: nothing else could be loaded
+// The floor was 128 KB until 2026-12-25: a console short of memory for
+// another reason then showed no games at all. A game takes about 100 bytes.
+#define GAMES_LIST_SAFE_FREE    (48 * 1024)     // below this, stop: nothing else could be loaded
 #define GAMES_LIST_EXTRA_FREE   (512 * 1024)    // past the stock 1,024: only while this much stays free
 static bool games_list_cut = false;     // this reading of the Games list was stopped for memory
 
@@ -3003,9 +3005,14 @@ static void draw (menu_t *menu, surface_t *d) {
                 collections_tab
                 ? "This collection is empty.\n\n"
                   "On any game, press Z and choose \"Add to collection...\". Tap B to go back to the collections."
+                : games_list_cut
+                ? "Not enough memory to list your games.\n\n"
+                  "Turn the console off and on, holding Z for Safe Mode. "
+                  "If the games show there, a theme or setting is using the memory."
                 : "No games found.\n\n"
                   "Open the Folders tab, go to a folder with games, press Z "
-                  "and choose \"Add this folder to Games\".");
+                  "and choose \"Add this folder to Games\". Games show from that "
+                  "folder and the folders right inside it, not deeper.");
         }
     }
 #else

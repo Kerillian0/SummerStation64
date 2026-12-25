@@ -19,6 +19,9 @@
 /* More games than this on the Games tab are left out of one report. */
 #define MAX_GAMES       (1024)
 
+/* Not begun with less than this free: the list takes up to about 100 KB, and libdragon stops the menu if it runs out. */
+#define MIN_FREE        (128 * 1024)
+
 static const char *rom_extensions[] = { "z64", "n64", "v64", "rom", NULL };
 
 typedef struct {
@@ -103,6 +106,13 @@ static void list_games (menu_t *menu) {
 
 void art_report_start (menu_t *menu) {
     art_report_cancel();
+    heap_stats_t heap;
+    sys_get_heap_stats(&heap);
+    if ((heap.total - heap.used) < MIN_FREE) {
+        snprintf(status, sizeof(status), "Not enough memory");
+        debugf("art report: not begun, %d KB free\n", (heap.total - heap.used) / 1024);
+        return;
+    }
     games = calloc(MAX_GAMES, sizeof(game_t));
     if (!games) {
         snprintf(status, sizeof(status), "Not enough memory");

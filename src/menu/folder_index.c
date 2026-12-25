@@ -148,7 +148,7 @@ static bool folder_read (folder_t *f, const char *folder, uint32_t hash) {
             continue;
         }
         if (f->count == room) {
-            int more = room ? room * 2 : 256;
+            int more = room ? room * 2 : 32;
             spot_t *grown = realloc(f->spots, more * sizeof(spot_t));
             if (!grown) {
                 break;  /* the files so far are still indexed */
@@ -163,6 +163,12 @@ static bool folder_read (folder_t *f, const char *folder, uint32_t hash) {
         unknown += (s->cluster < 2);
     }
     f_closedir(&dir);
+    if (f->count > 0 && f->count < room) {      /* only what the files need: a card with a folder a game keeps 24 of these */
+        spot_t *trimmed = realloc(f->spots, f->count * sizeof(spot_t));
+        if (trimmed) {
+            f->spots = trimmed;
+        }
+    }
     qsort(f->spots, f->count, sizeof(spot_t), by_hash);
     for (int i = 1; i < f->count; i++) {
         if (f->spots[i].hash == f->spots[i - 1].hash) {

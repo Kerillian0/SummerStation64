@@ -28,7 +28,9 @@ static bool suspended = false;        /* memory lent to another screen */
 /* The background is built at 1/BG_SCALE of the screen size and stretched when
    drawn. It is kept in full 32-bit color (300 KB instead of the 600 KB a
    full-size 16-bit one took), and the graphics chip dithers it down to the
-   16-bit screen at full resolution, so the dither grain stays fine. */
+   16-bit screen at full resolution, so the dither grain stays fine.
+   The ocean is a mix of two colors only, so its picture holds just how much
+   foam each pixel has, 0-15, two pixels a byte: 38 KB. */
 #define BG_SCALE    (2)
 
 /* ---------- defaults ---------- */
@@ -347,16 +349,37 @@ static float ocean_lookup (float side, float away) {
     return (upper + ((lower - upper) * fz)) * (1.0f / OCEAN_STORE);
 }
 
-static rgbf_t ocean_color (int x, int y, rgbf_t water, rgbf_t foam) {
+static bool has_pattern (const theme_t *t);
+
+/* How much foam is at a screen position: 0 = water, 1 = foam. */
+static float ocean_foam (int x, int y) {
     float side = x * (1.0f / OCEAN_CELL);
     float away = y * (1.0f / OCEAN_CELL);
 
     float border = ocean_lookup(side + (0.22f * ocean_wave((away * 2.3f) + (side * 1.1f))), away + (0.22f * ocean_wave((side * 1.9f) - (away * 0.7f))));
     if (border > OCEAN_LINE_SOFT) {
-        return water;
+        return 0.0f;
     }
-    float line = (border < OCEAN_LINE) ? 1.0f : ((OCEAN_LINE_SOFT - border) / (OCEAN_LINE_SOFT - OCEAN_LINE));
-    return lerp(water, foam, line);
+    return (border < OCEAN_LINE) ? 1.0f : ((OCEAN_LINE_SOFT - border) / (OCEAN_LINE_SOFT - OCEAN_LINE));
+}
+
+/* The ocean without a pattern, into the small picture (I4, see BG_SCALE). */
+static void ocean_build (void) {
+    if (!ocean_prepare()) {
+        surface_free(&background);      /* no memory to spare for it: plain water */
+        memset(&background, 0, sizeof(background));
+        return;
+    }
+    uint8_t row[(background.width + 1) / 2];
+    for (int by = 0; by < background.height; by++) {
+        memset(row, 0, sizeof(row));
+        for (int bx = 0; bx < background.width; bx++) {
+            int foam = (int) ((ocean_foam(bx * BG_SCALE, by * BG_SCALE) * 15.0f) + 0.5f);
+            row[bx / 2] |= (bx & 1) ? foam : (foam << 4);
+        }
+        memcpy((uint8_t *) background.buffer + by * background.stride, row, sizeof(row));
+    }
+    ocean_finish();
 }
 
 static uint32_t to_byte (float v) {
@@ -371,6 +394,15 @@ static void theme_build_background (const theme_t *t) {
     int h = display_get_height();
     int bw = w / BG_SCALE;
     int bh = h / BG_SCALE;
+
+    if (t->bg_type == THEME_BG_OCEAN && !has_pattern(t)) {
+        background = surface_alloc(FMT_I4, bw, bh);
+        if (background.buffer) {
+            ocean_build();
+        }
+        debugf("theme: background \"%s\" built in %d ms\n", t->name, (int) (get_ticks_ms() - build_started));
+        return;
+    }
 
     background = surface_alloc(FMT_RGBA32, bw, bh);
 
@@ -406,7 +438,7 @@ static void theme_build_background (const theme_t *t) {
             if (type == THEME_BG_GRADIENT) {
                 c = gradient_color(t, x, y, w, h);
             } else if (type == THEME_BG_OCEAN) {
-                c = ocean_color(x, y, c1, c2);
+                c = lerp(c1, c2, ocean_foam(x, y));
             } else if (type == THEME_BG_SKY) {
                 c = sky_color(t, (x + 0.5f) / w, (y + 0.5f) / h);
             } else {
@@ -1484,6 +1516,37 @@ bool theme_background_dimmed (void) {
     return dim_applied;
 }
 
+/* Draws the part x0..x1, y0..y1 of the stored picture, `bright` and `alpha`
+   0-255. Darkening it as it is drawn costs the chip nothing extra. */
+static void draw_stored_background (int x0, int y0, int x1, int y1, int bright, int alpha) {
+    rdpq_set_mode_standard();   /* stretching needs it: the fast copy mode can't scale */
+    if (surface_get_format(&background) == FMT_I4) {
+        /* The ocean: from water to foam by the picture's value. */
+        color_t water = theme.color1;
+        color_t foam = theme.color2;
+        rdpq_set_env_color(RGBA32(water.r * bright / 255, water.g * bright / 255, water.b * bright / 255, alpha));
+        rdpq_set_prim_color(RGBA32(foam.r * bright / 255, foam.g * bright / 255, foam.b * bright / 255, 0xFF));
+        rdpq_mode_combiner(RDPQ_COMBINER1((PRIM, ENV, TEX0, ENV), (0, 0, 0, ENV)));
+    } else if (bright < 255 || alpha < 255) {
+        rdpq_set_prim_color(RGBA32(bright, bright, bright, alpha));
+        rdpq_mode_combiner(RDPQ_COMBINER_TEX_FLAT);
+    } else {
+        rdpq_mode_combiner(RDPQ_COMBINER_TEX);
+    }
+    if (alpha < 255) {
+        rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
+    }
+    rdpq_mode_dithering(theme.dither ? DITHER_BAYER_NONE : DITHER_NONE_NONE);
+    rdpq_tex_blit(&background, x0, y0, &(rdpq_blitparms_t) {
+        .s0 = x0 / BG_SCALE,
+        .t0 = y0 / BG_SCALE,
+        .width = (x1 - x0) / BG_SCALE,
+        .height = (y1 - y0) / BG_SCALE,
+        .scale_x = BG_SCALE,
+        .scale_y = BG_SCALE,
+    });
+}
+
 void theme_background_draw_part (int x0, int y0, int x1, int y1) {
     if (wallpaper_draw(x0, y0, x1, y1, 255, over_alpha)) {
         return;     /* a cover as the wallpaper (wallpaper.h) */
@@ -1514,23 +1577,7 @@ void theme_background_draw_part (int x0, int y0, int x1, int y1) {
     }
     rdpq_mode_push();
     if (background.buffer) {
-        rdpq_set_mode_standard();
-        if (over_alpha < 255) {
-            rdpq_set_prim_color(RGBA32(0xFF, 0xFF, 0xFF, over_alpha));
-            rdpq_mode_combiner(RDPQ_COMBINER_TEX_FLAT);
-            rdpq_mode_blender(RDPQ_BLENDER_MULTIPLY);
-        } else {
-            rdpq_mode_combiner(RDPQ_COMBINER_TEX);
-        }
-        rdpq_mode_dithering(theme.dither ? DITHER_BAYER_NONE : DITHER_NONE_NONE);
-        rdpq_tex_blit(&background, x0, y0, &(rdpq_blitparms_t) {
-            .s0 = x0 / BG_SCALE,
-            .t0 = y0 / BG_SCALE,
-            .width = (x1 - x0) / BG_SCALE,
-            .height = (y1 - y0) / BG_SCALE,
-            .scale_x = BG_SCALE,
-            .scale_y = BG_SCALE,
-        });
+        draw_stored_background(x0, y0, x1, y1, 255, over_alpha);
     } else if (over_alpha < 255) {
         rdpq_set_mode_standard();
         rdpq_set_prim_color(RGBA32(theme.color1.r, theme.color1.g, theme.color1.b, over_alpha));
@@ -1567,21 +1614,7 @@ void theme_background_draw (void) {
     if (live) {
         live_draw(0, 0, display_get_width(), display_get_height(), 255 - dim_dark);
     } else if (background.buffer) {
-        /* Stretching needs the standard mode; the fast copy mode can't scale. */
-        rdpq_set_mode_standard();
-        if (dim_dark > 0) {
-            /* Darkened as it is drawn, which costs the chip nothing extra. */
-            int bright = 255 - dim_dark;
-            rdpq_set_prim_color(RGBA32(bright, bright, bright, 0xFF));
-            rdpq_mode_combiner(RDPQ_COMBINER_TEX_FLAT);
-        } else {
-            rdpq_mode_combiner(RDPQ_COMBINER_TEX);
-        }
-        rdpq_mode_dithering(theme.dither ? DITHER_BAYER_NONE : DITHER_NONE_NONE);
-        rdpq_tex_blit(&background, 0, 0, &(rdpq_blitparms_t) {
-            .scale_x = BG_SCALE,
-            .scale_y = BG_SCALE,
-        });
+        draw_stored_background(0, 0, display_get_width(), display_get_height(), 255 - dim_dark, 255);
     } else {
         int bright = 255 - dim_dark;
         rdpq_set_mode_fill(RGBA32(theme.color1.r * bright / 255, theme.color1.g * bright / 255, theme.color1.b * bright / 255, 0xFF));
