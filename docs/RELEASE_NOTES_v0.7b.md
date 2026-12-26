@@ -20,7 +20,8 @@ Expansion Pak, big libraries remembered in full, and a few choices you asked for
 ## ✨ New
 
 - **A layout for each tab** (**Settings > Games > Tabs**, open a tab, then
-  **Tab Layout**): Row, Grid or Shelf for one tab and not the others.
+  **Tab Layout**): Row, Grid or Shelf for one tab and not the others. The
+  Collections tab is always a grid for now: its row needs more work.
 - **Your own picture as wallpaper** (**Look > Theme > Wallpaper > Picture**), with
   or without the Expansion Pak. It fills the screen.
 - **Your theme behind Game info** (**Look > Game Info > Backdrop**) in place of

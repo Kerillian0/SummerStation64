@@ -992,11 +992,12 @@ static item_t tab_place_items[] = {
 };
 static category_t tab_place_page = { "First Tab", tab_place_items, COUNT(tab_place_items) };
 
-/* Tab Layout, the last row, is only there for a tab of covers: Folders has a
-   layout of its own (Games > Files > Folders Layout), None has nothing. */
+/* Tab Layout, the last row, is only there for a tab with a choice: Folders has a
+   layout of its own (Games > Files > Folders Layout), Collections is always a
+   grid for now (cover_layout_use_tab()), None has nothing. */
 static void tab_place_rows (void) {
     int shows = options_get(tab_place_options[tab_place]);
-    bool covers = (shows != TAB_CHOICE_NONE && shows != TAB_CHOICE_FOLDERS);
+    bool covers = (shows != TAB_CHOICE_NONE && shows != TAB_CHOICE_FOLDERS && shows != TAB_CHOICE_COLLECTIONS);
     tab_place_page.count = COUNT(tab_place_items) - (covers ? 0 : 1);
 }
 

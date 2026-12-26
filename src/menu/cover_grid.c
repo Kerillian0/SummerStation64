@@ -88,6 +88,9 @@ cover_layout_t cover_layout_now (void) {
 void cover_layout_use_tab (games_tab_t tab) {
     int own = tabs_layout(tab);
     int layout = (own > 0) ? own - 1 : options_get(OPTION_COVER_LAYOUT);
+    if (tab == GAMES_TAB_COLLECTIONS) {
+        layout = COVER_LAYOUT_GRID;     /* its row of cards needs more work, and it has no shelf: a grid for now, whatever is set (the owner, 2026-12-26) */
+    }
     if (layout == layout_now) {
         return;
     }
