@@ -65,5 +65,5 @@ Claude Code. The full disclosure is in the
 ## 🔒 Checksum (SHA-1)
 
 ```
-(filled in from the release build)  sc64menu.n64
+a7af219da8ab5b1469c44b5365782f756fe8fb56  sc64menu.n64
 ```
