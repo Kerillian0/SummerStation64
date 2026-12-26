@@ -11,6 +11,21 @@ whatsnew 1
 ;
 ; Paths must match settings_menu.c (tests/whats_new_check.py checks them).
 
+version 0.7b
+item More room on 4MB
+about Without the Expansion Pak there's up to 90 KB more free memory for your games. If it ever runs short, the menu says so instead of finding no games.
+item Bigger libraries
+about The menu now remembers 4,096 games instead of 768, so in a big library old games no longer come back as New or in shrink wrap.
+item A layout for each tab
+go Games > Tabs > First Tab
+about Row, Grid or Shelf for one tab and not the others: open a tab's row here, then Tab Layout.
+item Your picture as wallpaper
+go Look > Theme > Wallpaper
+about Set a picture from the Folders tab as the background, then choose Picture here. It works without the Expansion Pak too.
+item Your theme on Game info
+go Look > Game Info > Backdrop
+about Theme puts your theme's background behind the page in place of the blurred cover. Save Panel, below it, hides the look inside your save.
+
 version 0.7
 item Game info in tabs
 go Look > Game Info > Layout

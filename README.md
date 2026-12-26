@@ -122,7 +122,7 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
 
 ## 📚 Documentation
 
-- **[Release notes and install guide](docs/RELEASE_NOTES_v0.7.md)**
+- **[Release notes and install guide](docs/RELEASE_NOTES_v0.7.md)** (and what [v0.7b](docs/RELEASE_NOTES_v0.7b.md) adds)
   ([v0.6](docs/RELEASE_NOTES_v0.6.md), [v0.5](docs/RELEASE_NOTES_v0.5.md), [v0.4a](docs/RELEASE_NOTES_v0.4a.md), [v0.3c](docs/RELEASE_NOTES_v0.3c.md), [v0.3a](docs/RELEASE_NOTES_v0.3a.md), [v0.3](docs/RELEASE_NOTES_v0.3.md), [v0.2](docs/RELEASE_NOTES_v0.2.md), [v0.1](docs/RELEASE_NOTES_v0.1.md)): what's
   new, installing, first steps, controls, settings and known limitations.
 - **[SummerStation64 Companion](https://kerillian0.github.io/SummerStation64/companion/)**:
@@ -173,6 +173,9 @@ Each [release](https://github.com/Kerillian0/SummerStation64/releases) has two d
 - **v0.7** ✅ released: your games: a grid and a shelf, shrink wrap, Game info
   in tabs with notes and manuals, built-in cheats, a new Folders tab, Simple
   Mode, saved assistants, and hacks patched and set up in the Companion.
+- **v0.7b** ✅ released: from your feedback: more free memory without the
+  Expansion Pak, libraries of up to 4,096 games, a layout for each tab, and
+  your own picture as wallpaper on every console.
 - **After v0.7:** extra support for the **ModRetro M64** and **Analogue 3D**:
   32-bit color, 60 frames a second, a layout that uses the safe area of HDMI
   displays, and widescreen if needed.
