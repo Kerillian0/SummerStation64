@@ -43,7 +43,7 @@ gcc -Wall -Wextra -Werror -Wno-format-truncation -std=gnu11 -I"$here/stubs" -inc
 
 echo
 echo "== big libraries =="
-gcc -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-variable -std=gnu11 -I"$here/stubs" -include stdlib.h -Dfopen=card_open '-Ddebugf(...)=((void)0)' '-Dget_ticks_ms()=0ull' \
+gcc -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-variable -std=gnu11 -I"$here/stubs" -include stdlib.h -Dfopen=card_open '-Ddebugf(...)=((void)0)' '-Dget_ticks_ms()=test_ticks()' \
     -o "$out/game_index_test" "$here/game_index_test.c" "$here/../src/menu/game_index.c"
 "$out/game_index_test" "$out" || status=1
 

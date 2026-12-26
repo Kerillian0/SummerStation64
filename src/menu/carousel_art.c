@@ -1361,8 +1361,8 @@ void carousel_art_update (menu_t *menu, bool side_covers) {
     /* Also saved once the selection has rested a while, in case the console
        is switched off without leaving this screen. */
     if ((now - changed_at) >= INDEX_SAVE_REST_MS && !game_learn_busy()    // the reader's games are saved with the rest, once it has finished
-        && game_index_changed() && safe_file_idle_turn()) {                // one idle save at a time
-        game_index_flush();
+        && (game_index_saving() || (game_index_changed() && safe_file_idle_turn()))) {    // one idle save at a time, a few lines a frame
+        game_index_save_idle();
     }
     art_frame++;
 }

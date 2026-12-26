@@ -131,8 +131,14 @@ void game_index_set_details (const char *path, int64_t size, uint16_t date, cons
  */
 void game_index_filled (void);
 
-/** Save the list to the card if anything was added since the last save. */
+/** Save the list to the card now if anything was added since the last save, all in one go (for leaving a screen). */
 void game_index_flush (void);
+
+/** The same a few milliseconds a call, for each idle frame: begins a save if one is needed, or goes on with it. */
+void game_index_save_idle (void);
+
+/** A save begun by game_index_save_idle() isn't finished yet. */
+bool game_index_saving (void);
 
 /** True if something was added since the last save. */
 bool game_index_changed (void);

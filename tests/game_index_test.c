@@ -12,11 +12,15 @@
 #undef fopen
 extern FILE *fopen (const char *path, const char *mode);
 
+#include <libdragon.h>
 #include "../src/menu/folder_index.h"
 #include "../src/menu/game_index.h"
 #include "../src/menu/hack_games.h"
 #include "../src/menu/key_table.h"
 #include "../src/menu/safe_file.h"
+
+/* The menu's clock (run.sh): a millisecond later each time it is asked. */
+uint64_t test_ticks (void) { static uint64_t now = 0; return now++; }
 
 static const char *folder;
 
@@ -161,6 +165,43 @@ static void past_the_limit_later (void) {
     check("... and only that", known(101, 4197), 4096);
 }
 
+/* Saved a step a frame, with a game noted halfway. */
+static void slowly (void) {
+    for (int i = 0; i < 1000; i++) note(i);
+    game_index_set_details(game(3), 1003, 777, "Rare");
+    game_index_set_facts(game(4), 1004, "NAEE", -1, true, false, true, GAME_INDEX_PAK_RUMBLE);
+    int steps = 0;
+    game_index_save_idle();
+    check("a save takes more than one step", game_index_saving(), 1);
+    note(1000);
+    game_index_set_details(game(5), 1005, 778, "Rare");     /* its line is written already */
+    while (game_index_saving() && steps++ < 5000) game_index_save_idle();
+    check("... and ends", game_index_saving(), 0);
+    check("... with the change made meanwhile still to save", game_index_changed(), 1);
+    while ((game_index_saving() || game_index_changed()) && steps++ < 5000) game_index_save_idle();
+    check("... and then saved", game_index_changed(), 0);
+}
+
+static void slowly_later (void) {
+    check("saved in steps: all there", known(0, 4) + known(5, 1001), 1000);
+    const game_index_entry_t *e = game_index_find(game(3), 1003);
+    check("details kept", e && e->date == 777 && e->developer && strcmp(e->developer, "Rare") == 0, 1);
+    e = game_index_find(game(5), 1005);
+    check("details from halfway kept", e && e->date == 778, 1);
+    e = game_index_find(game(4), 1004);
+    check("facts kept", e && e->has_facts && e->players == -1 && e->needs_expansion && !e->likes_expansion && e->saves && e->paks == GAME_INDEX_PAK_RUMBLE, 1);
+    /* Left halfway for another screen: finished at once. */
+    note(1001);
+    game_index_save_idle();
+    note(1002);
+    game_index_flush();
+    check("a flush halfway leaves nothing to save", game_index_saving() || game_index_changed(), 0);
+}
+
+static void slowly_last (void) {
+    check("both games noted round the flush are there", known(1001, 1003), 2);
+}
+
 static void old_list (int games) {
     FILE *f = card_open("sd:/menu/gameindex.txt", "w");
     fprintf(f, "gameindex 2\n");
@@ -241,6 +282,10 @@ int main (int argc, char **argv) {
     forget();
     start(past_the_limit);
     start(past_the_limit_later);
+    forget();
+    start(slowly);
+    start(slowly_later);
+    start(slowly_last);
     printf("%d checks, %d failed\n", checks, failed);
     return failed ? 1 : 0;
 }

@@ -42,6 +42,7 @@
    its developer. About 120 different ones in a full metadata pack. */
 #define MAX_MAKERS      (224)
 #define MAKER_TEXT      (3072)
+#define MAKER_LINE      (64)        /* the most of a name on a line of the file */
 
 typedef struct {
     uint32_t key;       /* made from the file's full path; 0 = empty */
@@ -163,9 +164,11 @@ static void load (void) {
     loaded = true;
 
     /* If power was cut between remove and rename, the temp file is the good copy. */
+    bool from_tmp = false;
     FILE *f = fopen(INDEX_PATH, "r");
     if (!f) {
         f = fopen(INDEX_TMP_PATH, "r");
+        from_tmp = true;
     }
     if (!f) {
         fresh = true;
@@ -224,6 +227,7 @@ static void load (void) {
         dirty = true;
         debugf("game index: was full, every game on the card now counts as old\n");
     }
+    filling |= from_tmp;    /* it may stop halfway (the card's very first save): what it lacks isn't new */
     fresh = filling;
     int dated = 0;
     for (int i = 0; i < count; i++) {
@@ -502,42 +506,139 @@ bool game_index_changed (void) {
     return dirty;
 }
 
-/* Written to a temporary file first, so a power cut can't leave half a file. */
-void game_index_flush (void) {
-    if (!dirty) {
-        return;
+/* The save under way: a few lines a frame while the player is idle, or all
+   of it at once. To a temporary file first, so a power cut can't leave half
+   a file. Notes changed meanwhile are written by the save after it. */
+#define SAVE_STEP_MS    (5)
+#define SAVE_BUFFER     (8 * 1024)      /* the card is quicker with large pieces */
+static struct {
+    FILE *f;            /* NULL: no save under way */
+    char *buffer;
+    int at;             /* the line to write next */
+    int steps;
+    uint64_t spent, longest;
+} saving;
+
+/* A number's digits, returning where they end. Much quicker than fprintf(), which took most of a save's time. */
+static char *put_number (char *out, uint32_t value) {
+    char digits[10];
+    int length = 0;
+    do {
+        digits[length++] = (char) ('0' + (value % 10));
+        value /= 10;
+    } while (value);
+    while (length > 0) {
+        *out++ = digits[--length];
     }
+    return out;
+}
+
+/* "key size code players flags date added developer", as load() reads it. */
+static void write_note (FILE *f, const note_t *n) {
+    char line[48 + MAKER_LINE];
+    char *out = line;
+    for (int shift = 28; shift >= 0; shift -= 4) {
+        *out++ = "0123456789abcdef"[(n->key >> shift) & 15];
+    }
+    *out++ = ' ';
+    out = put_number(out, n->size);
+    *out++ = ' ';
+    memcpy(out, n->code, 4);
+    out += 4;
+    *out++ = ' ';
+    if (n->players < 0) {
+        *out++ = '-';
+    }
+    out = put_number(out, (uint32_t) (n->players < 0 ? -n->players : n->players));
+    *out++ = ' ';
+    out = put_number(out, n->flags | ((uint32_t) n->paks << 8));
+    *out++ = ' ';
+    out = put_number(out, n->date);
+    *out++ = ' ';
+    out = put_number(out, n->added);
+    if (n->maker > 0 && n->maker <= maker_count) {
+        const char *maker = &maker_text[maker_at[n->maker - 1]];
+        size_t length = strnlen(maker, MAKER_LINE);
+        *out++ = ' ';
+        memcpy(out, maker, length);
+        out += length;
+    }
+    *out++ = '\n';
+    fwrite(line, 1, out - line, f);
+}
+
+static bool save_begin (void) {
     dirty = false;
     if (incomplete) {
-        return;
+        return false;
     }
-
-    uint64_t began = get_ticks_ms();
-    FILE *f = fopen(INDEX_TMP_PATH, "w");
-    if (!f) {
+    memset(&saving, 0, sizeof(saving));
+    saving.f = fopen(INDEX_TMP_PATH, "w");
+    if (!saving.f) {
         debugf("game index: could not write %s\n", INDEX_TMP_PATH);
-        return;
+        return false;
     }
-    fprintf(f, "%s%s%s\n", INDEX_HEADER, INDEX_WIDE, filling ? INDEX_FILLING : "");
-    for (int i = 0; i < count; i++) {
-        note_t *n = &notes[(count == MAX_GAMES) ? (next + i) % MAX_GAMES : i];     /* the oldest first: they make way first */
-        if (n->key == 0 || !code_ok(n->code)) {
-            continue;
-        }
-        fprintf(f, "%08lx %lu %c%c%c%c %d %d %u %u", (unsigned long) n->key, (unsigned long) n->size,
-            n->code[0], n->code[1], n->code[2], n->code[3], (int) n->players, (int) (n->flags | (n->paks << 8)), (unsigned int) n->date,
-            (unsigned int) n->added);
-        if (n->maker > 0 && n->maker <= maker_count) {
-            fprintf(f, " %s", &maker_text[maker_at[n->maker - 1]]);
-        }
-        fprintf(f, "\n");
+    saving.buffer = malloc(SAVE_BUFFER);
+    if (saving.buffer) {
+        setvbuf(saving.f, saving.buffer, _IOFBF, SAVE_BUFFER);
     }
-    fclose(f);
+    fprintf(saving.f, "%s%s%s\n", INDEX_HEADER, INDEX_WIDE, filling ? INDEX_FILLING : "");
+    return true;
+}
 
-    if (!safe_file_replace(INDEX_TMP_PATH, INDEX_PATH)) {
-        debugf("game index: could not replace %s\n", INDEX_PATH);
-    } else {
-        debugf("game index: saved %d games in %d ms\n", count, (int) (get_ticks_ms() - began));
+/* Write on for this long (0: to the end), and put the file in place after its last line. */
+static void save_step (uint64_t most_ms) {
+    uint64_t began = get_ticks_ms();
+    bool written = false;
+    while (saving.at < count) {
+        /* the oldest first: they make way first */
+        const note_t *n = &notes[(count == MAX_GAMES) ? (next + saving.at) % MAX_GAMES : saving.at];
+        if (n->key != 0 && code_ok(n->code)) {
+            write_note(saving.f, n);
+        }
+        saving.at++;
+        written = true;
+        if (most_ms && (saving.at % 8) == 0 && (get_ticks_ms() - began) >= most_ms) {
+            break;
+        }
+    }
+    bool last = (saving.at >= count) && !(most_ms && written);     /* closing the file has a frame of its own */
+    bool ok = true;
+    if (last) {
+        ok = !ferror(saving.f);
+        ok = (fclose(saving.f) == 0) && ok;
+        saving.f = NULL;
+        free(saving.buffer);
+        saving.buffer = NULL;
+        ok = ok && safe_file_replace(INDEX_TMP_PATH, INDEX_PATH);
+    }
+    uint64_t took = get_ticks_ms() - began;
+    saving.steps++;
+    saving.spent += took;
+    saving.longest = (took > saving.longest) ? took : saving.longest;
+    if (!ok) {
+        debugf("game index: could not save %s\n", INDEX_PATH);
+    } else if (last) {
+        debugf("game index: saved %d games in %d ms, %d steps, the longest %d ms\n", count, (int) saving.spent, saving.steps, (int) saving.longest);
+    }
+}
+
+bool game_index_saving (void) {
+    return saving.f != NULL;
+}
+
+void game_index_save_idle (void) {
+    if (saving.f || (dirty && save_begin())) {
+        save_step(SAVE_STEP_MS);
+    }
+}
+
+void game_index_flush (void) {
+    if (saving.f) {
+        save_step(0);       /* begun while idle: the rest of it now */
+    }
+    if (dirty && save_begin()) {
+        save_step(0);
     }
 }
 
