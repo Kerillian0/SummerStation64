@@ -98,6 +98,10 @@ echo
 echo "== what's new list =="
 python3 "$here/whats_new_check.py" || status=1
 python3 "$here/settings_help_check.py" || status=1
+python3 "$here/../assets/data/make_settings_help.py" "$here/../src/menu/views/settings_menu.c" "$out/settings_help.bin" || status=1
+gcc -std=gnu17 -Wall -Werror -I"$here/stubs" -I"$here/../src/menu" '-Ddebugf(...)=((void) 0)' -DHELP_PATH="\"$out/settings_help.bin\"" \
+    -o "$out/settings_help_test" "$here/settings_help_test.c" "$here/../src/menu/settings_help.c"
+"$out/settings_help_test" || status=1
 
 echo
 echo "== RetroAchievements bridge: what the hook copies and follows =="

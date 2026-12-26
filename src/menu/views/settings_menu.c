@@ -19,6 +19,7 @@
 #include "../card_themes.h"
 #include "../carousel.h"
 #include "../wallpaper.h"
+#include "../settings_help.h"
 #include "../day_night.h"
 #include "../mix_match.h"
 #include "../menu_name.h"
@@ -86,7 +87,6 @@ typedef enum {
 
 typedef struct {
     const char *label;
-    const char *help;
     item_type_t type;
     size_t offset;                      /* ITEM_SWITCH: where the bool lives in settings_t */
     bool stock_default;                 /* ITEM_SWITCH: value on a fresh install */
@@ -113,23 +113,24 @@ typedef struct {
     int count;
 } group_t;
 
+/* `about`, the help text, goes into rom:/settings_help.bin (settings_help.h), found by the row's name: no two rows may share one. */
 #define SWITCH(text, field, def, hook, about) \
-    { .label = text, .help = about, .type = ITEM_SWITCH, .offset = offsetof(settings_t, field), .stock_default = def, .changed = hook }
+    { .label = text, .type = ITEM_SWITCH, .offset = offsetof(settings_t, field), .stock_default = def, .changed = hook }
 #define CHOICE(text, field, def, off_name, on_name, hook, about) \
-    { .label = text, .help = about, .type = ITEM_SWITCH, .offset = offsetof(settings_t, field), .stock_default = def, \
+    { .label = text, .type = ITEM_SWITCH, .offset = offsetof(settings_t, field), .stock_default = def, \
       .off_text = off_name, .on_text = on_name, .changed = hook }
 #define FEATURE(text, id, about) \
-    { .label = text, .help = about, .type = ITEM_FEATURE, .feature = id }
+    { .label = text, .type = ITEM_FEATURE, .feature = id }
 #define CHOICES(text, id, count, names, hook, about) \
-    { .label = text, .help = about, .type = ITEM_CHOICE, .option = id, .choice_count = count, .choice_name = names, .changed = hook }
+    { .label = text, .type = ITEM_CHOICE, .option = id, .choice_count = count, .choice_name = names, .changed = hook }
 #define ACTION(text, func, about) \
-    { .label = text, .help = about, .type = ITEM_ACTION, .action = func }
+    { .label = text, .type = ITEM_ACTION, .action = func }
 #define ACTION_INFO(text, func, info_func, about) \
-    { .label = text, .help = about, .type = ITEM_ACTION, .action = func, .info = info_func }
+    { .label = text, .type = ITEM_ACTION, .action = func, .info = info_func }
 #define INFO(text, func, about) \
-    { .label = text, .help = about, .type = ITEM_INFO, .info = func }
+    { .label = text, .type = ITEM_INFO, .info = func }
 #define SLIDER(text, id, hook, about) \
-    { .label = text, .help = about, .type = ITEM_SLIDER, .option = id, .changed = hook }
+    { .label = text, .type = ITEM_SLIDER, .option = id, .changed = hook }
 #define COUNT(list) ((int) (sizeof(list) / sizeof(list[0])))
 
 /* ---------- extra work after some changes ---------- */
@@ -1171,7 +1172,7 @@ static const category_t *row_sub_page (const item_t *it) {
 }
 
 static void search_add (settings_search_match_t pass, const item_t *it, int g, int p, int r, const category_t *sub, int sub_row) {
-    if (hit_count < SEARCH_MAX && settings_search_match(search_query, it->label, it->help) == pass) {
+    if (hit_count < SEARCH_MAX && settings_search_match(search_query, it->label, settings_help(it->label)) == pass) {
         hits[hit_count++] = (search_hit_t) { .it = it, .group = g, .page = p, .row = r, .sub = sub, .sub_row = sub_row };
     }
 }
@@ -2143,7 +2144,7 @@ static void draw_help (menu_t *menu, const item_t *it) {
         note = "\nNight now: the Night Theme is showing.";
     }
 
-    draw_help_box(it->label, it->help, note, badge);
+    draw_help_box(it->label, settings_help(it->label), note, badge);
 }
 
 /* The list of rows found: each row's name, and where it is in grey at the right. */
@@ -2516,5 +2517,8 @@ void view_settings_menu_display (menu_t *menu, surface_t *display) {
     }
 
     draw(menu, display);
+    if (menu->next_mode != MENU_MODE_SETTINGS_EDITOR) {
+        settings_help_forget(); // the rows' help texts, read when Settings opened
+    }
     avatar_pick_poll();         // a manual's pages, for a profile picture from one
 }

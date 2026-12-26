@@ -1130,118 +1130,59 @@ static bool holds (const char *text, const char *word) {
     return false;
 }
 
-/* Lines every fairy has for well-known games, found by the name shown (so
-   every dump and region matches). The first match wins: the more particular
-   names come first. A game's rows sit together and are said in turn. Our
-   own words, about the games, never quoted from them, and always said as an
-   onlooker: never as if the fairy was in the game or it was hers. */
-typedef struct {
-    const char *name;
-    const char *eager;
-    const char *snarky;
-} game_line_t;
+/* Lines every fairy has for well-known games: rom:/gamelines.txt, read only
+   when one may be said (10 KB the program doesn't hold). A name, the Eager
+   line and the Snarky one, with tabs between; the file says how they go. */
+#define LINES_PATH  "rom:/gamelines.txt"
 
-static const game_line_t game_lines[] = {
-    { "Ocarina of Time", "Ocarina of Time! Hyrule awaits!", "Ocarina of Time. The Water Temple is waiting. Patiently." },
-    { "Ocarina of Time", "Ocarina of Time! Learn a few songs and the whole world opens up!", "Ocarina of Time. Every pot in Hyrule is about to have a very bad day." },
-    { "Ocarina of Time", "Ocarina of Time! Ride across Hyrule Field as the sun goes down!", "Ocarina of Time. Leave the chickens alone. They remember." },
-    { "Ocarina of Time", "Ocarina of Time! Seven years pass in the blink of an eye!", "Ocarina of Time. You'll end up fishing. Everyone ends up fishing." },
-    { "Majora", "Majora's Mask! Three days to save Termina!", "Majora's Mask. The moon is watching you. Again." },
-    { "Majora", "Majora's Mask! So many masks, so many stories!", "Majora's Mask. Three days. No pressure. Well, some pressure." },
-    { "Majora", "Majora's Mask! Everyone in town has a schedule worth following!", "Majora's Mask. Bank your rupees before you play that song." },
-    { "Zelda", "A Zelda adventure! Grab a sword and shield!", "Zelda. Check every wall. One of them is hollow." },
-    { "Zelda", "A Zelda adventure! Dungeons, puzzles and treasure!", "Zelda. Small keys, big keys, and a lot of doors." },
-    { "Super Mario 64", "Super Mario 64! Time to jump into some paintings!", "Super Mario 64. 120 stars. No pressure." },
-    { "Super Mario 64", "Super Mario 64! Peach's castle has more secrets than rooms!", "Super Mario 64. Somewhere, a baby penguin is waiting to be carried home." },
-    { "Super Mario 64", "Super Mario 64! Triple jump, long jump, wall kick... go!", "Super Mario 64. The camera has opinions. Lakitu's, mostly." },
-    { "Super Mario 64", "Super Mario 64! Grab a cap and take to the skies!", "Super Mario 64. In Big Boo's Haunt, the piano is not a piano." },
-    { "Mario Kart", "Mario Kart 64! Watch out for those blue shells!", "Mario Kart 64. Friendships will be tested." },
-    { "Mario Kart", "Mario Kart 64! Rainbow Road is long, but what a view!", "Mario Kart 64. Rainbow Road takes forever. On purpose." },
-    { "Mario Kart", "Mario Kart 64! Four players, split screen, all bananas!", "Mario Kart 64. The computer always gets the good items. Funny, that." },
-    { "Mario Party 3", "Mario Party 3! Duel boards and a whole story mode!", "Mario Party 3. Third time's the charm. For someone else." },
-    { "Mario Party 2", "Mario Party 2! Everyone dresses up for each board!", "Mario Party 2. Same friends. New ways to lose them." },
-    { "Mario Party", "Mario Party! Grab some friends and some dice!", "Mario Party. Say goodbye to your palms. And your friends." },
-    { "Mario Party", "Mario Party! A mini-game after every turn!", "Mario Party. Stars are earned. Then they're stolen." },
-    { "Mario Party", "Mario Party! Anyone can win right up to the end!", "Mario Party. The bonus stars at the end decide everything. Plan for it." },
-    { "Mario Tennis", "Mario Tennis! Game, set, match!", "Mario Tennis. Try not to serve into the net this time." },
-    { "Mario Tennis", "Mario Tennis! The game where Waluigi got his start!", "Mario Tennis. Waluigi's first game. He's still not over it." },
-    { "Mario Golf", "Mario Golf! Fore!", "Mario Golf. Mind the sand traps. And the water. And the trees." },
-    { "Mario Golf", "Mario Golf! Check the wind before you swing!", "Mario Golf. The wind is always against you. Always." },
-    { "Paper Mario", "Paper Mario! A flat-out great adventure!", "Paper Mario. Thin hero, thick story." },
-    { "Paper Mario", "Paper Mario! Time your button presses for extra damage!", "Paper Mario. Badges, partners, puns. So many puns." },
-    { "Dr. Mario", "Dr. Mario 64! Match the colors, clear the viruses!", "Dr. Mario 64. The viruses are smiling. That's never good." },
-    { "Smash", "Super Smash Bros.! May the best brawler win!", "Smash Bros. Friendships end over items in this one." },
-    { "Smash", "Super Smash Bros.! Four players, one stage, total chaos!", "Smash Bros. Someone will pick Hyrule Castle. Someone always does." },
-    { "Yoshi", "Yoshi's Story! What a happy little world!", "Yoshi's Story. So much fruit. So little time." },
-    { "Yoshi", "Yoshi's Story! Find the melons for a big score!", "Yoshi's Story. Lucky fruit or bust." },
-    { "GoldenEye", "GoldenEye 007! Time for some secret agent work!", "GoldenEye. Whoever picks the short character owes everyone an apology." },
-    { "GoldenEye", "GoldenEye 007! Slappers only, anyone?", "GoldenEye. Facility, proximity mines, ruined friendships." },
-    { "Perfect Dark", "Perfect Dark! Joanna's ready for action!", "Perfect Dark. Very dark. Fairly perfect." },
-    { "Perfect Dark", "Perfect Dark! So many simulants to set up!", "Perfect Dark. The simulants are better at this than you. For now." },
-    { "Banjo-Tooie", "Banjo-Tooie! The bear and the bird are back!", "Banjo-Tooie. More jiggies. More notes. More everything." },
-    { "Banjo", "Banjo-Kazooie! Let's collect some jiggies!", "Banjo-Kazooie. Hope you like musical notes. All of them." },
-    { "Banjo", "Banjo-Kazooie! Spiral Mountain is just the start!", "Banjo-Kazooie. Grunty speaks in rhymes. You'll start doing it too." },
-    { "Donkey Kong 64", "Donkey Kong 64! So many bananas to find!", "Donkey Kong 64. Bring snacks. You'll be collecting for a while." },
-    { "Donkey Kong 64", "Donkey Kong 64! Five Kongs, each with their own moves!", "Donkey Kong 64. Five Kongs, five colors of bananas. Good luck." },
-    { "Diddy Kong", "Diddy Kong Racing! Cars, boats and planes!", "Diddy Kong Racing. Hope you like balloons." },
-    { "Diddy Kong", "Diddy Kong Racing! A whole island of races to explore!", "Diddy Kong Racing. The boss races don't play fair." },
-    { "Conker", "Conker's Bad Fur Day! Maybe not one for the kids...", "Conker's Bad Fur Day. Hide this one from your little siblings." },
-    { "Star Fox", "Star Fox 64! Time to try a barrel roll!", "Star Fox 64. Someone will tell you to roll. Just do it." },
-    { "Star Fox", "Star Fox 64! Find the hidden routes to Venom!", "Star Fox 64. One wingman will need rescuing. Constantly." },
-    { "F-Zero", "F-Zero X! Thirty racers at top speed!", "F-Zero X. Blink and you've crashed." },
-    { "F-Zero", "F-Zero X! Hold on tight through those loops!", "F-Zero X. Thirty racers. Most of them are about to explode." },
-    { "Wave Race", "Wave Race 64! Surf's up!", "Wave Race 64. The water's beautiful. Your landings, less so." },
-    { "1080", "1080 Snowboarding! Hit the slopes!", "1080 Snowboarding. Try landing one of those spins." },
-    { "Pokemon Snap", "Pokemon Snap! Say cheese!", "Pokemon Snap. The only game where throwing apples at wildlife is encouraged." },
-    { "Pokemon Snap", "Pokemon Snap! Every corner hides a better photo!", "Pokemon Snap. Professor Oak wants it bigger. And in the middle." },
-    { "Pokemon Stadium 2", "Pokemon Stadium 2! All 251 are here!", "Pokemon Stadium 2. Bring your Gold and Silver teams. And patience." },
-    { "Pokemon Stadium", "Pokemon Stadium! Bring your team over from Game Boy!", "Pokemon Stadium. Hope your Transfer Pak still works." },
-    { "Pokemon Puzzle", "Pokemon Puzzle League! Line them up!", "Pokemon Puzzle League. The blocks rise. So does the panic." },
-    { "Hey You", "Hey You, Pikachu! Say hello into the microphone!", "Hey You, Pikachu. Speak clearly. Pikachu is listening." },
-    { "Kirby", "Kirby 64! Mix up those powers!", "Kirby 64. Small, pink, eats everything. Relatable." },
-    { "Kirby", "Kirby 64! Find every crystal shard!", "Kirby 64. Two powers at once. The fun kind of chaos." },
-    { "Turok", "Turok! Watch out for dinosaurs!", "Turok. The fog is there to keep things mysterious. Totally." },
-    { "Blast Corps", "Blast Corps! Clear the way!", "Blast Corps. Knocking down buildings for a good cause." },
-    { "Jet Force", "Jet Force Gemini! Let's save those Tribals!", "Jet Force Gemini. Count the Tribals. All of them." },
-    { "Pilotwings", "Pilotwings 64! Up, up and away!", "Pilotwings 64. Gentle landings are optional, apparently." },
-    { "Harvest Moon", "Harvest Moon 64! Time to tend the farm!", "Harvest Moon 64. The turnips won't water themselves." },
-    { "Bomberman Hero", "Bomberman Hero! A bomb-throwing adventure!", "Bomberman Hero. Still a bomb. Now a hero." },
-    { "Bomberman", "Bomberman 64! Blast away!", "Bomberman 64. Mind your own bombs." },
-    { "Doom", "Doom 64! Lights down, volume up!", "Doom 64. Bring a flashlight. And courage." },
-    { "Quake", "Quake! Fast, loud and dark!", "Quake. Rocket jump at your own risk." },
-    { "Duke Nukem", "Duke Nukem! Big guns, bigger attitude!", "Duke Nukem. Someone has a lot of confidence." },
-    { "Glover", "Glover! A magic glove and a bouncy ball!", "Glover. A glove. A ball. Physics." },
-    { "Episode I", "Star Wars Racer! Start your engines!", "Star Wars Racer. Lean into the turns. Literally." },
-    { "Rogue Squadron", "Rogue Squadron! Into the cockpit!", "Rogue Squadron. Hope you like fog. And lasers." },
-    { "Shadows of the Empire", "Shadows of the Empire! Snowspeeders at the ready!", "Shadows of the Empire. Wrap the tow cable. Then do it again." },
-    { "Tetris", "Tetris! Stack them up!", "Tetris. You'll see falling blocks when you close your eyes tonight." },
-    { "Excitebike", "Excitebike 64! Pop a wheelie!", "Excitebike 64. Mind the jumps. And the landings." },
-    { "Ogre Battle", "Ogre Battle 64! A grand campaign awaits!", "Ogre Battle 64. Clear your schedule." },
-    { "Snowboard Kids", "Snowboard Kids! Hit the slopes!", "Snowboard Kids. Cute, and secretly ruthless." },
-    { "Rayman", "Rayman 2! No arms, no legs, no problem!", "Rayman 2. The limbs still aren't attached." },
-    { "Castlevania", "Castlevania! A haunted castle to explore!", "Castlevania. Lovely castle. Terrible landlord." },
-    { "Resident Evil", "Resident Evil 2! A whole two-disc game on one cartridge!", "Resident Evil 2. Save your ammo. Save your herbs. Save yourself." },
-    { "Mischief Makers", "Mischief Makers! Grab it, shake it, throw it!", "Mischief Makers. Everything can be shaken. Everything." },
-    { "Silicon Valley", "Space Station Silicon Valley! Take over every robot animal!", "Space Station Silicon Valley. Strange. Wonderful. Very strange." },
-    { "Beetle Adventure", "Beetle Adventure Racing! Shortcuts everywhere!", "Beetle Adventure Racing. The shortcuts have shortcuts." },
-    { "Rush 2049", "Rush 2049! Wings out over the city!", "Rush 2049. Gravity is more of a suggestion here." },
-    { "San Francisco Rush", "San Francisco Rush! Hold on over those hills!", "San Francisco Rush. Those hills were not built for this." },
-    { "Cruis'n", "Cruis'n! Pick a car and floor it!", "Cruis'n. The traffic did not sign up for this." },
-    { "Ridge Racer", "Ridge Racer 64! Drift through every corner!", "Ridge Racer 64. Every corner is a drift corner." },
-    { "Wipeout", "Wipeout 64! Anti-gravity racing!", "Wipeout 64. Brake? What brake?" },
-    { "Extreme-G", "Extreme-G! Bikes at blinding speed!", "Extreme-G. Speed first. Seeing where you're going, later." },
-    { "NFL Blitz", "NFL Blitz! No penalties, no problem!", "NFL Blitz. Late hits are a strategy here." },
-    { "No Mercy", "WWF No Mercy! Into the ring!", "No Mercy. The name is a warning." },
-    { "Tony Hawk", "Tony Hawk's Pro Skater! Grind everything!", "Tony Hawk's Pro Skater. Two minutes. Every tape. Go." },
-    { "Body Harvest", "Body Harvest! Hop into any vehicle you find!", "Body Harvest. Big bugs. Bigger trouble." },
-    { "Goemon", "Goemon! A wild trip through old Japan!", "Goemon. Ninjas, giant robots and a pipe. Normal stuff." },
-    { "Sin and Punishment", "Sin and Punishment! Aim fast, dodge faster!", "Sin and Punishment. Your thumbs will need a rest after this." },
-    { "Tsumi to Batsu", "Sin and Punishment! Aim fast, dodge faster!", "Sin and Punishment. Your thumbs will need a rest after this." },
-    { "Chameleon Twist", "Chameleon Twist! Stretch that tongue!", "Chameleon Twist. Tongue-based platforming. As one does." },
-    { "Mega Man", "Mega Man 64! Dig up some treasure!", "Mega Man 64. A big adventure on tank controls." },
-    { "Gauntlet", "Gauntlet Legends! Grab three friends!", "Gauntlet Legends. Someone is shooting the food again." },
-    { "Worms", "Worms Armageddon! Banana bombs away!", "Worms. Check the wind, aim, and... oh no." },
-};
+/* The next game's line: its name and the words for this mood, cut in place in `line`. */
+static bool next_game_line (FILE *f, char *line, size_t size, char **name, char **words) {
+    while (fgets(line, size, f)) {
+        line[strcspn(line, "\r\n")] = '\0';
+        char *eager = (line[0] == '#') ? NULL : strchr(line, '\t');
+        char *other = eager ? strchr(eager + 1, '\t') : NULL;
+        if (!other) {
+            continue;   /* the header, or a comment */
+        }
+        *eager++ = '\0';
+        *other++ = '\0';
+        *name = line;
+        *words = snarky() ? other : eager;
+        return true;
+    }
+    return false;
+}
+
+/* The first name in the file that this game's holds; then that name's lines in turn. */
+static bool known_game_line (const char *game, char *out, size_t size) {
+    static unsigned turn;
+    char line[320], found[48] = "";
+    char *name, *words;
+    int count = 0, first = 0, at = 0;
+    FILE *f = fopen(LINES_PATH, "r");
+    if (!f) {
+        return false;
+    }
+    for (; next_game_line(f, line, sizeof(line), &name, &words); at++) {
+        if (!count ? holds(game, name) : (strcmp(name, found) == 0)) {
+            if (!count++) {
+                first = at;
+                snprintf(found, sizeof(found), "%s", name);
+            }
+        } else if (count) {
+            break;
+        }
+    }
+    if (count) {
+        int wanted = first + (int) (turn++ % (unsigned) count);
+        rewind(f);
+        for (at = 0; at <= wanted && next_game_line(f, line, sizeof(line), &name, &words); at++) {
+        }
+        snprintf(out, size, "%s", words);
+    }
+    fclose(f);
+    return count > 0;
+}
 
 /* Something particular about this game: the skin's own (its home games),
    its words about another game (by code, or "zelda" for the rest of that
@@ -1263,21 +1204,7 @@ static bool special_line (const char *code, const char *name, char *out, size_t 
     if (holds(name, "zelda") && skin_pick(LINE_ON, "zelda", out, size)) {
         return true;
     }
-    /* The first name that matches; then that game's lines in turn. */
-    static unsigned turn;
-    int count = (int) (sizeof(game_lines) / sizeof(game_lines[0]));
-    for (int i = 0; i < count; i++) {
-        if (holds(name, game_lines[i].name)) {
-            int n = 0;
-            while (i + n < count && strcmp(game_lines[i + n].name, game_lines[i].name) == 0) {
-                n++;
-            }
-            const game_line_t *line = &game_lines[i + (int) (turn++ % (unsigned) n)];
-            snprintf(out, size, "%s", snarky() ? line->snarky : line->eager);
-            return true;
-        }
-    }
-    return false;
+    return known_game_line(name, out, size);
 }
 
 /* Something about the game it is resting on. */

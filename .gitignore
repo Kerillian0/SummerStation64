@@ -46,6 +46,8 @@
 /filesystem/series.txt
 /filesystem/ask.txt
 /filesystem/whatsnew.txt
+/filesystem/settings_help.bin
+/filesystem/gamelines.txt
 
 # Project notes for Claude Code: kept on this machine only (the owner, 2026-10-21).
 /CLAUDE.md

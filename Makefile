@@ -133,6 +133,7 @@ SRCS = \
 	menu/achievements_ui.c \
 	menu/attract.c \
 	menu/screen_dim.c \
+	menu/settings_help.c \
 	menu/settings_search.c \
 	menu/library_stats.c \
 	menu/setup_wizard.c \
@@ -419,6 +420,18 @@ $(FILESYSTEM_DIR)/compat/%.txt: $(ASSETS_DIR)/data/compat/%.txt
 # The assistant's questions and answers (Settings > Look > Assistant > Ask a Question).
 $(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/ask.txt
 $(FILESYSTEM_DIR)/ask.txt: $(ASSETS_DIR)/data/ask.txt
+	@echo "    [DATA] $@"
+	@cp "$<" $@
+
+# Settings' help texts, taken out of the program (settings_help.h; checked by tests/settings_help_test.c).
+$(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/settings_help.bin
+$(FILESYSTEM_DIR)/settings_help.bin: $(SOURCE_DIR)/menu/views/settings_menu.c $(ASSETS_DIR)/data/make_settings_help.py
+	@echo "    [DATA] $@"
+	@python3 $(ASSETS_DIR)/data/make_settings_help.py "$<" $@
+
+# What the assistant says about well-known games (assistant.c).
+$(BUILD_DIR)/$(PROJECT_NAME).dfs: $(FILESYSTEM_DIR)/gamelines.txt
+$(FILESYSTEM_DIR)/gamelines.txt: $(ASSETS_DIR)/data/gamelines.txt
 	@echo "    [DATA] $@"
 	@cp "$<" $@
 

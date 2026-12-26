@@ -8,10 +8,13 @@ help, and so do rows shared by every player (shown with 2+ profiles), so
 those may have 4 lines of help. Run by tests/run.sh.
 """
 import os
-import re
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.join(ROOT, "assets", "data"))
+from make_settings_help import rows     # noqa: E402  (the same rows the menu's help file is made of)
+
 WIDTH = 548
 ADVANCE = 9.234375
 LINES = 5
@@ -33,38 +36,11 @@ def wrapped_lines(text):
     return lines
 
 
-def rows(source):
-    for m in re.finditer(r'\b(FEATURE|CHOICES|SWITCH|ACTION_INFO|ACTION|SLIDER|INFO)\(', source):
-        kind, i, depth, j = m.group(1), m.end(), 1, m.end()
-        while depth:
-            c = source[j]
-            if c == '"':
-                j += 1
-                while source[j] != '"':
-                    j += 2 if source[j] == "\\" else 1
-            elif c == "(":
-                depth += 1
-            elif c == ")":
-                depth -= 1
-            j += 1
-        args = source[i:j - 1]
-        strings = list(re.finditer(r'"((?:[^"\\]|\\.)*)"', args))
-        if len(strings) < 2:
-            continue
-        k = len(strings) - 1      # the help: the last run of joined string pieces
-        while k > 0 and re.fullmatch(r"\s*", args[strings[k - 1].end():strings[k].start()]):
-            k -= 1
-        if k == 0:
-            continue
-        help_text = "".join(s.group(1) for s in strings[k:]).replace('\\"', '"').replace("\\n", "\n")
-        shared = re.search(r"OPTION_(FONT|AVATAR_SHAPE|CONSOLE_TYPE)\b", args) or "default_folder" in args
-        note = 1 if kind in ("FEATURE", "SWITCH") or shared else 0
-        yield strings[0].group(1), help_text, note
-
-
 source = open(os.path.join(ROOT, "src", "menu", "views", "settings_menu.c")).read()
 checked = failed = 0
-for name, help_text, note in rows(source):
+for kind, name, help_text, args in rows(source):
+    shared = any(o in args for o in ("OPTION_FONT,", "OPTION_AVATAR_SHAPE", "OPTION_CONSOLE_TYPE", "default_folder"))
+    note = 1 if kind in ("FEATURE", "SWITCH", "CHOICE") or shared else 0
     checked += 1
     needed = wrapped_lines(help_text) + note
     if needed > LINES:
