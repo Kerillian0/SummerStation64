@@ -655,13 +655,33 @@ static const item_t badge_items[] = {
     FEATURE("Collection Progress", FEATURE_COLLECTION_PROGRESS, "On the Collections tab, a card says how many of its games are beaten (Beaten or 100%, from Game Status), with a green bar under its covers, and Complete once all of them are. Needs Game Status on (Games > Library)."),
 };
 
-static const item_t game_info_items[] = {
-    CHOICES("Layout", OPTION_GAME_INFO_LAYOUT, GAME_INFO_LAYOUT_COUNT, game_info_ui_layout_name, NULL,
-        "How a game's info screen looks. Box: the game's box floats in a column on the left, the tabs under it. Hero: the front cover big at the top right in its ring, the title beside it and the tabs under them."),
-    FEATURE("Scroll Descriptions", FEATURE_DESC_SCROLL, "On Game info, a long description drifts up slowly after 10 seconds; the D-Pad or stick scrolls it by hand. Off cuts it short with ..."),
+/* Look > Game Info > Game Clips...: where a game's clip plays. */
+static const item_t game_clips_items[] = {
     SWITCH("Video Previews", video_previews_enabled, true, apply_video_previews, "On Game info, once you rest a moment a short clip of the game plays in the box's or cover's place (a button brings it back), for games with a preview.h264 beside their box art on the card. Needs the Expansion Pak."),
     CHOICES("Clips on Covers", OPTION_COVER_CLIPS, 2, cover_clip_name, NULL,
         "With Video Previews on, the clip also plays on the rows of covers (Games, Recent, Favorites, collections) once a game's cover has rested for 2 seconds. Any button brings the cover back."),
+};
+static const category_t game_clips_page = { "Game Clips", game_clips_items, COUNT(game_clips_items) };
+
+static void open_game_clips_row (menu_t *menu) {
+    (void) menu;
+    open_sub_page(&game_clips_page);
+}
+
+static const char *save_panel_name (int choice) {
+    return (choice == 0) ? "Off" : (choice == 1) ? "On" : "";
+}
+
+static const item_t game_info_items[] = {
+    CHOICES("Layout", OPTION_GAME_INFO_LAYOUT, GAME_INFO_LAYOUT_COUNT, game_info_ui_layout_name, NULL,
+        "How a game's info screen looks. Box: the game's box floats in a column on the left, the tabs under it. Hero: the front cover big at the top right in its ring, the title beside it and the tabs under them."),
+    CHOICES("Backdrop", OPTION_INFO_BACKDROP, GAME_INFO_BACKDROP_COUNT, game_info_ui_backdrop_name, NULL,
+        "What is behind a game's info screen. Cover: the game's own cover, blurred and dimmed. Theme: your theme's background, as on the other screens. The Hero layout always shows the theme's."),
+    CHOICES("Save Panel", OPTION_SAVE_PANEL, 2, save_panel_name, NULL,
+        "On Game info's Overview, show what is in your save, for games the menu can read (Ocarina of Time so far): each file's name, hearts and medallions. Off shows when you last played and the whole description instead."),
+    FEATURE("Scroll Descriptions", FEATURE_DESC_SCROLL, "On Game info, a long description drifts up slowly after 10 seconds; the D-Pad or stick scrolls it by hand. Off cuts it short with ..."),
+    ACTION("Game Clips...", open_game_clips_row,
+        "Short clips of a game playing: on Game info, and on the rows of covers. Needs the Expansion Pak, and clips on the card."),
     FEATURE("Advanced Game Options", FEATURE_ADVANCED_OPTIONS, "Game info's Options (Z) also offers Set CIC Type, Set Save Type, Set TV Type, the Datel Code Editor and Clear RDRAM on boot. For games that need them; most never do. Choices already made stay in use when this is off."),
     CHOICES("Tint Ring From Art", OPTION_RING_TINT, RING_TINT_COUNT, art_tint_name, NULL,
         "Color the ring round the cover to match the cover. Game Info does it on a game's info screen; Everywhere also on the rows of covers. Off uses the theme's accent color."),
@@ -1164,6 +1184,9 @@ static const category_t *row_sub_page (const item_t *it) {
     }
     if (it->action == open_shown_row) {
         return &shown_page;
+    }
+    if (it->action == open_game_clips_row) {
+        return &game_clips_page;
     }
     if (it->action == open_clip_row) {
         return &clip_page;

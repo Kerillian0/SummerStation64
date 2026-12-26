@@ -109,6 +109,8 @@ typedef enum {
     OPTION_MENU_FONT,       /**< a menu_font_t value: the built-in typeface, Firple or Lexend (font_choice.h); the same for every player */
     OPTION_FOLDERS_LAYOUT,  /**< a folders_layout_t value: the Folders tab with a panel beside its list, or the plain list (folders_ui.h) */
     OPTION_WALLPAPER_MOVED, /**< 1: a background picture from before Wallpaper had its Picture choice was looked for (wallpaper.c) */
+    OPTION_INFO_BACKDROP,   /**< a game_info_backdrop_t value: Game info over the game's blurred cover, or the theme's background (game_info_ui.h) */
+    OPTION_SAVE_PANEL,      /**< 1: Overview shows what's in the game's save, for the games it knows (save_peek.h) */
     OPTION_COUNT
 } option_t;
 

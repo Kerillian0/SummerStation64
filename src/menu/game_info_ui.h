@@ -32,6 +32,16 @@ game_info_layout_t game_info_ui_layout (void);
 /** A layout's name, for Settings. */
 const char *game_info_ui_layout_name (int choice);
 
+/** What is behind the page (option `info_backdrop`, Look > Game Info). Hero always has the theme's background. */
+typedef enum {
+    GAME_INFO_BACKDROP_COVER,   /**< the game's cover, blurred and dimmed */
+    GAME_INFO_BACKDROP_THEME,   /**< the theme's background, as on the other screens */
+    GAME_INFO_BACKDROP_COUNT
+} game_info_backdrop_t;
+
+/** A backdrop's name, for Settings. */
+const char *game_info_ui_backdrop_name (int choice);
+
 /** Text the stock screen already knows how to produce, handed over as is. */
 typedef struct {
     const char *name;           /**< the name to show at the top */
@@ -56,7 +66,8 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
 /**
  * True if the backdrop for the game being shown is ready and the page draws
  * it. It covers the whole screen, so the shared background underneath need
- * not be drawn. False with the Hero layout, which keeps the theme's background.
+ * not be drawn. False with the Hero layout or Backdrop on Theme, which keep the
+ * theme's background.
  */
 bool game_info_ui_backdrop_ready (menu_t *menu);
 

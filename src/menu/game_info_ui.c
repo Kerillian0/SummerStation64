@@ -245,8 +245,22 @@ bool game_info_ui_backdrop_ready (menu_t *menu) {
     return game_info_ui_backdrop_ready_for(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL);
 }
 
-bool game_info_ui_backdrop_ready_for (const char *path) {
+/* Backdrop on Theme: the page is drawn over the theme's own background. The
+   small copy of the cover is still made, for the ring's color and the start animation. */
+static bool theme_behind (void) {
+    return options_get(OPTION_INFO_BACKDROP) == GAME_INFO_BACKDROP_THEME;
+}
+
+const char *game_info_ui_backdrop_name (int choice) {
+    return (choice == GAME_INFO_BACKDROP_COVER) ? "Cover" : (choice == GAME_INFO_BACKDROP_THEME) ? "Theme" : "";
+}
+
+static bool backdrop_made_for (const char *path) {
     return backdrop.buffer && path && (backdrop_key == text_hash(path));
+}
+
+bool game_info_ui_backdrop_ready_for (const char *path) {
+    return !theme_behind() && backdrop_made_for(path);
 }
 
 /* Showy (animations.h): the cover flies in from where it was on the row of
@@ -316,7 +330,7 @@ static void draw_backdrop (surface_t *image) {
 }
 
 bool game_info_ui_backdrop_draw (menu_t *menu, int bright, int alpha) {
-    if (!game_info_ui_backdrop_ready_for(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL)) {
+    if (!backdrop_made_for(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL)) {
         return false;
     }
     draw_backdrop_at(&backdrop, bright, alpha);
@@ -1110,7 +1124,7 @@ void game_info_ui_draw (menu_t *menu, component_boxart_t *art, const game_info_v
     fly_begin(menu);
     wrap_update(menu, view->front_picture);
     backdrop_update(menu->load.rom_path ? path_get(menu->load.rom_path) : NULL, image, view->front_picture);
-    if (backdrop.buffer && !hero) {
+    if (backdrop.buffer && !hero && !theme_behind()) {
         draw_backdrop(&backdrop);   /* Hero keeps the theme's background */
     }
     /* The clip goes with the front cover: on the game's other pictures it
@@ -1285,7 +1299,7 @@ void game_info_ui_draw_page (menu_t *menu, component_boxart_t *art, const game_i
     wrap_now = false;   /* 64DD and Retro: no wrap here */
     fact_boxes = 3;     /* not a game: no review score */
     backdrop_update(page->path, image, page->front_picture);
-    if (backdrop.buffer) {
+    if (backdrop.buffer && !theme_behind()) {
         draw_backdrop(&backdrop);
     }
     draw_cover(image);

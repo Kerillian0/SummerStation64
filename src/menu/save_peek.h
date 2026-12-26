@@ -4,6 +4,7 @@
  *        Overview, drawn with the game's own icons read from the player's
  *        copy of the game. Ocarina of Time so far (save_peek_oot.h);
  *        Majora's Mask and Paper Mario next (the Discord poll's picks).
+ *        Settings > Look > Game Info > Save Panel (option `save_panel`) turns it off.
  */
 
 #ifndef SAVE_PEEK_H__

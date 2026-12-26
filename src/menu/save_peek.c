@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "fonts.h"
+#include "menu_options.h"
 #include "save_backup.h"
 #include "save_peek.h"
 #include "save_peek_oot.h"
@@ -123,7 +124,7 @@ static void read_icons (menu_t *menu) {
 
 void save_peek_open (menu_t *menu) {
     save_peek_close();
-    peek.wanted = menu->load.rom_path && is_ocarina(&menu->load.rom_info);
+    peek.wanted = options_get(OPTION_SAVE_PANEL) && menu->load.rom_path && is_ocarina(&menu->load.rom_info);
 }
 
 void save_peek_poll (menu_t *menu) {

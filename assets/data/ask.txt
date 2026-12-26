@@ -95,7 +95,7 @@ a Check the name is all lower case and ends .png: the menu reads PNG only.
 a Covers in menu/art.pak come first, so a card picture only shows for games without one. For your own art everywhere, take art.pak off the card.
 q How do I get title logos and clips?
 a Download the Logos-and-Clips zip from the release and unzip it at the top of the card. The files go into menu/metadata/ beside the box art.
-a Logos work on every console. Clips need the Expansion Pak and play on the info page after a moment (Settings > Look > Game Info > Video Previews).
+a Logos work on every console. Clips need the Expansion Pak and play on the info page after a moment (Settings > Look > Game Info > Game Clips...).
 q How do I add game manuals?
 a With the Companion on your computer: Card Prep has a Manuals step. Pick your card, tick the games you want, and it downloads the scans and makes the files. PDFs of your own work too.
 a It saves them onto the card, or gives you a zip: drag its menu folder onto the top of the card. Each manual is one file in menu/manuals/, named by the game's code.
@@ -122,6 +122,9 @@ q Can I change the lettering?
 a Settings > Console > TV & Video > Menu Font: Firple or Lexend, after a restart. A theme with a font of its own still uses that one.
 q Can Game info look different?
 a Settings > Look > Game Info > Layout: Box floats the game's 3D box beside the tabs, Hero puts a big cover at the top right.
+a Backdrop, just below, puts your theme's background behind Box in place of the blurred cover.
+q Can I hide the hearts on Ocarina of Time's page?
+a Yes: Settings > Look > Game Info > Save Panel. Off gives the description its room back.
 q Can the boxes be see-through?
 a Settings > Look > Style > Boxes...: Tab Boxes, Title Box and Vee's Box go from 10 (solid) down to 0 (no box, the text alone). The Title Box slider also sets the band behind the button hints.
 a Who is playing, under the tabs, can be just a picture or hidden: Look > Badges > Player.

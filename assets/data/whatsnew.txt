@@ -168,7 +168,7 @@ about Starting a game opens its box: the cartridge pops out, spins while the gam
 item Covers deal in
 about At start-up the cover row deals itself in, and back from a game its cartridge rises spinning into its cover. Both follow Cover Slide.
 item Clips on the covers
-go Look > Game Info > Clips on Covers
+go Look > Game Info > Game Clips... > Clips on Covers
 about With the Logos-and-Clips pack and the Expansion Pak, the selected game's clip plays in its cover's place, even on the 3D box, and carries on into Game info.
 item The versions column
 go Look > Covers > Versions Column
