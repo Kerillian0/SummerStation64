@@ -18,6 +18,7 @@
 #include "menu_features.h"
 #include "menu_options.h"
 #include "safe_mode.h"
+#include "tabs.h"
 #include "theme.h"
 #include "ui_components/constants.h"
 #include "versions_screen.h"
@@ -75,8 +76,31 @@ const char *cover_grid_layout_name (int value) {
     return (value == COVER_LAYOUT_ROW) ? "Row" : (value == COVER_LAYOUT_GRID) ? "Grid" : (value == COVER_LAYOUT_SHELF) ? "Shelf" : "";
 }
 
+/* Set when a tab opens, not asked of the tab bar each time: the tab being
+   left draws one more frame after L or R, and must keep its own look. */
+static int layout_now = -1;
+
+cover_layout_t cover_layout_now (void) {
+    int layout = (layout_now >= 0) ? layout_now : options_get(OPTION_COVER_LAYOUT);
+    return (safe_mode_active() || layout < 0 || layout >= COVER_LAYOUT_COUNT) ? COVER_LAYOUT_ROW : (cover_layout_t) layout;
+}
+
+void cover_layout_use_tab (games_tab_t tab) {
+    int own = tabs_layout(tab);
+    int layout = (own > 0) ? own - 1 : options_get(OPTION_COVER_LAYOUT);
+    if (layout == layout_now) {
+        return;
+    }
+    if (layout_now >= 0) {
+        carousel_art_reset();   /* a grid's covers are smaller pictures than a row's */
+        debugf("cover layout: %s\n", cover_grid_layout_name(layout));
+    }
+    layout_now = layout;
+    seen_list = NULL;           /* the grid starts at the selected cover's row */
+}
+
 bool cover_grid_on (void) {
-    return options_get(OPTION_COVER_LAYOUT) == COVER_LAYOUT_GRID && !safe_mode_active();
+    return cover_layout_now() == COVER_LAYOUT_GRID;
 }
 
 bool cover_grid_rapid (void) {

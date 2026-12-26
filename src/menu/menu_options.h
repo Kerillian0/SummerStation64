@@ -111,6 +111,14 @@ typedef enum {
     OPTION_WALLPAPER_MOVED, /**< 1: a background picture from before Wallpaper had its Picture choice was looked for (wallpaper.c) */
     OPTION_INFO_BACKDROP,   /**< a game_info_backdrop_t value: Game info over the game's blurred cover, or the theme's background (game_info_ui.h) */
     OPTION_SAVE_PANEL,      /**< 1: Overview shows what's in the game's save, for the games it knows (save_peek.h) */
+    OPTION_TAB1_LAYOUT,     /**< first place on the tab bar: 0 Cover Layout as on Look > Style, else a cover_layout_t value + 1 (tabs_layout()) */
+    OPTION_TAB2_LAYOUT,
+    OPTION_TAB3_LAYOUT,
+    OPTION_TAB4_LAYOUT,
+    OPTION_TAB5_LAYOUT,
+    OPTION_TAB6_LAYOUT,
+    OPTION_TAB7_LAYOUT,
+    OPTION_TAB8_LAYOUT,
     OPTION_COUNT
 } option_t;
 

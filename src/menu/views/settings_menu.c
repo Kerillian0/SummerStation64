@@ -976,17 +976,24 @@ static const char *tab_shows_name (int choice) {
     return tabs_place_choice_name(tab_place, choice);
 }
 
+static const char *tab_layout_name (int choice) {
+    return (choice == 0) ? "As in Style" : cover_grid_layout_name(choice - 1);
+}
+
 static item_t tab_place_items[] = {
     CHOICES("Shows", OPTION_TAB1, TAB_CHOICE_VALUES, tab_shows_name, reload_browser,
         "What this tab holds: Games, Favorites, Folders, Recent, Homebrew, Collections, Retro, Hacks, any one collection, or a folder of its own (on the Folders tab, Z on a folder: Make ... a tab). None leaves it out."),
     ACTION_INFO("Name", rename_tab, tab_name_info,
         "Give this tab a name of your own, typed with the keyboard (up to 16 letters; about 10 fit on the tab). The name stays with this place on the bar. Erase it all and keep the empty name to give the tab back its usual one."),
+    CHOICES("Tab Layout", OPTION_TAB1_LAYOUT, COVER_LAYOUT_COUNT + 1, tab_layout_name, NULL,
+        "How this tab shows its covers: Row, Grid or Shelf. As in Style follows Look > Style > Cover Layout. The cards on the Collections tab have no shelf, and the Folders tab has a layout of its own (Games > Files). It stays with this place on the bar."),
 };
 static category_t tab_place_page = { "First Tab", tab_place_items, COUNT(tab_place_items) };
 
 static void open_tab_place (int place) {
     tab_place = place;
     tab_place_items[0].option = tab_place_options[place];
+    tab_place_items[2].option = (option_t) (OPTION_TAB1_LAYOUT + place);
     tab_place_page.label = tab_place_titles[place];
     open_sub_page(&tab_place_page);
 }
@@ -1187,6 +1194,9 @@ static const category_t *row_sub_page (const item_t *it) {
     }
     if (it->action == open_game_clips_row) {
         return &game_clips_page;
+    }
+    if (it->action == open_boxes_row) {
+        return &boxes_page;
     }
     if (it->action == open_clip_row) {
         return &clip_page;

@@ -56,6 +56,9 @@ const char *tabs_pinned_folder (games_tab_t tab);
 /** The folders on the bar as folder tabs ("/Utilities"), each once. @param out Room for TABS_PLACES. */
 int tabs_folders (const char **out);
 
+/** How a tab shows its covers: 0 as set on Look > Style > Cover Layout, else a cover_layout_t value + 1. */
+int tabs_layout (games_tab_t tab);
+
 /** The place showing this folder ("sd:/Utilities" or "/Utilities") as a tab, or -1. */
 int tabs_folder_place (const char *folder);
 

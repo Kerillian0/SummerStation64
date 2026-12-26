@@ -102,6 +102,18 @@ const char *tabs_pinned_folder (games_tab_t tab) {
     return folder[0] ? folder : NULL;
 }
 
+int tabs_layout (games_tab_t tab) {
+    if (simple_mode_list()) {
+        return 0;   /* the ticked games: no place on the bar of their own */
+    }
+    for (int i = 0; i < TABS_PLACES; i++) {
+        if (tab_of(i) == tab) {
+            return options_get((option_t) (OPTION_TAB1_LAYOUT + i));
+        }
+    }
+    return 0;
+}
+
 int tabs_folders (const char **out) {
     int count = 0;
     for (int i = 0; i < TABS_PLACES; i++) {
@@ -148,6 +160,7 @@ void tabs_remove_folder (const char *folder) {
         options_change(places[place], TAB_CHOICE_NONE);
         tab_names_set_folder(place, NULL);
         tab_names_set(place, NULL);
+        options_change((option_t) (OPTION_TAB1_LAYOUT + place), 0);
     }
     options_flush();
 }

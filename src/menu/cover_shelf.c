@@ -96,7 +96,7 @@ static float plain_aspect = 0.0f;
 static int cover_x = COVER_X, cover_y = COVER_Y, cover_w = COVER_W, cover_h = COVER_H;
 
 bool cover_shelf_on (void) {
-    return options_get(OPTION_COVER_LAYOUT) == COVER_LAYOUT_SHELF && !safe_mode_active();
+    return cover_layout_now() == COVER_LAYOUT_SHELF;
 }
 
 static bool memory_free_for (int bytes) {

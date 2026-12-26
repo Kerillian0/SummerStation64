@@ -468,6 +468,7 @@ void view_favorite_init (menu_t *menu) {
     start_menu_init();
     ui_components_context_menu_init(&row_context_menu); // closed until Z is pressed
     games_ui_set_origin(MENU_MODE_FAVORITE);
+    cover_layout_use_tab(GAMES_TAB_FAVORITES);
     item_list = menu->bookkeeping.favorite_items;
     item_max = FAVORITES_COUNT;
 
@@ -491,6 +492,7 @@ void view_history_init (menu_t *menu) {
     start_menu_init();
     ui_components_context_menu_init(&row_context_menu); // closed until Z is pressed
     games_ui_set_origin(MENU_MODE_HISTORY);
+    cover_layout_use_tab(GAMES_TAB_RECENT);
     item_list = menu->bookkeeping.history_items;
     item_max = HISTORY_COUNT;
 

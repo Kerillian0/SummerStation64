@@ -18,6 +18,7 @@
 #define COVER_GRID_H__
 
 #include <stdbool.h>
+#include "games_ui.h"
 #include "menu_state.h"
 
 /** Option `cover_layout`. */
@@ -31,7 +32,13 @@ typedef enum {
 /** Name of a Cover Layout value, for Settings. */
 const char *cover_grid_layout_name (int value);
 
-/** The cover tabs show a grid (never in Safe Mode). */
+/** A cover tab opens: its own layout, or the one on Look > Style, holds from now on. The covers of another layout are let go. */
+void cover_layout_use_tab (games_tab_t tab);
+
+/** The layout of the cover tab showing. */
+cover_layout_t cover_layout_now (void);
+
+/** The cover tab showing is a grid (never in Safe Mode). */
 bool cover_grid_on (void);
 
 /**

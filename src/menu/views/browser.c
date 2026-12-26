@@ -3124,6 +3124,7 @@ void view_browser_init (menu_t *menu) {
     browser_show_shelf(menu, tabs_browser_shows_homebrew(), tabs_browser_shows_retro(), tabs_browser_shows_hacks()); // Games <-> Homebrew <-> Retro <-> Hacks: the same list, shown differently
     browser_show_pinned(menu, tabs_browser_pinned()); // ... a collection's own tab
     browser_show_collections(menu, tabs_browser_shows_collections()); // ... and Collections: its cards, or one collection
+    if (!folders_tab) cover_layout_use_tab(here_tab()); // a row, a grid or a shelf (Settings > Games > Tabs)
     if (!folders_tab && !path_is_root(menu->browser.directory)) {
         // The Games tab reads its folders from the top of the card (games_folders.h).
         path_free(menu->browser.directory);

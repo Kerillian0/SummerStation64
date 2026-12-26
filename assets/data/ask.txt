@@ -35,6 +35,7 @@ a A opens a game's info page, and A there plays it. Z opens Options; hold Z to s
 a START opens Settings, and Z there searches every setting. Hold START for a second to save a screenshot.
 q Can I see more games at once?
 a Yes! Settings > Look > Style > Cover Layout: Grid shows nine covers instead of one big one, and Shelf stands 12 games side by side with their spines out, the one you're on shown above.
+a One tab can differ from the rest: Settings > Games > Tabs, open its row, then Tab Layout.
 a On the grid the D-Pad or stick moves one cover at a time, and C-left and C-right turn a whole page. It has no button hints, so now you know! On the Shelf, left and right go along it, up and down change shelf.
 a The Shelf's spines read best in 480i or on an HD N64; at 240p they're small.
 q Can guests use the menu without changing anything?
