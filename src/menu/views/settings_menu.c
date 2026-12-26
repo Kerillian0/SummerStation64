@@ -980,21 +980,37 @@ static const char *tab_layout_name (int choice) {
     return (choice == 0) ? "As in Style" : cover_grid_layout_name(choice - 1);
 }
 
+static void tab_shows_changed (menu_t *menu);
+
 static item_t tab_place_items[] = {
-    CHOICES("Shows", OPTION_TAB1, TAB_CHOICE_VALUES, tab_shows_name, reload_browser,
+    CHOICES("Shows", OPTION_TAB1, TAB_CHOICE_VALUES, tab_shows_name, tab_shows_changed,
         "What this tab holds: Games, Favorites, Folders, Recent, Homebrew, Collections, Retro, Hacks, any one collection, or a folder of its own (on the Folders tab, Z on a folder: Make ... a tab). None leaves it out."),
     ACTION_INFO("Name", rename_tab, tab_name_info,
         "Give this tab a name of your own, typed with the keyboard (up to 16 letters; about 10 fit on the tab). The name stays with this place on the bar. Erase it all and keep the empty name to give the tab back its usual one."),
     CHOICES("Tab Layout", OPTION_TAB1_LAYOUT, COVER_LAYOUT_COUNT + 1, tab_layout_name, NULL,
-        "How this tab shows its covers: Row, Grid or Shelf. As in Style follows Look > Style > Cover Layout. The cards on the Collections tab have no shelf, and the Folders tab has a layout of its own (Games > Files). It stays with this place on the bar."),
+        "How this tab shows its covers: Row, Grid or Shelf. As in Style follows Look > Style > Cover Layout. The cards on the Collections tab have no shelf. It stays with this place on the bar."),    /* the last row: see tab_place_rows() */
 };
 static category_t tab_place_page = { "First Tab", tab_place_items, COUNT(tab_place_items) };
+
+/* Tab Layout, the last row, is only there for a tab of covers: Folders has a
+   layout of its own (Games > Files > Folders Layout), None has nothing. */
+static void tab_place_rows (void) {
+    int shows = options_get(tab_place_options[tab_place]);
+    bool covers = (shows != TAB_CHOICE_NONE && shows != TAB_CHOICE_FOLDERS);
+    tab_place_page.count = COUNT(tab_place_items) - (covers ? 0 : 1);
+}
+
+static void tab_shows_changed (menu_t *menu) {
+    tab_place_rows();
+    reload_browser(menu);
+}
 
 static void open_tab_place (int place) {
     tab_place = place;
     tab_place_items[0].option = tab_place_options[place];
     tab_place_items[2].option = (option_t) (OPTION_TAB1_LAYOUT + place);
     tab_place_page.label = tab_place_titles[place];
+    tab_place_rows();
     open_sub_page(&tab_place_page);
 }
 
