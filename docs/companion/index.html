@@ -644,12 +644,13 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <input type="file" id="artLaunchboxFile" accept=".zip,.xml" class="hidden">
         <span class="status" id="artAutoStatus"></span>
       </div>
+      <ul class="hint hidden" id="artFillReport"></ul>
       <p class="hint">libretro (CC-BY-SA 4.0) gives NES, SNES and Game Boy games' developer, release date, genre and players,
         matched exactly by each file's CRC. LaunchBox's database also has descriptions, and covers N64 and 64DD games, matched
         by name: download <code>Metadata.zip</code> yourself from
         <a href="https://gamesdb.launchbox-app.com/Metadata.zip" target="_blank" rel="noopener">the LaunchBox Games Database</a> and choose
         it here. It is read in this browser only; LaunchBox publishes no terms for using it elsewhere, so it is never bundled
-        with SummerStation64. Only what a game is missing is filled in, and nothing is written until you save.</p>
+        with SummerStation64. Neither has pictures. Only what a game is missing is filled in, and nothing is written until you save.</p>
       <div class="tablewrap" style="margin-top:10px"><table>
         <thead><tr><th>Game</th><th>Missing</th><th></th></tr></thead>
         <tbody id="artRows"><tr><td colspan="3" class="U">Pick the card first.</td></tr></tbody>
@@ -1052,7 +1053,9 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
           games' developer, date, genre and players. <b>Fill from LaunchBox's Metadata.zip</b> also has descriptions and
           covers N64 and 64DD games: download <code>Metadata.zip</code> from the
           <a href="https://gamesdb.launchbox-app.com/Metadata.zip" target="_blank" rel="noopener">LaunchBox Games Database</a> yourself
-          and choose it. Only what is missing is filled in.</li>
+          and choose it. Only what is missing is filled in. Neither has pictures: add those by hand. The page then says how many
+          games it filled in, and which it left out and why (a name it couldn't find, a hack without a code of its own, or a
+          game that only needs pictures).</li>
         <li><b>Fill in a game.</b> Press <b>Fill in</b> beside it. Choose a picture for each slot from your computer (PNG or
           JPG, any size: the page shrinks it to fit). For a top label or spine, the frame editor lets you zoom, move and
           turn it until it fits; <b>Use for the other edges too</b> puts it on the box's other sides. Type the developer,
@@ -6907,6 +6910,38 @@ function hackAdvice(item, hacks) {
   return null;
 }
 
+// What a game would still be missing with these changes (one of `changes`, or undefined).
+var TEXT_FIELDS = { description: 'desc', date: 'date', developer: 'dev' };
+function stillLacks(item, c) {
+  return item.lacks.filter(function (l) { return !(c && (TEXT_FIELDS[l] ? c[TEXT_FIELDS[l]] : (c.pics || {})[l])); });
+}
+// What an automatic fill did, for the page to say. items: the games it could
+// be for; tried: Map(item -> { found, added: [what it filled in] }), without
+// those it couldn't read. Files with one code share a folder, and so their
+// details: they count as one game. Hacks count by file.
+function fillReport(items, tried) {
+  var r = { filled: 0, files: 0, nothing: 0, pictures: 0, notFound: [], unread: [], hacks: [], again: [] }, folders = new Map();
+  items.forEach(function (item) {
+    var text = item.lacks.some(function (l) { return TEXT_LACKS.indexOf(l) >= 0; });
+    if (item.advice) {
+      if (text) r[item.advice.why].push(item);
+      return;
+    }
+    if (!folders.has(item.folder)) folders.set(item.folder, { items: [], text: false });
+    var f = folders.get(item.folder);
+    f.items.push(item);
+    f.text = f.text || text;
+  });
+  folders.forEach(function (f) {
+    var got = f.items.map(function (item) { return tried.get(item); }).filter(Boolean);
+    if (!f.text) r.pictures++;
+    else if (got.some(function (t) { return t.added.some(function (l) { return TEXT_LACKS.indexOf(l) >= 0; }); })) { r.filled++; r.files += f.items.length; }
+    else if (got.some(function (t) { return t.found; })) r.nothing++;
+    else (got.length ? r.notFound : r.unread).push(f.items[0]);
+  });
+  return r;
+}
+
 // --- end art logic ---
 
 var T = window.cardTools;
@@ -7083,6 +7118,7 @@ async function cardChosen(root, menuFiles, all, files, picked) {
   $('artLibretro').disabled = !card.games.some(isRetro);
   $('artLaunchbox').disabled = !card.games.length;
   $('artAutoStatus').textContent = '';
+  $('artFillReport').classList.add('hidden');
   renderRows();
   renderListed();
 }
@@ -7103,24 +7139,45 @@ async function gameFile(item) {
 
 // What was found for a game, added to its changes (only what it lacks, never over what the player typed).
 function autoFill(item, found) {
-  if (item.advice) return false;      // its pictures and details would go to another game's folder
-  var c = changes.get(item.folder) || { item: item, pics: {}, desc: '', date: '', dev: '' }, any = false;
+  if (item.advice) return [];         // its pictures and details would go to another game's folder
+  var c = changes.get(item.folder) || { item: item, pics: {}, desc: '', date: '', dev: '' }, added = [];
   function put(field, lack, value) {
-    if (value && item.lacks.indexOf(lack) >= 0 && !c[field]) { c[field] = value; any = true; }
+    if (value && item.lacks.indexOf(lack) >= 0 && !c[field]) { c[field] = value; added.push(lack); }
   }
   put('dev', 'developer', found.developer);
   put('date', 'date', found.date);
   put('desc', 'description', found.overview);
-  if (found.genre && !c.genre) { c.genre = found.genre; any = true; }
-  if (found.players && !c.players) { c.players = found.players; any = true; }
-  if (any) changes.set(item.folder, c);
-  return any;
+  if (found.genre && !c.genre) { c.genre = found.genre; added.push('genre'); }
+  if (found.players && !c.players) { c.players = found.players; added.push('players'); }
+  if (added.length) changes.set(item.folder, c);
+  return added;
+}
+
+// Under the fill buttons: what was filled in, and what was left out and why.
+function showFillReport(source, r) {
+  var status = $('artAutoStatus'), ul = $('artFillReport');
+  function games(n) { return '<b>' + n + '</b> game' + (n === 1 ? '' : 's'); }
+  function names(items) {
+    return '<details><summary>Which?</summary>' + items.map(function (item) { return esc(item.file); }).join('<br>') + '</details>';
+  }
+  status.innerHTML = source + ' filled in details for ' + games(r.filled) +
+    (r.files > r.filled ? ' (' + r.files + ' files: copies of a game share them)' : '') + '.' + (r.filled ? ' Check them below, then save.' : '');
+  var lines = [];
+  if (r.pictures) lines.push(games(r.pictures) + ' only need' + (r.pictures === 1 ? 's' : '') + ' pictures, and ' + source + '\'s file has none. Add your own with <b>Fill in</b>.');
+  if (r.notFound.length) lines.push(games(r.notFound.length) + ' not found in ' + source + '\'s list. Games are looked up by their file\'s name, so one with an unusual name is missed. Use <b>Fill in</b>, or give the file its usual name.' + names(r.notFound));
+  if (r.nothing) lines.push(games(r.nothing) + ' found, but ' + source + ' doesn\'t have the details ' + (r.nothing === 1 ? 'it\'s' : 'they\'re') + ' missing.');
+  if (r.hacks.length) lines.push(games(r.hacks.length) + ' left out: a hack with the code of the game it was made from would change that game\'s details. Give each a code of its own in the <a href="#hacks">Hacks</a> tab first.' + names(r.hacks));
+  if (r.again.length) lines.push(games(r.again.length) + ' left out: given a code of ' + (r.again.length === 1 ? 'its' : 'their') + ' own since the list was made. Run Find Missing Metadata on the console again.' + names(r.again));
+  if (r.unread.length) lines.push(games(r.unread.length) + ' could not be read from the card.' + names(r.unread));
+  ul.innerHTML = lines.map(function (l) { return '<li>' + l + '</li>'; }).join('');
+  ul.classList.toggle('hidden', !lines.length);
 }
 
 $('artLibretro').addEventListener('click', async function () {
   var btn = this, status = $('artAutoStatus');
   btn.disabled = true;
-  var filled = 0, looked = 0;
+  $('artFillReport').classList.add('hidden');
+  var tried = new Map();
   try {
     var systems = Array.from(new Set(card.games.filter(isRetro).reduce(function (all, g) {
       return all.concat(ALSO_LISTED[g.kind] ? [g.kind, ALSO_LISTED[g.kind]] : [g.kind]);
@@ -7139,7 +7196,6 @@ $('artLibretro').addEventListener('click', async function () {
       status.textContent = 'Reading ' + gameName(item) + '...';
       var f = await gameFile(item);
       if (!f) continue;
-      looked++;
       var crcs = crcCandidates(new Uint8Array(await f.arrayBuffer()), T.crcOf);
       var base = matchName(item.file.slice(item.file.lastIndexOf('/') + 1));
       function get(field) {
@@ -7148,10 +7204,11 @@ $('artLibretro').addEventListener('click', async function () {
         for (var d2 of lists) if (d2.byName.has(base)) return d2.byName.get(base);
         return '';
       }
-      if (autoFill(item, { developer: get('developer'), date: libretroDate(get('releaseyear'), get('releasemonth')),
-                           genre: get('genre'), players: get('maxusers') })) filled++;
+      var details = { developer: get('developer'), date: libretroDate(get('releaseyear'), get('releasemonth')),
+                      genre: get('genre'), players: get('maxusers') };
+      tried.set(item, { found: Object.keys(details).some(function (k) { return details[k]; }), added: autoFill(item, details) });
     }
-    status.innerHTML = 'libretro filled in <b>' + filled + '</b> of ' + looked + ' game' + (looked === 1 ? '' : 's') + '. Check them below, then save.';
+    showFillReport('libretro', fillReport(card.games.filter(isRetro), tried));
   } catch (e) {
     status.innerHTML = '<span class="bad">Could not reach libretro-database (' + e.message + ').</span>';
   }
@@ -7178,9 +7235,10 @@ $('artLaunchboxFile').addEventListener('change', async function () {
       wanted.get(platform).set(key, list);
     });
   });
-  if (!wanted.size) { status.textContent = 'No game here is missing details.'; return; }
+  var tried = new Map(), covered = card.games.filter(function (item) { return LAUNCHBOX_PLATFORMS[systemOf(item)]; });
+  if (!wanted.size) { showFillReport('LaunchBox', fillReport(covered, tried)); return; }
   $('artLaunchbox').disabled = true;
-  var filled = 0;
+  $('artFillReport').classList.add('hidden');
   try {
     var stream = await launchboxStream(file);
     var reader = stream.pipeThrough(new TextDecoderStream()).getReader(), text = '', read = 0, platforms = Array.from(wanted.keys());
@@ -7203,14 +7261,12 @@ $('artLaunchboxFile').addEventListener('change', async function () {
         items.forEach(function (item) {
           if (done.has(item)) return;
           var g = launchboxMatch(item.file.slice(item.file.lastIndexOf('/') + 1), games);
-          if (g) {
-            done.add(item);
-            if (autoFill(item, g)) filled++;
-          }
+          if (g) done.add(item);
+          tried.set(item, { found: !!g, added: g ? autoFill(item, g) : [] });
         });
       });
     });
-    status.innerHTML = 'LaunchBox filled in <b>' + filled + '</b> game' + (filled === 1 ? '' : 's') + '. Check them below, then save.';
+    showFillReport('LaunchBox', fillReport(covered, tried));
   } catch (e) {
     status.innerHTML = '<span class="bad">Could not read that file (' + e.message + ').</span> Choose LaunchBox\'s Metadata.zip or the Metadata.xml inside it.';
   }
@@ -7287,6 +7343,8 @@ function renderRows() {
     return;
   }
   var q = $('artSearch').value.trim().toLowerCase(), need = $('artNeed').value, system = $('artSystem').value, shown = 0;
+  var copies = new Map();     // files sharing one folder, and so their pictures and details
+  card.games.forEach(function (item) { if (!item.advice) copies.set(item.folder, (copies.get(item.folder) || 0) + 1); });
   card.games.forEach(function (item) {
     if (system && systemOf(item) !== system) return;
     if (q && gameName(item).toLowerCase().indexOf(q) < 0 && item.file.toLowerCase().indexOf(q) < 0) return;
@@ -7316,10 +7374,21 @@ function renderRows() {
       return;
     }
     if (changes.has(item.folder)) {
-      var done = document.createElement('span');
-      done.className = 'done';
-      done.textContent = 'Filled in ';
-      act.appendChild(done);
+      var left = stillLacks(item, changes.get(item.folder));
+      var got = item.lacks.filter(function (l) { return left.indexOf(l) < 0; });
+      if (left.length) miss.textContent = 'Still missing: ' + missingText(left) + (got.length ? '. Filled in: ' + missingText(got) : '');
+      if (got.length) {
+        var done = document.createElement('span');
+        done.className = 'done';
+        done.textContent = left.length ? 'Partly filled in ' : 'Filled in ';
+        act.appendChild(done);
+      }
+    }
+    if (copies.get(item.folder) > 1) {
+      var shared = document.createElement('div');
+      shared.className = 'hint';
+      shared.textContent = 'One of ' + copies.get(item.folder) + ' files that share pictures and details: fill in one and all have it.';
+      name.appendChild(shared);
     }
     act.appendChild(button(changes.has(item.folder) ? 'Change' : 'Fill in', changes.has(item.folder), function () { openEditor(item); }));
     tr.append(name, miss, act);

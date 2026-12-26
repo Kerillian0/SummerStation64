@@ -9,7 +9,7 @@ const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'companion', 'index.html'), 'utf8');
 const a = html.indexOf('// --- art logic'), b = html.indexOf('// --- end art logic ---');
 if (a < 0 || b < 0) throw new Error('Could not find the logic block in the Missing Art tab; did it change?');
-const t = new Function(html.slice(a, b) + 'return {parseMissingArt, fitInside, shortDesc, authorWith, mergeIni, artTarget, detailsPath, retroFolder, diskIdOf, detailsLacking, parseMetadat, crcCandidates, libretroDate, matchName, launchboxGames, mainName, launchboxMatch, faceFrame, fitLayout, otherEdges, cardTopOf, hackCodes, hackAdvice};')();
+const t = new Function(html.slice(a, b) + 'return {parseMissingArt, fitInside, shortDesc, authorWith, mergeIni, artTarget, detailsPath, retroFolder, diskIdOf, detailsLacking, parseMetadat, crcCandidates, libretroDate, matchName, launchboxGames, mainName, launchboxMatch, faceFrame, fitLayout, otherEdges, cardTopOf, hackCodes, hackAdvice, stillLacks, fillReport};')();
 
 let checks = 0, failures = 0;
 function check(cond, what) {
@@ -31,6 +31,23 @@ check(adv(row('X/W/X/E', 'hack', 'Hacks/WrestleMania X.z64')) === null, 'a hack 
 check(adv(row('X/A/B/E', 'hack', 'Hacks/Other.z64'), [{ code: 'XABE', name: 'x.z64' }]) === null, 'a hack whose code hacks.txt has, under another file name');
 check(adv(row('N/W/X/E', 'game', 'N64/WWF WrestleMania 2000.z64')) === null, 'the original: as usual');
 check(adv(row('homebrew/Title', 'homebrew', 'Homebrew/Game.z64')) === null && adv(row('nes/Zelda', 'nes', 'NES/Zelda.nes')) === null, 'homebrew and NES: as usual');
+
+console.log('What a fill did, and why games were left out');
+const g = (folder, lacks, advice) => ({ folder, lacks, kind: 'game', file: folder + '.z64', advice: advice || null });
+const text = ['description', 'date'];
+const all = [g('N/S/M/E', text), g('N/S/M/E', text), g('N/G/E/E', text), g('N/K/T/E', ['front']), g('N/F/X/E', text), g('N/P/D/E', ['description']),
+  g('N/S/M/E', text, { why: 'hacks', code: 'NSME' }), g('N/S/M/E', ['front'], { why: 'hacks', code: 'NSME' }), g('N/Z/S/E', text, { why: 'again', code: 'XZSE' }), g('N/A/A/E', text)];
+const done = new Map([[all[0], { found: true, added: text }], [all[1], { found: true, added: [] }], [all[2], { found: false, added: [] }],
+  [all[4], { found: true, added: [] }], [all[5], { found: true, added: ['genre'] }]]);
+const rep = t.fillReport(all, done);
+check(rep.filled === 1 && rep.files === 2, 'two files of one game: one game filled in');
+check(rep.pictures === 1, 'a game that only needs pictures');
+check(rep.notFound.length === 1 && rep.notFound[0] === all[2], 'a name not found');
+check(rep.nothing === 2, 'found without the details missing, also when only a genre came of it');
+check(rep.hacks.length === 1 && rep.again.length === 1, 'hacks left out, unless they only lack pictures');
+check(rep.unread.length === 1 && rep.unread[0] === all[9], 'a file that could not be read');
+check(t.stillLacks(g('a', ['front', 'description', 'date']), { pics: { front: {} }, desc: 'x', date: '' }).join() === 'date', 'what is still missing after a fill');
+check(t.stillLacks(g('a', ['front']), undefined).join() === 'front', '... and before one');
 
 console.log('missingart.txt');
 // As art_report.c writes it.
