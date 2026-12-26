@@ -34,6 +34,13 @@ bool sc64_read (uint32_t address, void *out, uint32_t length);
 /** 'M': write `length` bytes to the cart's memory at `address`. */
 bool sc64_write (uint32_t address, const void *data, uint32_t length);
 
+/** 'U': send `length` bytes to the program running on the N64. The cart gives no answer. */
+bool sc64_send_data (int type, const void *data, uint32_t length);
+
+/** Wait for a packet from the program running on the N64: 1 got one, 0 none in
+    time (or it didn't take what was sent), -1 the link failed. */
+int sc64_receive_data (int *type, void *data, uint32_t room, uint32_t *length, int timeout_ms);
+
 /** What went wrong last, for the user. */
 const char *sc64_error (void);
 

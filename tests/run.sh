@@ -48,6 +48,14 @@ gcc -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-variable -std=gnu11
 "$out/game_index_test" "$out" || status=1
 
 echo
+echo "== files over USB =="
+mkdir -p "$out/usb"
+grep -v -E '^#include "(folder_index|sound|usb_comm|views/views)\.h"' "$here/../src/menu/usb_comm.c" > "$out/usb/usb_comm.c"
+gcc -Wall -Wextra -Werror -Wno-sign-compare -Wno-unused-parameter -Wno-format -Wno-format-truncation -std=gnu11 -I"$here/stubs/usb" -iquote "$here/../src" -iquote "$here" -include menu_stub.h \
+    -o "$out/usb_card_test" "$here/usb_card_test.c" "$here/../pc/n64usb/card.c" "$out/usb/usb_comm.c"
+"$out/usb_card_test" "$out" || status=1
+
+echo
 echo "== game notes =="
 gcc -Wall -Wextra -Werror -std=gnu11 \
     -o "$out/game_notes_test" "$here/game_notes_test.c" "$here/../src/menu/game_notes_parse.c"

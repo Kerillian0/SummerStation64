@@ -238,3 +238,62 @@ bool sc64_write (uint32_t address, const void *data, uint32_t length) {
     answer('M', none, sizeof(none), NULL, 500);   /* the docs list no answer data; take a CMP if one comes */
     return true;
 }
+
+bool sc64_send_data (int type, const void *data, uint32_t length) {
+    return send_command('U', (uint32_t) type, length, data, length);
+}
+
+int sc64_receive_data (int *type, void *data, uint32_t room, uint32_t *length, int timeout_ms) {
+    DWORD started = GetTickCount();
+    for (;;) {
+        /* the first byte by itself: none in time is no fault */
+        uint8_t head[8];
+        DWORD done = 0;
+        while (done == 0) {
+            if (!ReadFile(port, head, 1, &done, NULL)) {
+                fail("reading from the cart failed");
+                return -1;
+            }
+            if (done == 0 && GetTickCount() - started > (DWORD) timeout_ms) {
+                return 0;
+            }
+        }
+        if (!read_all(head + 1, sizeof(head) - 1, 2000)) {
+            return -1;
+        }
+        bool packet = memcmp(head, "PKT", 3) == 0;
+        if (!packet && memcmp(head, "CMP", 3) != 0 && memcmp(head, "ERR", 3) != 0) {
+            snprintf(error_text, sizeof(error_text), "the link lost its place: run this again");
+            return -1;
+        }
+        uint32_t size = get32(head + 4);
+        if (packet && head[3] == 'G') {
+            return 0;       /* the menu didn't take what was sent within a second */
+        }
+        if (packet && head[3] == 'U' && size >= 4) {
+            uint8_t info[4];
+            if (!read_all(info, sizeof(info), 2000)) {
+                return -1;
+            }
+            size -= 4;
+            if (size > room) {
+                snprintf(error_text, sizeof(error_text), "a packet from the N64 was too big (%lu bytes)", (unsigned long) size);
+                return -1;
+            }
+            if (size && !read_all(data, size, 2000)) {
+                return -1;
+            }
+            *type = info[0];
+            *length = size;
+            return 1;
+        }
+        uint8_t skip[512];
+        while (size > 0) {
+            uint32_t piece = (size > sizeof(skip)) ? sizeof(skip) : size;
+            if (!read_all(skip, piece, 2000)) {
+                return -1;
+            }
+            size -= piece;
+        }
+    }
+}
