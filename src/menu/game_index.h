@@ -124,6 +124,13 @@ void game_index_read_details (const char *metadata_ini, uint16_t *date, char *de
 /** Note a game's details. A date of 0 or an empty developer means "looked, none found". */
 void game_index_set_details (const char *path, int64_t size, uint16_t date, const char *developer);
 
+/**
+ * Every game on the Games tab has been noted (the idle reader has been
+ * through them). Until then no game counts as newly added, also after a
+ * restart: the list only hadn't got round to it yet.
+ */
+void game_index_filled (void);
+
 /** Save the list to the card if anything was added since the last save. */
 void game_index_flush (void);
 

@@ -9,6 +9,7 @@
 #include "game_index.h"
 #include "games_filter.h"
 #include "games_folders.h"
+#include "grow_table.h"
 #include "hidden_games.h"
 #include "safe_file.h"
 #include "utils/fs.h"
@@ -17,10 +18,14 @@
 #define REPORT_TMP_PATH "sd:/menu/missingart.tmp"
 
 /* More games than this on the Games tab are left out of one report. */
-#define MAX_GAMES       (1024)
+#define MAX_GAMES       (4096)
+#define GROW_GAMES      (64)
 
 /* Not begun with less than this free: the list takes up to about 100 KB, and libdragon stops the menu if it runs out. */
 #define MIN_FREE        (128 * 1024)
+
+/* The list of games stops here: checking them needs some too. */
+#define LIST_MIN_FREE   (64 * 1024)
 
 static const char *rom_extensions[] = { "z64", "n64", "v64", "rom", NULL };
 
@@ -30,6 +35,7 @@ typedef struct {
 } game_t;
 
 static game_t *games = NULL;
+static int games_room = 0;
 static int game_count = 0;
 static int next = 0;            /* the game to check next */
 static int lacking = 0;         /* games that lack something */
@@ -43,6 +49,7 @@ static void finish (void) {
     }
     free(games);
     games = NULL;
+    games_room = 0;
     game_count = 0;
     next = 0;
 }
@@ -72,6 +79,12 @@ const char *art_report_status (void) {
     return status;
 }
 
+static int free_memory (void) {
+    heap_stats_t heap;
+    sys_get_heap_stats(&heap);
+    return heap.total - heap.used;
+}
+
 /* Every cartridge game in the Games tab's folders, in their order. */
 static void list_games (menu_t *menu) {
     const char *folders[GAMES_FOLDERS_MAX + 1];
@@ -95,6 +108,12 @@ static void list_games (menu_t *menu) {
                     result = dir_findnext(folder, &info);
                     continue;
                 }
+                if ((game_count == games_room && free_memory() < LIST_MIN_FREE)
+                        || !grow_table(&games, &games_room, game_count, GROW_GAMES, MAX_GAMES, sizeof(game_t))) {
+                    free(name);
+                    debugf("art report: no memory for more than %d games\n", game_count);
+                    return;
+                }
                 games[game_count].name = name;
                 games[game_count].size = info.d_size;
                 game_count++;
@@ -106,15 +125,12 @@ static void list_games (menu_t *menu) {
 
 void art_report_start (menu_t *menu) {
     art_report_cancel();
-    heap_stats_t heap;
-    sys_get_heap_stats(&heap);
-    if ((heap.total - heap.used) < MIN_FREE) {
+    if (free_memory() < MIN_FREE) {
         snprintf(status, sizeof(status), "Not enough memory");
-        debugf("art report: not begun, %d KB free\n", (heap.total - heap.used) / 1024);
+        debugf("art report: not begun, %d KB free\n", free_memory() / 1024);
         return;
     }
-    games = calloc(MAX_GAMES, sizeof(game_t));
-    if (!games) {
+    if (!grow_table(&games, &games_room, 0, GROW_GAMES, MAX_GAMES, sizeof(game_t))) {
         snprintf(status, sizeof(status), "Not enough memory");
         return;
     }

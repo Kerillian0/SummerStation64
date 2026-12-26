@@ -111,6 +111,7 @@ void game_learn_update (menu_t *menu) {
     }
 
     busy = false;
+    game_index_filled();
     if (learned > 0 || detailed > 0) {
         debugf("game learn: %d games read, details of %d looked up, in %d ms\n", learned, detailed, (int) time_spent_ms);
         if (learned > 0) {

@@ -14,13 +14,17 @@
 #include "folder_index.h"
 #include "grow_table.h"
 #include "hack_games.h"
+#include "key_table.h"
 #include "safe_file.h"
 
 #define INDEX_PATH      "sd:/menu/gameindex.txt"
 #define INDEX_TMP_PATH  "sd:/menu/gameindex.tmp"
 #define INDEX_HEADER    "gameindex 2"   /* 2: each line has the day the game was first seen, after its date */
 #define INDEX_HEADER_1  "gameindex 1"
-#define MAX_GAMES       (768)       /* 20 bytes each, as many as there are games, plus 3.5 KB for developers' names; the oldest notes are written over after that */
+#define INDEX_WIDE      " wide"         /* after the header: written by a menu that keeps MAX_GAMES, not OLD_MAX_GAMES */
+#define INDEX_FILLING   " filling"      /* ... and the games on the card haven't all been noted yet */
+#define OLD_MAX_GAMES   (768)       /* what menus up to v0.7 kept */
+#define MAX_GAMES       (4096)      /* 20 bytes each and 4 to 8 to find it by, for as many as there are games, plus 3.5 KB for developers' names; the oldest notes are written over after that */
 #define GROW_GAMES      (64)
 
 #define FLAG_FACTS      (1 << 0)
@@ -90,6 +94,7 @@ static char *trimmed (char *text) {
 }
 
 static note_t *notes = NULL;
+static key_table_t rows = { 0 };    /* finds a note by its key */
 static int notes_room = 0;
 static bool incomplete = false;     /* memory ran out reading the file: it is not written over */
 static int count = 0;
@@ -98,9 +103,14 @@ static bool loaded = false;
 static bool dirty = false;
 static game_index_entry_t answer;
 
-/* No list on the card at start: the games noted now were there already,
-   so none of them counts as newly added. */
+/* No list on the card at start, or one that hadn't got round to every game:
+   the games noted now were there already, so none of them counts as newly
+   added. Stays so until the menu starts again. */
 static bool fresh = false;
+
+/* Not every game on the card has been noted yet (game_index_filled()). Kept
+   in the file, so the console can be switched off halfway. */
+static bool filling = false;
 
 /* Today as days since 2000-01-01, 0 if the clock isn't set (before 2020). */
 static uint16_t today (void) {
@@ -159,13 +169,18 @@ static void load (void) {
     }
     if (!f) {
         fresh = true;
+        filling = true;
         return;
     }
 
+    uint64_t began = get_ticks_ms();
     char line[128];
+    bool wide = false;
     bool version_2 = false;
     if (fgets(line, sizeof(line), f) && ((version_2 = (strncmp(line, INDEX_HEADER, strlen(INDEX_HEADER)) == 0))
                                          || strncmp(line, INDEX_HEADER_1, strlen(INDEX_HEADER_1)) == 0)) {
+        wide = (strstr(line, INDEX_WIDE) != NULL);
+        filling = (strstr(line, INDEX_FILLING) != NULL);
         while (count < MAX_GAMES && fgets(line, sizeof(line), f)) {
             if (!grow_table(&notes, &notes_room, count, GROW_GAMES, MAX_GAMES, sizeof(note_t))) {
                 incomplete = true;
@@ -197,25 +212,42 @@ static void load (void) {
     }
     fclose(f);
     next = count % MAX_GAMES;
+    key_table_build(&rows, notes, sizeof(note_t), count);
+    if (!wide && count >= OLD_MAX_GAMES - 8) {
+        /* Full, from a menu that kept fewer: it forgot games and then took
+           them for new ones, so its days can't be trusted. All count as old,
+           and so do the games it had no room for. */
+        for (int i = 0; i < count; i++) {
+            notes[i].added = 0;
+        }
+        filling = true;
+        dirty = true;
+        debugf("game index: was full, every game on the card now counts as old\n");
+    }
+    fresh = filling;
     int dated = 0;
     for (int i = 0; i < count; i++) {
         dated += notes[i].added ? 1 : 0;
     }
-    debugf("game index: %d games remembered (%s), %d with the day first seen, today is day %u\n",
-        count, version_2 ? "version 2" : "version 1", dated, (unsigned int) today());
+    debugf("game index: %d games remembered (%s%s) in %d ms, %d with the day first seen, today is day %u\n",
+        count, version_2 ? "version 2" : "version 1", filling ? ", not all games yet" : "", (int) (get_ticks_ms() - began),
+        dated, (unsigned int) today());
 }
 
-static note_t *find (uint32_t key, int64_t size) {
-    for (int i = 0; i < count; i++) {
-        if (notes[i].key == key) {
-            /* Same name but another size: the file was replaced. */
-            if (size > 0 && notes[i].size != 0 && notes[i].size != (uint32_t) size) {
-                return NULL;
-            }
-            return &notes[i];
+/* A note with this key; one of another size (the file was replaced) only if `any_size`. */
+static note_t *find_note (uint32_t key, int64_t size, bool any_size) {
+    int step = 0, row;
+    while ((row = key_table_find(&rows, notes, sizeof(note_t), count, key, &step)) >= 0) {
+        note_t *n = &notes[row];
+        if (any_size || size <= 0 || n->size == 0 || n->size == (uint32_t) size) {
+            return n;
         }
     }
     return NULL;
+}
+
+static note_t *find (uint32_t key, int64_t size) {
+    return find_note(key, size, false);
 }
 
 /* The note for this file: the one it has, or a fresh one. */
@@ -223,34 +255,45 @@ static note_t *note_for (const char *path, int64_t size) {
     load();
     uint32_t key = path_key(path);
 
-    for (int i = 0; i < count; i++) {
-        if (notes[i].key == key) {
-            if (size > 0 && notes[i].size != 0 && notes[i].size != (uint32_t) size) {
-                unsigned long was = (unsigned long) notes[i].size;
-                memset(&notes[i], 0, sizeof(note_t));   /* replaced file: start again */
-                notes[i].key = key;
-                notes[i].added = fresh ? 0 : today();
-                debugf("game index: %s changed size (%lu, was noted at %lu), noted again (day %u)\n", path,
-                    (unsigned long) size, was, (unsigned int) notes[i].added);
-            }
-            return &notes[i];
-        }
+    note_t *known = find(key, size);
+    if (known) {
+        return known;
+    }
+    known = find_note(key, size, true);
+    if (known) {
+        unsigned long was = (unsigned long) known->size;
+        memset(known, 0, sizeof(note_t));   /* replaced file: start again */
+        known->key = key;
+        known->added = fresh ? 0 : today();
+        debugf("game index: %s changed size (%lu, was noted at %lu), noted again (day %u)\n", path,
+            (unsigned long) size, was, (unsigned int) known->added);
+        return known;
     }
 
     note_t *n;
+    bool added_row = false, written_over = false;
     if (count < MAX_GAMES && grow_table(&notes, &notes_room, count, GROW_GAMES, MAX_GAMES, sizeof(note_t))) {
         n = &notes[count++];
+        added_row = true;
     } else if (count < MAX_GAMES) {
         static note_t spare;    /* no memory for it: not kept, looked up again next time */
         n = &spare;
     } else {
         n = &notes[next];
         next = (next + 1) % MAX_GAMES;
+        written_over = true;
     }
     memset(n, 0, sizeof(note_t));
     n->key = key;
     n->added = fresh ? 0 : today();     /* a game that wasn't on the card before */
-    debugf("game index: first seen %s (day %u%s)\n", path, (unsigned int) n->added, fresh ? ", the list is new" : "");
+    if (added_row) {
+        key_table_added(&rows, notes, sizeof(note_t), count);
+    } else if (written_over) {
+        key_table_build(&rows, notes, sizeof(note_t), count);
+    }
+    if (!fresh) {       /* a whole library's first notes would push everything else out of the log */
+        debugf("game index: first seen %s (day %u)\n", path, (unsigned int) n->added);
+    }
     return n;
 }
 
@@ -446,6 +489,15 @@ bool game_index_read_header (const char *path, char *code, char *title) {
     return true;
 }
 
+void game_index_filled (void) {
+    load();
+    if (filling) {
+        filling = false;    /* `fresh` stays: folders added in this session were on the card already */
+        dirty = true;
+        debugf("game index: every game on the card is noted, later ones count as new from the next start\n");
+    }
+}
+
 bool game_index_changed (void) {
     return dirty;
 }
@@ -460,14 +512,15 @@ void game_index_flush (void) {
         return;
     }
 
+    uint64_t began = get_ticks_ms();
     FILE *f = fopen(INDEX_TMP_PATH, "w");
     if (!f) {
         debugf("game index: could not write %s\n", INDEX_TMP_PATH);
         return;
     }
-    fprintf(f, "%s\n", INDEX_HEADER);
+    fprintf(f, "%s%s%s\n", INDEX_HEADER, INDEX_WIDE, filling ? INDEX_FILLING : "");
     for (int i = 0; i < count; i++) {
-        note_t *n = &notes[i];
+        note_t *n = &notes[(count == MAX_GAMES) ? (next + i) % MAX_GAMES : i];     /* the oldest first: they make way first */
         if (n->key == 0 || !code_ok(n->code)) {
             continue;
         }
@@ -484,7 +537,7 @@ void game_index_flush (void) {
     if (!safe_file_replace(INDEX_TMP_PATH, INDEX_PATH)) {
         debugf("game index: could not replace %s\n", INDEX_PATH);
     } else {
-        debugf("game index: saved %d games\n", count);
+        debugf("game index: saved %d games in %d ms\n", count, (int) (get_ticks_ms() - began));
     }
 }
 
@@ -493,6 +546,7 @@ void game_index_rename (const char *old_path, const char *new_path, int64_t size
     note_t *n = find(path_key(old_path), size);
     if (n && !find(path_key(new_path), size)) {
         n->key = path_key(new_path);
+        key_table_build(&rows, notes, sizeof(note_t), count);
         dirty = true;
         game_index_flush();
     }

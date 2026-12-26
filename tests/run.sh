@@ -42,6 +42,12 @@ gcc -Wall -Wextra -Werror -Wno-format-truncation -std=gnu11 -I"$here/stubs" -inc
 "$out/hack_games_test" "$out" || status=1
 
 echo
+echo "== big libraries =="
+gcc -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-variable -std=gnu11 -I"$here/stubs" -include stdlib.h -Dfopen=card_open '-Ddebugf(...)=((void)0)' '-Dget_ticks_ms()=0ull' \
+    -o "$out/game_index_test" "$here/game_index_test.c" "$here/../src/menu/game_index.c"
+"$out/game_index_test" "$out" || status=1
+
+echo
 echo "== game notes =="
 gcc -Wall -Wextra -Werror -std=gnu11 \
     -o "$out/game_notes_test" "$here/game_notes_test.c" "$here/../src/menu/game_notes_parse.c"

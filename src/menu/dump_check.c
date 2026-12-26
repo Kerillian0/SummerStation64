@@ -9,6 +9,8 @@
 #include <libdragon.h>
 
 #include "dump_check.h"
+#include "grow_table.h"
+#include "key_table.h"
 #include "menu_features.h"
 #include "rom_hacks.h"
 #include "safe_file.h"
@@ -16,13 +18,19 @@
 #define VERIFIED_PATH   "sd:/menu/verified.txt"
 #define VERIFIED_TMP_PATH "sd:/menu/verified.tmp"
 #define VERIFIED_HEADER "verified 1"
-#define MAX_FILES       (768)       /* 13 bytes each: about 10 KB */
+#define MAX_FILES       (4096)      /* 16 bytes each and 4 to 8 to find it by, for as many as the file has */
+#define GROW_FILES      (64)
 
 /* Allocated only when the card has a verified.txt (most don't). */
-static uint32_t *keys;
-static uint32_t *sizes;
-static uint32_t *crcs;              /* the file's CRC-32, for hacks.txt (hack_games.c) */
-static char *results;               /* 'V', 'M' or 'U', as Card Prep wrote them */
+typedef struct {
+    uint32_t key;       /* made from the file's full path; first, for key_table.h */
+    uint32_t size;
+    uint32_t crc;       /* the file's CRC-32, for hacks.txt (hack_games.c) */
+    char result;        /* 'V', 'M' or 'U', as Card Prep wrote them */
+} checked_t;
+static checked_t *files = NULL;
+static int files_room = 0;
+static key_table_t rows = { 0 };
 static int count = 0;
 static bool loaded = false;
 
@@ -45,65 +53,58 @@ static void load (void) {
         debugf("dump check: no verified.txt, nothing marked\n");
         return;
     }
-    uint8_t *room = malloc(MAX_FILES * (3 * sizeof(uint32_t) + 1));
-    if (!room) {
-        fclose(f);
-        debugf("dump check: no memory for verified.txt\n");
-        return;
-    }
-    keys = (uint32_t *) room;
-    sizes = keys + MAX_FILES;
-    crcs = sizes + MAX_FILES;
-    results = (char *) (crcs + MAX_FILES);
     char line[256];
     if (fgets(line, sizeof(line), f) && strncmp(line, VERIFIED_HEADER, strlen(VERIFIED_HEADER)) == 0) {
         while (count < MAX_FILES && fgets(line, sizeof(line), f)) {
             unsigned long key, size, crc;
             char result;
             if (sscanf(line, "%lx %lu %lx %c", &key, &size, &crc, &result) == 4 && (result == 'V' || result == 'M' || result == 'U')) {
-                keys[count] = (uint32_t) key;
-                sizes[count] = (uint32_t) size;
-                crcs[count] = (uint32_t) crc;
-                results[count] = result;
+                if (!grow_table(&files, &files_room, count, GROW_FILES, MAX_FILES, sizeof(checked_t))) {
+                    debugf("dump check: no memory for all of verified.txt\n");
+                    break;
+                }
+                files[count] = (checked_t) { .key = (uint32_t) key, .size = (uint32_t) size, .crc = (uint32_t) crc, .result = result };
                 count++;
             }
         }
     }
     fclose(f);
+    key_table_build(&rows, files, sizeof(checked_t), count);
     debugf("dump check: %d files from verified.txt\n", count);
 }
 
-bool dump_check_crc (const char *path, int64_t size, uint32_t *crc) {
-    if (!path) {
-        return false;
-    }
+/* This file's row, NULL if it wasn't checked (or was replaced since). Recent and Favorites don't know sizes (0). */
+static checked_t *find (const char *path, int64_t size) {
     load();
-    uint32_t key = path_key(path);
-    for (int i = 0; i < count; i++) {
-        if (keys[i] == key && (size <= 0 || sizes[i] == (uint32_t) size)) {
-            *crc = crcs[i];
-            return true;
+    int step = 0, row;
+    uint32_t key = count ? path_key(path) : 0;
+    while ((row = key_table_find(&rows, files, sizeof(checked_t), count, key, &step)) >= 0) {
+        if (size <= 0 || files[row].size == (uint32_t) size) {
+            return &files[row];
         }
     }
-    return false;
+    return NULL;
+}
+
+bool dump_check_crc (const char *path, int64_t size, uint32_t *crc) {
+    checked_t *file = path ? find(path, size) : NULL;
+    if (!file) {
+        return false;
+    }
+    *crc = file->crc;
+    return true;
 }
 
 bool dump_check_known_good (const char *path, int64_t size) {
-    load();
-    uint32_t key = path_key(path);
-    for (int i = 0; i < count; i++) {
-        if (keys[i] == key && (size <= 0 || sizes[i] == (uint32_t) size)) {
-            return results[i] == 'V';
-        }
-    }
-    return false;
+    checked_t *file = find(path, size);
+    return file && file->result == 'V';
 }
 
 bool dump_check_crc_elsewhere (const char *path, uint32_t crc) {
     load();
     uint32_t key = path_key(path);
     for (int i = 0; i < count; i++) {
-        if (crcs[i] == crc && keys[i] != key) {
+        if (files[i].crc == crc && files[i].key != key) {
             return true;
         }
     }
@@ -125,15 +126,8 @@ dump_state_t dump_check (const char *path, int64_t size, bool hack) {
     if (!path || !features_enabled(FEATURE_DUMP_MARKS)) {
         return DUMP_NONE;
     }
-    load();
-    uint32_t key = path_key(path);
-    char result = 0;
-    for (int i = 0; i < count; i++) {
-        if (keys[i] == key && (size <= 0 || sizes[i] == (uint32_t) size)) {   /* Recent and Favorites don't know sizes (0) */
-            result = results[i];
-            break;
-        }
-    }
+    checked_t *file = find(path, size);
+    char result = file ? file->result : 0;
     if (result == 'V') {
         return DUMP_VERIFIED;
     }
@@ -170,15 +164,9 @@ const char *dump_check_label (dump_state_t state) {
 /* verified.txt is Card Prep's, but its lines are keyed by the file's path:
    a renamed file keeps its mark by having its key changed in place. */
 void dump_check_rename (const char *old_path, const char *new_path, uint32_t size) {
-    load();
     uint32_t from = path_key(old_path), to = path_key(new_path);
-    int at = -1;
-    for (int i = 0; i < count; i++) {
-        if (keys[i] == from && sizes[i] == size) {
-            at = i;
-        }
-    }
-    if (at < 0) {
+    checked_t *file = find(old_path, size);
+    if (!file) {
         return;
     }
     FILE *in = fopen(VERIFIED_PATH, "r");
@@ -198,6 +186,7 @@ void dump_check_rename (const char *old_path, const char *new_path, uint32_t siz
     }
     fclose(in);
     if (fclose(out) == 0 && safe_file_replace(VERIFIED_TMP_PATH, VERIFIED_PATH)) {
-        keys[at] = to;
+        file->key = to;
+        key_table_build(&rows, files, sizeof(checked_t), count);
     }
 }
