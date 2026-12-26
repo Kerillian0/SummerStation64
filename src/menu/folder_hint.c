@@ -4,6 +4,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <strings.h>
 #include <libdragon.h>
@@ -34,7 +35,7 @@ static const char *game_extensions[] = { "z64", "n64", "v64", "rom", "ndd", "nes
 typedef enum { WAITING, LISTED, DONE } stage_t;
 
 static stage_t stage = WAITING;
-static char folders[MOST_FOLDERS][NAME_LENGTH];
+static char (*folders)[NAME_LENGTH] = NULL;     /* only while they are looked through */
 static int folder_count = 0, next = 0;
 static char found[3][NAME_LENGTH];
 static int found_count = 0;
@@ -89,7 +90,8 @@ int folder_hint_top_folders (menu_t *menu, char (*out)[FOLDER_HINT_NAME], int mo
 
 /* The card's top folders not on the Games tab already. */
 static void list_top (menu_t *menu) {
-    folder_count = folder_hint_top_folders(menu, folders, MOST_FOLDERS);
+    folders = malloc(MOST_FOLDERS * sizeof(*folders));
+    folder_count = folders ? folder_hint_top_folders(menu, folders, MOST_FOLDERS) : 0;
 }
 
 int folder_hint_games_in (menu_t *menu, const char *folder, bool inside_too, int most) {
@@ -154,6 +156,8 @@ void folder_hint_update (menu_t *menu) {
         return;
     }
     if (options_get(OPTION_FOLDER_HINT) == UNDERSTOOD) {
+        free(folders);
+        folders = NULL;
         stage = DONE;   /* told once: never again, and the card isn't looked through */
         return;
     }
@@ -187,6 +191,8 @@ void folder_hint_update (menu_t *menu) {
         }
         return;
     }
+    free(folders);
+    folders = NULL;
     if (found_count > 0) {
         if (animations_popup_up() || attract_running()) {
             return;     /* not over another pop-up, or while the covers drift by themselves */

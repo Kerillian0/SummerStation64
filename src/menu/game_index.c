@@ -12,6 +12,7 @@
 
 #include "game_index.h"
 #include "folder_index.h"
+#include "grow_table.h"
 #include "hack_games.h"
 #include "safe_file.h"
 
@@ -19,7 +20,8 @@
 #define INDEX_TMP_PATH  "sd:/menu/gameindex.tmp"
 #define INDEX_HEADER    "gameindex 2"   /* 2: each line has the day the game was first seen, after its date */
 #define INDEX_HEADER_1  "gameindex 1"
-#define MAX_GAMES       (768)       /* 15 KB of memory, plus 3.5 KB for developers' names; the oldest notes are written over after that */
+#define MAX_GAMES       (768)       /* 20 bytes each, as many as there are games, plus 3.5 KB for developers' names; the oldest notes are written over after that */
+#define GROW_GAMES      (64)
 
 #define FLAG_FACTS      (1 << 0)
 #define FLAG_NEEDS      (1 << 1)
@@ -87,7 +89,9 @@ static char *trimmed (char *text) {
     return text;
 }
 
-static note_t notes[MAX_GAMES];
+static note_t *notes = NULL;
+static int notes_room = 0;
+static bool incomplete = false;     /* memory ran out reading the file: it is not written over */
 static int count = 0;
 static int next = 0;        /* where the next new note goes once the list is full */
 static bool loaded = false;
@@ -163,6 +167,11 @@ static void load (void) {
     if (fgets(line, sizeof(line), f) && ((version_2 = (strncmp(line, INDEX_HEADER, strlen(INDEX_HEADER)) == 0))
                                          || strncmp(line, INDEX_HEADER_1, strlen(INDEX_HEADER_1)) == 0)) {
         while (count < MAX_GAMES && fgets(line, sizeof(line), f)) {
+            if (!grow_table(&notes, &notes_room, count, GROW_GAMES, MAX_GAMES, sizeof(note_t))) {
+                incomplete = true;
+                debugf("game index: no memory after %d games, the file is left as it is\n", count);
+                break;
+            }
             unsigned long key, size;
             char code[8];
             int players, flags;
@@ -229,8 +238,11 @@ static note_t *note_for (const char *path, int64_t size) {
     }
 
     note_t *n;
-    if (count < MAX_GAMES) {
+    if (count < MAX_GAMES && grow_table(&notes, &notes_room, count, GROW_GAMES, MAX_GAMES, sizeof(note_t))) {
         n = &notes[count++];
+    } else if (count < MAX_GAMES) {
+        static note_t spare;    /* no memory for it: not kept, looked up again next time */
+        n = &spare;
     } else {
         n = &notes[next];
         next = (next + 1) % MAX_GAMES;
@@ -444,6 +456,9 @@ void game_index_flush (void) {
         return;
     }
     dirty = false;
+    if (incomplete) {
+        return;
+    }
 
     FILE *f = fopen(INDEX_TMP_PATH, "w");
     if (!f) {

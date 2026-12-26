@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "game_status_list.h"
+#include "grow_table.h"
 
 static const char letters[GAME_STATUS_COUNT] = { 0, 'P', 'B', 'C', 'L' };
 
@@ -90,7 +91,7 @@ bool game_status_list_set_on (game_status_list_t *list, const char *name, game_s
         row->status = (uint8_t) status;
         return true;
     }
-    if (list->count >= GAME_STATUS_MAX) {
+    if (!grow_table(&list->rows, &list->room, list->count, 32, GAME_STATUS_MAX, sizeof(game_status_row_t))) {
         return false;
     }
     char *copy = strdup(name);

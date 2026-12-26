@@ -31,7 +31,7 @@ typedef enum {
     GAME_STATUS_COUNT
 } game_status_t;
 
-/** Most games with a status. */
+/** Most games with a status; the list grows as they are marked. */
 #define GAME_STATUS_MAX     (512)
 
 typedef struct {
@@ -42,7 +42,8 @@ typedef struct {
 } game_status_row_t;
 
 typedef struct {
-    game_status_row_t rows[GAME_STATUS_MAX];
+    game_status_row_t *rows;    /**< NULL until the first */
+    int room;
     int count;
 } game_status_list_t;
 

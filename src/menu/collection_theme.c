@@ -4,6 +4,7 @@
 #include <libdragon.h>
 
 #include "collection_theme.h"
+#include "grow_table.h"
 #include "card_themes.h"
 #include "carousel.h"
 #include "collections.h"
@@ -19,6 +20,7 @@
 #define FILE_NAME       "collthemes.txt"
 #define FILE_HEADER     "collthemes 1"
 #define MAX_PAIRS       (64)
+#define GROW_PAIRS      (8)
 #define NAME_CHARS      (48)
 
 /* ---------- the list on the card ---------- */
@@ -30,7 +32,9 @@ typedef struct {
     char folder[NAME_CHARS];
 } pair_t;
 
-static pair_t pairs[MAX_PAIRS];
+static pair_t *pairs = NULL;    /* made with the first collection given a theme */
+static int pairs_room = 0;
+static bool incomplete = false; /* memory ran out reading the file: it is not written over */
 static int pair_count = 0;
 static int loaded_generation = -1;
 
@@ -40,6 +44,7 @@ static void load (void) {
     }
     loaded_generation = profiles_generation();
     pair_count = 0;
+    incomplete = false;
     FILE *f = fopen(profiles_file(FILE_NAME), "r");
     if (!f) {
         return;
@@ -51,6 +56,10 @@ static void load (void) {
         char *b = a ? strchr(a + 1, '\t') : NULL;
         if (!a || !b || (line[0] != 'b' && line[0] != 'c')) {
             continue;   /* the header, or a line this build doesn't know */
+        }
+        if (!grow_table(&pairs, &pairs_room, pair_count, GROW_PAIRS, MAX_PAIRS, sizeof(pair_t))) {
+            incomplete = true;
+            break;
         }
         *a = '\0';
         *b = '\0';
@@ -64,6 +73,9 @@ static void load (void) {
 }
 
 static void save (void) {
+    if (incomplete) {
+        return;
+    }
     char path[200], temp[200];
     snprintf(path, sizeof(path), "%s", profiles_file(FILE_NAME));
     snprintf(temp, sizeof(temp), "%s", profiles_file("collthemes.tmp"));
@@ -118,7 +130,7 @@ static void set_theme (const char *collection, int choice) {
         return;
     }
     if (!p) {
-        if (pair_count >= MAX_PAIRS) {
+        if (!grow_table(&pairs, &pairs_room, pair_count, GROW_PAIRS, MAX_PAIRS, sizeof(pair_t))) {
             return;
         }
         p = &pairs[pair_count++];

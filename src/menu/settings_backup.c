@@ -104,8 +104,7 @@ static bool pack_file (FIL *out, const char *folder, const char *relative, long 
 }
 
 /* Pack menu/ and each player's folder; the number of files, or -1 if writing failed. */
-static int pack_all (FIL *out, long *bytes) {
-    static char names[FILES_MAX][NAME_MAX_CHARS + 1];
+static int pack_all_named (FIL *out, long *bytes, char names[][NAME_MAX_CHARS + 1]) {
     static char players[PLAYERS_MAX][NAME_MAX_CHARS + 1];
     int packed = 0;
     int n = list_folder(MENU_DIR, false, NULL, names, FILES_MAX);
@@ -129,6 +128,13 @@ static int pack_all (FIL *out, long *bytes) {
             packed++;
         }
     }
+    return packed;
+}
+
+static int pack_all (FIL *out, long *bytes) {
+    char (*names)[NAME_MAX_CHARS + 1] = malloc(FILES_MAX * sizeof(*names));     /* 3 KB, only while packing */
+    int packed = names ? pack_all_named(out, bytes, names) : -1;
+    free(names);
     return packed;
 }
 

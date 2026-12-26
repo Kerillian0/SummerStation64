@@ -124,9 +124,33 @@ static void days (void) {
     game_status_list_clear(&list);
 }
 
+/* The list starts small and grows: every row must survive each move, up to the most it holds. */
+static void growing (void) {
+    printf("growing\n");
+    static game_status_list_t big;
+    char name[32];
+    int set = 0;
+    for (int i = 0; i < GAME_STATUS_MAX; i++) {
+        snprintf(name, sizeof(name), "N64/Game %d.z64", i);
+        set += game_status_list_set_on(&big, name, (i % 2) ? GAME_STATUS_BEATEN : GAME_STATUS_BACKLOG, 100 + i) ? 1 : 0;
+    }
+    CHECK(set == GAME_STATUS_MAX && big.count == GAME_STATUS_MAX, "%d games marked", set);
+    CHECK(!game_status_list_set(&big, "one more.z64", GAME_STATUS_PLAYING), "one more is refused");
+    int right = 0;
+    for (int i = 0; i < GAME_STATUS_MAX; i++) {
+        snprintf(name, sizeof(name), "N64/Game %d.z64", i);
+        right += (game_status_list_get(&big, name) == ((i % 2) ? GAME_STATUS_BEATEN : GAME_STATUS_BACKLOG)) ? 1 : 0;
+        right -= (big.rows[i].day != ((i % 2) ? 100 + i : 0)) ? 1 : 0;
+    }
+    CHECK(right == GAME_STATUS_MAX, "%d of them right after growing", right);
+    game_status_list_clear(&big);
+    CHECK(big.count == 0 && game_status_list_set(&big, "A.z64", GAME_STATUS_PLAYING) && big.count == 1, "used again after clearing");
+}
+
 int main (void) {
     lines();
     table();
+    growing();
     days();
     printf("%d checks, %d failed\n", checks, failures);
     return failures ? 1 : 0;

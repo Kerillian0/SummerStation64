@@ -4,6 +4,7 @@
 #include <string.h>
 #include <time.h>
 
+#include "grow_table.h"
 #include "menu_features.h"
 #include "play_stats.h"
 #include "play_years.h"
@@ -16,6 +17,7 @@
 
 /* 16 bytes a game in memory. When full, the game played longest ago makes way. */
 #define MAX_GAMES       (512)
+#define GROW_GAMES      (32)
 
 /* Longer than this, a session ended by RESET is taken for a power-off (or a clock that jumped). */
 #define LONGEST_SESSION (12 * 60 * 60)
@@ -32,14 +34,15 @@ typedef struct {
     uint32_t seconds;   /* time played */
 } stat_t;
 
-static stat_t stats[MAX_GAMES];
+static stat_t *stats = NULL;
+static int stats_room = 0;
 static int stat_count = 0;
 
 /* Each game's starts and time played per year (play_years.h): 12 bytes a
    game and year. When full, the earliest year's least-played game makes way. */
-#define MAX_YEAR_ROWS   (512)    /* 6 KB: a game's year is a row; when full, the earliest year's least played goes */
-static play_year_t year_rows[MAX_YEAR_ROWS];
-static play_years_t years = { .rows = year_rows, .count = 0, .max = MAX_YEAR_ROWS };
+#define MAX_YEAR_ROWS   (512)    /* a game's year is a row; when full, the earliest year's least played goes */
+static play_years_t years = { .rows = NULL, .count = 0, .max = 0 };     /* max: the room it has now */
+static bool incomplete = false;     /* memory ran out reading the file: it is not written over */
 static bool loaded = false;
 static int loaded_for = 0;     /* profiles_generation() when loaded */
 
@@ -67,6 +70,22 @@ static uint32_t path_hash (const char *path) {
     return hash;
 }
 
+static bool stats_grow (void) {
+    return grow_table(&stats, &stats_room, stat_count, GROW_GAMES, MAX_GAMES, sizeof(stat_t));
+}
+
+/* Room for one more game's year. False only when memory ran out: a table at its largest makes room by itself. */
+static bool years_grow (void) {
+    return grow_table(&years.rows, &years.max, years.count, GROW_GAMES, MAX_YEAR_ROWS, sizeof(play_year_t))
+        || years.max >= MAX_YEAR_ROWS;
+}
+
+/* The row for this game and year, made if there is none; NULL if there is no memory for it. */
+static play_year_t *year_row_for (uint32_t key, int year) {
+    play_year_t *y = play_years_find(&years, key, year);
+    return (y || !years_grow()) ? y : play_years_add(&years, key, year);
+}
+
 /* One game per line: hash in hex, times started, time of the last start,
    seconds played (missing in files from before). Then each game's years,
    "y <hash> <year> <starts> <seconds>" (play_years.h; none in files from
@@ -82,6 +101,7 @@ static void load (void) {
     stat_count = 0;
     years.count = 0;
     session.open = false;
+    incomplete = false;
 
     /* If power was cut between remove and rename, the temp file is the good copy. */
     FILE *f = fopen(STATS_PATH, "r");
@@ -98,7 +118,11 @@ static void load (void) {
         int used = 0;
         play_year_t year_row;
         if (play_years_parse(line, &year_row)) {
-            play_years_load_row(&years, &year_row);
+            if (years_grow()) {
+                play_years_load_row(&years, &year_row);
+            } else {
+                incomplete = true;
+            }
         } else if (sscanf(line, "session %lu %n", &start, &used) == 1 && used > 0) {
             line[strcspn(line, "\r\n")] = '\0';
             char *tab = strchr(&line[used], '\t');
@@ -106,6 +130,10 @@ static void load (void) {
             session.start = (uint32_t) start;
             snprintf(session.rom, sizeof(session.rom), "%s", tab ? tab + 1 : &line[used]);
         } else if (stat_count < MAX_GAMES && sscanf(line, "%lx %lu %lu %lu", &key, &count, &last, &seconds) >= 3) {
+            if (!stats_grow()) {
+                incomplete = true;
+                continue;
+            }
             stats[stat_count].key = (uint32_t) key;
             stats[stat_count].count = (uint32_t) count;
             stats[stat_count].last = (uint32_t) last;
@@ -123,6 +151,10 @@ static void load (void) {
 
 /* Written to a temporary file first, so a power cut can't leave half a file. */
 static void save (void) {
+    if (incomplete) {
+        debugf("play stats: not all read (no memory), so the file is left as it is\n");
+        return;
+    }
     FILE *f = fopen(STATS_TMP_PATH, "w");
     if (!f) {
         debugf("play stats: could not write %s\n", STATS_TMP_PATH);
@@ -134,7 +166,7 @@ static void save (void) {
     }
     char line[48];
     for (int i = 0; i < years.count; i++) {
-        play_years_format(&year_rows[i], line, sizeof(line));
+        play_years_format(&years.rows[i], line, sizeof(line));
         fputs(line, f);
     }
     if (session.open) {
@@ -167,6 +199,10 @@ void play_stats_record (const char *rom_path, time_t now) {
 
     if (!s) {
         if (stat_count < MAX_GAMES) {
+            if (!stats_grow()) {
+                debugf("play stats: no memory to count %s\n", rom_path);
+                return;
+            }
             s = &stats[stat_count++];
         } else {
             /* Full: reuse the entry that was played longest ago. */
@@ -189,7 +225,7 @@ void play_stats_record (const char *rom_path, time_t now) {
         s->last = (uint32_t) now;
     }
     int year = play_years_of((long) now);
-    play_year_t *y = year ? play_years_add(&years, key, year) : NULL;     /* no clock: the year isn't known */
+    play_year_t *y = year ? year_row_for(key, year) : NULL;     /* no clock: the year isn't known */
     if (y && y->starts < 0xFFFF) {
         y->starts++;
     }
@@ -218,7 +254,7 @@ void play_stats_settle (bool power_on) {
     if (s && length > 0 && length <= most && features_enabled(FEATURE_PLAY_STATS)) {
         s->seconds += (uint32_t) length;
         int year = play_years_of((long) session.start);    /* the year it was started in */
-        play_year_t *y = year ? play_years_add(&years, s->key, year) : NULL;
+        play_year_t *y = year ? year_row_for(s->key, year) : NULL;
         if (y) {
             y->seconds += (uint32_t) length;
         }

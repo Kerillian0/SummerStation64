@@ -16,6 +16,7 @@
 #define NAME_LENGTH      (256)
 
 static game_status_list_t list;
+static bool incomplete = false;     /* memory ran out reading the file: it is not written over */
 static bool loaded = false;
 static int loaded_for = 0;      /* profiles_generation() when loaded */
 static int generation = 0;
@@ -36,6 +37,7 @@ static void load (void) {
     loaded = true;
     loaded_for = profiles_generation();
     game_status_list_clear(&list);
+    incomplete = false;
 
     /* If power was cut between remove and rename, the temp file is the good copy. */
     FILE *f = fopen(STATUS_PATH, "r");
@@ -52,7 +54,9 @@ static void load (void) {
             game_status_t status;
             unsigned day;
             if (game_status_parse(line, &status, name, sizeof(name))) {
-                game_status_list_set(&list, name, status);
+                if (!game_status_list_set(&list, name, status) && list.count < GAME_STATUS_MAX) {
+                    incomplete = true;
+                }
             } else if (game_status_parse_day(line, &day, name, sizeof(name))) {
                 game_status_list_set_day(&list, name, day);     /* after its game's line */
             }
@@ -65,6 +69,10 @@ static void load (void) {
 }
 
 static void save (void) {
+    if (incomplete) {
+        debugf("game status: not all read (no memory), so the file is left as it is\n");
+        return;
+    }
     FILE *f = fopen(STATUS_TMP_PATH, "w");
     if (!f) {
         debugf("game status: could not write %s\n", STATUS_TMP_PATH);
