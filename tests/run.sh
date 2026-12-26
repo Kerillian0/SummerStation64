@@ -145,6 +145,10 @@ echo "== share codes =="
 if command -v node >/dev/null 2>&1; then
     node "$here/share_code_test.js" || status=1
     echo
+    echo "== the Companion over USB (against the menu's own code) =="
+    mkdir -p "$out/usb-page"
+    node "$here/companion_usb_test.js" "$out/usb_card_test" "$out/usb-page" || status=1
+    echo
     echo "== card prep page =="
     node "$here/prep_tool_test.js" || status=1
     echo

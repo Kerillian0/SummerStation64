@@ -201,7 +201,47 @@ static bool holds (const char *path, const uint8_t *data, uint32_t size) {
 static void gone (const char *path) { remove(real(path)); }
 static void quiet (const char *text) { (void) text; }
 
+/* `usb_card_test <folder> serve`: be the cart and the menu, for the Companion's
+   USB code (tests/companion_usb_test.js). Its bytes come in on stdin, ours go out on stdout. */
+static uint32_t get32 (const uint8_t *p) { return ((uint32_t) p[0] << 24) | ((uint32_t) p[1] << 16) | ((uint32_t) p[2] << 8) | p[3]; }
+static void message_out (const char *kind, char id, const uint8_t *info, const void *data, uint32_t length) {
+    uint32_t size = length + (info ? 4 : 0);
+    uint8_t head[8] = { kind[0], kind[1], kind[2], (uint8_t) id, size >> 24, size >> 16, size >> 8, size };
+    fwrite(head, 1, sizeof(head), stdout);
+    if (info) fwrite(info, 1, 4, stdout);
+    fwrite(data, 1, length, stdout);
+}
+static int serve (void) {
+    static uint8_t data[1 << 20];
+    uint8_t head[12];
+    while (fread(head, 1, sizeof(head), stdin) == sizeof(head)) {
+        uint32_t type = get32(head + 4), length = get32(head + 8);
+        if (memcmp(head, "CMD", 3) != 0) return 1;
+        if (head[3] == 'v') {
+            message_out("CMP", 'v', NULL, "SCv2", 4);
+        } else if (head[3] == 'U' && length <= sizeof(data) && fread(data, 1, length, stdin) == length) {
+            cable_send((int) type, data, length);
+            for (packet_t *p = to_pc; p; p = p->next) {
+                uint8_t info[4] = { (uint8_t) p->type, p->length >> 16, p->length >> 8, p->length };
+                message_out("PKT", 'U', info, p->data, p->length);
+            }
+            drop_all();
+        } else {
+            return 1;
+        }
+        fflush(stdout);
+    }
+    return 0;
+}
+
 int main (int argc, char **argv) {
+    if (argc == 3 && strcmp(argv[2], "serve") == 0) {
+        boot_params_t boot_too;
+        menu.boot_params = &boot_too;
+        chatter = true;
+        snprintf(top, sizeof(top), "%s", argv[1]);
+        return serve();
+    }
     if (argc != 2) return 2;
     snprintf(top, sizeof(top), "%s/usb-card", argv[1]);
     mkdir(top, 0777);
