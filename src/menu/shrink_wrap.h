@@ -18,8 +18,8 @@
 #include <stdbool.h>
 #include "menu_state.h"
 
-/** Is this game still wrapped? Looks it up in the play counts and the game index (both kept in memory): call once per cover and keep the answer. */
-bool shrink_wrap_wanted (menu_t *menu, entry_t *entry);
+/** Is entry `index` of the list the covers come from (cover_list.h) still wrapped? Looks it up in the play counts and the game index (both kept in memory): call once per cover and keep the answer. */
+bool shrink_wrap_wanted (menu_t *menu, int index);
 
 /**
  * Draw the wrap over a cover whose corners show at these places on the

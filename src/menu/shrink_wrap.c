@@ -2,6 +2,7 @@
 #include <libdragon.h>
 
 #include "shrink_wrap.h"
+#include "cover_list.h"
 #include "game_index.h"
 #include "menu_features.h"
 #include "play_stats.h"
@@ -30,11 +31,16 @@ static const crease_t CREASES[] = {
     { 0.0f, 0.855f, 0.080f, 1.0f, 0.35f },
 };
 
-bool shrink_wrap_wanted (menu_t *menu, entry_t *entry) {
-    if (!entry || (entry->type != ENTRY_TYPE_ROM && entry->type != ENTRY_TYPE_DISK)) {
+bool shrink_wrap_wanted (menu_t *menu, int index) {
+    const cover_list_t *covers = cover_list_current(menu);
+    if (index < 0 || index >= covers->entries) {
         return false;
     }
-    path_t *path = path_clone_push(menu->browser.directory, entry->name);
+    const entry_t *entry = &covers->list[index];
+    if ((entry->type != ENTRY_TYPE_ROM && entry->type != ENTRY_TYPE_DISK)) {
+        return false;
+    }
+    path_t *path = covers->path(menu, index);   /* the list knows where its games are: Recent and Favorites keep only the file's name */
     /* -1: on the card since the first run (or no clock): not a new game */
     bool wrapped = game_index_added_days(path_get(path), entry->size) >= 0 && play_stats_get(path_get(path), NULL) == 0;
     path_free(path);

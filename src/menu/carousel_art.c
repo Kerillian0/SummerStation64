@@ -922,7 +922,7 @@ static bool slot_wrapped (slot_t *slot) {
         return false;
     }
     if (slot->wrap == 0) {
-        slot->wrap = shrink_wrap_wanted(art_menu, slot->entry) ? 2 : 1;
+        slot->wrap = shrink_wrap_wanted(art_menu, slot->index) ? 2 : 1;
     }
     return slot->wrap == 2;
 }
