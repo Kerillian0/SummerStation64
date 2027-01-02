@@ -90,11 +90,18 @@ static void back_from_game (menu_t *menu) {
         return;
     }
     const game_index_entry_t *known = game_index_find(rom, 0);
-    char code[5] = "";
+    char code[5] = "", title[GAME_INDEX_TITLE_LENGTH + 1] = "";
     if (known) {
         memcpy(code, known->code, 4);
+        if (game_index_is_homebrew(code)) {
+            /* Homebrew's picture is found by its title, which only the file has. */
+            if (!game_index_read_header(rom, code, title)) {
+                title[0] = '\0';
+            }
+            game_index_homebrew_by_title(code);
+        }
     }
-    cart_model_load(code[0] ? code : NULL);
+    cart_model_load(code[0] ? code : NULL, title);
     back = cart_model_ready();
     debugf("cover deal: back from %s, cartridge %s\n", rom, cart_model_own() ? "its own" : (back ? "plain" : "none"));
 }
