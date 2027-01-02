@@ -1515,6 +1515,7 @@ static void load (menu_t *menu) {
         menu->boot_params->cheat_list = NULL;
     }
 
+#ifdef RA_TEST
     // SummerStation64: the RetroAchievements experiment (boot/ra_hook.h): hidden option ra_test,
     // Super Mario 64 (USA) with the Expansion Pak only; the PC chooses what to copy each frame.
     bool ra_test = options_get(OPTION_RA_TEST) && is_memory_expanded() && (memcmp(menu->load.rom_info.game_code, "NSME", 4) == 0);
@@ -1525,6 +1526,7 @@ static void load (menu_t *menu) {
     }
     debugf("ra test: option %d, Expansion Pak %d, game code %.4s -> %s\n", options_get(OPTION_RA_TEST), (int) is_memory_expanded(),
            menu->load.rom_info.game_code, ra_test ? "the copy loop is armed (list at 0x13B00000)" : "off");
+#endif
 
     menu->boot_params->clear_rdram = menu->load.rom_info.settings.clear_rdram_enabled;
 }

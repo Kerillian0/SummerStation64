@@ -18,6 +18,17 @@
 #define LOG_FILE_H__
 
 #include <stdbool.h>
+#include <stdint.h>
+
+/** Where libdragon puts each USB message in the cart's 64 MB before it is sent (DEBUG_ADDRESS, usb.c), cable or not. */
+#define LOG_FILE_USB_AREA   (0x3800000)
+
+/**
+ * A game of `size` bytes is about to be in the cart's memory (0: none). One
+ * that reaches the USB log's area would have log lines written over it, so
+ * from now on they are only kept in memory.
+ */
+void log_file_game_in_cart (uint32_t size);
 
 /** Write the kept lines to sd:/menu/log.txt. False if the card refused. */
 bool log_file_save (const char *storage_prefix);

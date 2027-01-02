@@ -32,7 +32,6 @@ SRCS = \
 	main.c \
 	boot/boot.c \
 	boot/cheats.c \
-	boot/ra_hook.c \
 	boot/cic.c \
 	boot/reboot.S \
 	flashcart/64drive/64drive_ll.c \
@@ -338,6 +337,13 @@ $(FILESYSTEM_DIR)/menu/sprites/overlay_rain.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_bubble.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/overlay_confetti.sprite: MKSPRITE_FLAGS=--format I4
 $(FILESYSTEM_DIR)/menu/sprites/palm.sprite: MKSPRITE_FLAGS=--format I4
+
+# The RetroAchievements experiment (boot/ra_hook.h) is in no ordinary build: make sc64 RA_TEST=1
+# (going from one to the other: touch src/boot/ra_hook.h src/menu/menu_options.h first).
+ifdef RA_TEST
+SRCS += boot/ra_hook.c
+N64_CFLAGS += -DRA_TEST
+endif
 
 OBJS = $(addprefix $(BUILD_DIR)/, $(addsuffix .o,$(basename $(SRCS))))
 MINIZ_OBJS = $(filter $(BUILD_DIR)/libs/miniz/%.o,$(OBJS))

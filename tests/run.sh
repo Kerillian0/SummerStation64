@@ -48,6 +48,12 @@ gcc -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-variable -std=gnu11
 "$out/game_index_test" "$out" || status=1
 
 echo
+echo "== log and big games =="
+gcc -Wall -Wextra -Werror -Wno-format-truncation -Wno-unused-parameter -std=gnu11 -I"$here/stubs" \
+    -o "$out/log_file_test" "$here/log_file_test.c"
+"$out/log_file_test" || status=1
+
+echo
 echo "== files over USB =="
 mkdir -p "$out/usb"
 grep -v -E '^#include "(folder_index|sound|usb_comm|views/views)\.h"' "$here/../src/menu/usb_comm.c" > "$out/usb/usb_comm.c"

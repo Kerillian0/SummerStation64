@@ -55,6 +55,13 @@
 #include <stdint.h>
 #include "boot_io.h"
 
+#ifndef RA_TEST     /* an ordinary build has none of it (Makefile) */
+
+static inline bool ra_hook_armed (void) { return false; }
+static inline io32_t *ra_hook_emit (io32_t *p, uint32_t scratch) { (void) scratch; return p; }
+
+#else
+
 #define RA_HOOK_LIST        (0x13B00000UL)
 #define RA_HOOK_GAME        (0x13B02000UL)  /* written by the menu at launch: "RAG1", ROM size, game code, ROM path */
 #define RA_HOOK_STATUS      (0x13B01000UL)
@@ -85,5 +92,7 @@ bool ra_hook_armed (void);
  * @return Where the engine carries on.
  */
 io32_t *ra_hook_emit (io32_t *p, uint32_t scratch);
+
+#endif /* RA_TEST */
 
 #endif

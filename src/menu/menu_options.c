@@ -127,7 +127,9 @@ static const option_info_t option_info[OPTION_COUNT] = {
     [OPTION_ATTRACT_STYLE] = { "attract_style", 0 }, /* drifting covers */
     [OPTION_ASSISTANT_NOW] = { "assistant_now", 0 }, /* not known */
     [OPTION_MENU_FONT] = { "menu_font", 0 }, /* Firple */
+#ifdef RA_TEST
     [OPTION_RA_TEST] = { "ra_test", 0 }, /* off: the RetroAchievements experiment */
+#endif
 };
 
 static int values[OPTION_COUNT];
@@ -147,7 +149,10 @@ static bool shared (int option) {
         || option == OPTION_WHATS_NEW_SEEN
         || option == OPTION_BACKUP_VERSION   /* settings_backup.h: one console, one backup per new version */
         || option == OPTION_FOLDER_HINT      /* folder_hint.h: the card's folders, whoever plays */
-        || option == OPTION_RA_TEST;      /* an experiment for the console, not a player */
+#ifdef RA_TEST
+        || option == OPTION_RA_TEST      /* an experiment for the console, not a player */
+#endif
+        ;
 }
 
 static ini_t *shared_load (void) {

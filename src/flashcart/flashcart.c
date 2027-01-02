@@ -11,6 +11,7 @@
 
 #include "utils/fs.h"
 #include "utils/utils.h"
+#include "menu/log_file.h"
 #include "flashcart.h"
 #include "flashcart_utils.h"
 #include "ed64/ed64_vseries.h"
@@ -249,9 +250,13 @@ flashcart_err_t flashcart_load_rom (char *rom_path, bool byte_swap, flashcart_pr
         return FLASHCART_ERR_ARGS;
     }
 
+    log_file_game_in_cart((uint32_t) file_get_size(rom_path));  // SummerStation64: no USB log over a big game (log_file.h)
     cart_card_byteswap = byte_swap;
     err = flashcart->load_rom(rom_path, progress);
     cart_card_byteswap = false;
+    if (err != FLASHCART_OK) {
+        log_file_game_in_cart(0);
+    }
 
     return err;
 }

@@ -28,6 +28,7 @@ static char ring[RING_SIZE];
 static size_t head = 0;         /* where the next byte goes */
 static bool wrapped = false;    /* the ring has gone round: the oldest byte is at head */
 static bool crash_saved = false;
+static bool quiet = false;      /* kept in the ring only */
 
 int __real_write (int file, char *ptr, int len);
 
@@ -42,7 +43,14 @@ int __wrap_write (int file, char *ptr, int len) {
             }
         }
     }
+    if (quiet && file == 2) {
+        return len;
+    }
     return __real_write(file, ptr, len);
+}
+
+void log_file_game_in_cart (uint32_t size) {
+    quiet = size > LOG_FILE_USB_AREA;
 }
 
 /* The kept text in order, oldest first, from the start of a whole line.

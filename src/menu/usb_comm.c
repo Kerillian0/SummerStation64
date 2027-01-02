@@ -573,6 +573,10 @@ static usb_comm_command_t commands[] = {
  * @param menu Pointer to the menu structure.
  */
 void usb_comm_poll (menu_t *menu) {
+    if (menu->next_mode == MENU_MODE_BOOT) {
+        return;     // SummerStation64: the game is in the cart, and a message from the PC would be put there too (log_file.h)
+    }
+
     uint32_t header = usb_poll();
 
     if (USBHEADER_GETTYPE(header) != DATATYPE_TEXT) {
