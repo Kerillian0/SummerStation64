@@ -16,6 +16,12 @@
 #define LOGS        "output/logs"
 #define PICTURES    "output/from-n64"
 
+/* What send_build() returns when no menu answers: nothing on the card has
+   changed, and n64usb.bat goes on with deploy-sd.bat, with the N64 off. */
+#define NO_MENU     (3)
+#define PROBE_MS    (1500)
+#define ANSWER_MS   (5000)
+
 static FILE *log_file;
 
 static void show_log (const char *text, uint32_t length) {
@@ -110,8 +116,22 @@ static int send_build (const char *path) {
         free(data);
         return 1;
     }
+    card_link_t link = { sc64_send_data, sc64_receive_data, NULL, PROBE_MS };
+    card_entry_t menu;
+    printf("Looking for the menu on the N64...\n");
+    card_use(&link);
+    int result = card_stat(CARD_MENU, &menu);
+    link.timeout_ms = ANSWER_MS;
+    card_use(&link);
+    if (result == CARD_SILENT || result == CARD_TOO_OLD) {
+        printf("%s\n", (result == CARD_SILENT)
+            ? "No menu is answering: the N64 is off, in a game, or stuck."
+            : "The menu on the N64 is too old to take a build while it runs.");
+        free(data);
+        return NO_MENU;
+    }
     DWORD started = GetTickCount();
-    int result = card_send_build(data, (uint64_t) size, show_step, show_progress);
+    result = card_send_build(data, (uint64_t) size, show_step, show_progress);
     free(data);
     if (result != CARD_OK) {
         trouble("The build was not sent", result);
@@ -200,7 +220,7 @@ static int fetch_folder (const char *name) {
 
 static int help (void) {
     printf("Files over the USB cable. Leave the N64 on, with the menu showing.\n\n"
-        "  n64usb build        put output\\sc64menu.n64 on the card\n"
+        "  n64usb build        put output\\sc64menu.n64 on the card (N64 on or off)\n"
         "  n64usb build /d     the same, then follow the menu's log\n"
         "  n64usb log          follow the menu's log and keep all of it in output\\logs\n"
         "  n64usb pictures     fetch new screenshots and clips into output\\from-n64\n"
@@ -225,7 +245,7 @@ int main (int argc, char **argv) {
         sc64_close();
         return 1;
     }
-    card_link_t link = { sc64_send_data, sc64_receive_data, NULL, 5000 };
+    card_link_t link = { sc64_send_data, sc64_receive_data, NULL, ANSWER_MS };
     card_use(&link);
 
     int result = 0;
