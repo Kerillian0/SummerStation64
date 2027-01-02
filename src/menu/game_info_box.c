@@ -14,6 +14,7 @@
 #include "carousel_art.h"
 #include "cart_model.h"
 #include "display_name.h"
+#include "game_index.h"
 #include "game_info_box.h"
 #include "game_info_ui.h"
 #include "menu_options.h"
@@ -42,6 +43,7 @@ static struct {
     surface_t *labelled;            /* the cover the label has */
     char name[96];
     char code[5];
+    char title[GAME_INDEX_TITLE_LENGTH + 1];    /* from the ROM's header: homebrew's pictures go by it */
     int next_side;                  /* the next side picture to try */
     component_boxart_t *sides[3];   /* top, left, right; NULL: plain */
     bool card_sides;                /* not in the pack: its sides may be on the card */
@@ -60,6 +62,8 @@ void game_info_box_open (menu_t *menu) {
     box.cartridge = options_get(OPTION_COVER_STYLE) == COVER_STYLE_CARTRIDGES;
     memcpy(box.code, menu->load.rom_info.game_code, 4);
     box.code[4] = '\0';
+    memcpy(box.title, menu->load.rom_info.title, GAME_INDEX_TITLE_LENGTH);
+    box.title[GAME_INDEX_TITLE_LENGTH] = '\0';
     snprintf(box.name, sizeof(box.name), "%s", display_name_file(file_basename(path_get(menu->load.rom_path))));
     box.card_sides = !baked_art_has(box.code, IMAGE_BOXART_FRONT) && baked_art_card_ok("sd:/", box.code);
 }
@@ -70,7 +74,7 @@ void game_info_box_poll (void) {
     }
     if (box.cartridge) {
         if ((!box.cart_loaded || !cart_model_ready()) && !png_decoder_busy()) {    /* after the cover: a card cartridge needs the decoder */
-            cart_model_load(box.code);  /* again if a game start's preview let it go */
+            cart_model_load(box.code, box.title);  /* again if a game start's preview let it go */
             box.cart_loaded = true;
             box.labelled = NULL;
             if (!box.cover) {
@@ -96,7 +100,7 @@ void game_info_box_poll (void) {
                 return;     /* the cover, or the side before: this one next frame */
             }
             box.next_side++;
-            box.sides[i] = ui_components_boxart_init("sd:/", box.code, "", side_kinds[i]);
+            box.sides[i] = ui_components_boxart_init("sd:/", box.code, box.title, side_kinds[i]);
             if (box.sides[i]) {
                 return;
             }

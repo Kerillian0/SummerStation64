@@ -6,6 +6,7 @@
 #include "baked_art.h"
 #include "cart_model.h"
 #include "fonts.h"
+#include "game_index.h"
 #include "png_decoder.h"
 #include "ui_components.h"
 
@@ -277,15 +278,18 @@ void cart_model_free (void) {
 }
 
 /* A game whose art isn't in the pack (a hack set up in the Companion,
-   art from Missing Metadata): its gamepak_front.png from the card, read
-   whole here (a small picture; the decoder must be free). */
-static component_boxart_t *card_cartridge (const char *code) {
+   art from Missing Metadata, homebrew): its gamepak_front.png from the card,
+   read whole here (a small picture; the decoder must be free). */
+static component_boxart_t *card_cartridge (const char *code, const char *title) {
+    if (game_index_is_homebrew(code) && (!title || !title[0])) {
+        return NULL;    /* homebrew goes by its title, and it has none */
+    }
     if (baked_art_has(code, IMAGE_BOXART_FRONT) || png_decoder_busy() || !memory_free_for(MIN_FREE)
             || !baked_art_card_ok("sd:/", code)) {
         return NULL;    /* a game in the pack had all its pictures packed */
     }
     uint64_t began = get_ticks_ms();
-    component_boxart_t *art = ui_components_boxart_init("sd:/", code, "", IMAGE_GAMEPAK_FRONT);
+    component_boxart_t *art = ui_components_boxart_init("sd:/", code, title, IMAGE_GAMEPAK_FRONT);
     while (art && art->loading && get_ticks_ms() - began < CARD_WAIT_MS) {
         png_decoder_poll();
     }
@@ -297,12 +301,12 @@ static component_boxart_t *card_cartridge (const char *code) {
     return art;
 }
 
-void cart_model_load (const char *code) {
+void cart_model_load (const char *code, const char *title) {
     cart_model_free();
     if (code && baked_art_has(code, IMAGE_GAMEPAK_FRONT)) {
         front_art = baked_art_load(code, IMAGE_GAMEPAK_FRONT);
     } else if (code) {
-        front_art = card_cartridge(code);
+        front_art = card_cartridge(code, title);
     }
     if (!cart_model_own()) {
         plain_load();
