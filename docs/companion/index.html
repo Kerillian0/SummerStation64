@@ -548,6 +548,7 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <input type="text" id="hackSearch" placeholder="Search file names" aria-label="Search file names" style="max-width:280px">
         <label class="check"><input type="checkbox" id="hackAll"> Show every game</label>
       </div>
+      <div class="hidden" id="hackUnseen" role="status"></div>
       <div class="tablewrap" style="margin-top:10px"><table>
         <thead><tr><th>File</th><th>Code</th><th></th></tr></thead>
         <tbody id="hackRows"><tr><td colspan="3" class="U">Pick the card first.</td></tr></tbody>
@@ -6067,6 +6068,39 @@ function patchedName(patchFile) {
   return base + '.z64';
 }
 // --- end patch logic ---
+
+// A Mac stores the symbols a card can't hold (a slash, a question mark...) as
+// hidden characters, U+F001 to U+F029. The N64 reads such a name; Chrome and
+// Edge seem to leave the file out.
+var HIDDEN_CHARS = /[\uE000-\uF8FF]/, HIDDEN_AS = { 0xF020: '"', 0xF021: '*', 0xF022: '/', 0xF023: '<', 0xF024: '>', 0xF025: '?', 0xF026: '\\', 0xF027: '|', 0xF028: ' ', 0xF029: '.' };
+// The name as the Mac shows it, and one without the symbols.
+function shownName(name) {
+  return name.replace(/[\uE000-\uF8FF]/g, function (c) { return HIDDEN_AS[c.charCodeAt(0)] || '\u25A1'; });
+}
+function plainName(name) {
+  return name.replace(/[\uE000-\uF8FF]/g, ' ').replace(/\s+/g, ' ').replace(/ (\.[^.]*)$/, '$1').trim();
+}
+// Games on the N64's own list that the browser didn't find. rename: the files
+// and folders with a hidden character, { folder, name, shown, plain }, each
+// once; games: how many games that is; other: the rest, by path.
+function unseenGames(listed, seen) {
+  function key(path) { return path.normalize('NFC').toLowerCase(); }
+  var have = new Set(seen.map(key)), out = { games: 0, rename: [], other: [] }, done = new Set();
+  listed.forEach(function (path) {
+    if (have.has(key(path))) return;
+    have.add(key(path));
+    if (!HIDDEN_CHARS.test(path)) { out.other.push(path); return; }
+    out.games++;
+    var parts = path.split('/');
+    parts.forEach(function (part, i) {
+      var upTo = key(parts.slice(0, i + 1).join('/'));
+      if (!HIDDEN_CHARS.test(part) || done.has(upTo)) return;
+      done.add(upTo);
+      out.rename.push({ folder: i < parts.length - 1, name: part, shown: shownName(part), plain: plainName(part) });
+    });
+  });
+  return out;
+}
 // --- end hacks logic ---
 
 // Shared with the Missing Metadata tab.
@@ -6201,10 +6235,52 @@ async function cardChosen(root, files, menuFiles) {
     hk.entries.length + '</b> hack' + (hk.entries.length === 1 ? '' : 's') + ' already set up.' +
     (hk.verified.size ? '' : ' Card Prep hasn\'t been run: hacks are found by file name and size.') +
     (root ? '' : ' This browser can\'t write to the card: you\'ll get a .zip to copy.') + note;
+  await findUnseen();
   closeEditor();
   renderRows();
   renderListed();
   patchFolders();
+}
+
+// Games the N64 listed (Find Missing Metadata) that this browser didn't find.
+async function findUnseen() {
+  var box = $('hackUnseen'), text = await cardText('menu/missingart.txt'), listed = text !== null && window.parseMissingArt(text);
+  box.textContent = '';
+  hk.n64List = !!listed;
+  var u = unseenGames((listed || []).map(function (g) { return g.file; }).filter(function (path) {
+    var parts = path.split('/');
+    return P.isRom(parts.pop()) && !parts.some(P.skipFolder);
+  }), hk.files.map(function (f) { return f.path; }));
+  function add(parent, tag, words, cls) {
+    var e = document.createElement(tag);
+    e.textContent = words;
+    if (cls) e.className = cls;
+    parent.appendChild(e);
+    return e;
+  }
+  if (u.games) {
+    var one = u.games === 1, ul;
+    add(box, 'p', (one ? 'The N64 lists a game that your browser can\'t see.' : 'The N64 lists ' + u.games + ' games that your browser can\'t see.') +
+      ' There\'s a symbol in the name that it skips, such as a slash. Rename ' + (u.rename.length === 1 ? 'this' : 'these') +
+      ' on your computer, then choose the card again:', 'bad');
+    ul = add(box, 'ul', '');
+    u.rename.forEach(function (r) {
+      var li = add(ul, 'li', r.folder ? 'The folder ' : '');
+      add(li, 'b', r.shown);
+      li.appendChild(document.createTextNode(' \u2192 '));
+      add(li, 'b', r.plain || 'a plain name');
+    });
+    add(box, 'p', 'A save goes by its game\'s file name: give the save in the "saves" folder the same new name, keeping its own ending. ' +
+      'Already renamed? This list is from the last Find Missing Metadata on the N64: run it again.', 'hint');
+  }
+  if (u.other.length) {
+    var some = u.other.slice(0, 5);
+    add(box, 'p', (u.games ? 'Also on' : 'On') + ' the N64\'s list, but not found here: ' + some.join(', ') +
+      (u.other.length > some.length ? ' and ' + (u.other.length - some.length) + ' more' : '') +
+      '. If you moved, renamed or removed them, that\'s fine: run Find Missing Metadata on the N64 again to update the list. ' +
+      'If they are still there, your browser can\'t see them: give them plain names.', 'hint');
+  }
+  box.classList.toggle('hidden', !u.games && !u.other.length);
 }
 
 $('hackPick').addEventListener('click', async function () {
@@ -6290,7 +6366,8 @@ function renderRows() {
   });
   if (!shown.length) {
     var tr = document.createElement('tr');
-    cell(tr, all || search ? 'No game matches.' : 'No two games share a code. Tick "Show every game" to set up a hack that is alone on the card.', 'U').colSpan = 3;
+    cell(tr, search && !hk.n64List ? 'No game matches. Is it on the card? On the N64, run Settings > Games > Game Folders > Find Missing Metadata, then choose the card again: this page can then tell you if your browser can\'t see it.'
+      : all || search ? 'No game matches.' : 'No two games share a code. Tick "Show every game" to set up a hack that is alone on the card.', 'U').colSpan = 3;
     body.appendChild(tr);
   }
 }
@@ -7554,6 +7631,7 @@ function picSlot(o) {
   return p;
 }
 window.picSlot = picSlot;
+window.parseMissingArt = parseMissingArt;
 
 function picControl(key, blob) {
   var p = editing.pics[key] = picSlot({ holder: $('artPics'), key: key, kind: editing.item.kind, retro: isRetro(editing.item), blob: blob,

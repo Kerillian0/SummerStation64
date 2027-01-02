@@ -11,7 +11,7 @@ const html = fs.readFileSync(path.join(__dirname, '..', 'docs', 'companion', 'in
 const a = html.indexOf('// --- hacks logic'), b = html.indexOf('// --- end hacks logic ---');
 if (a < 0 || b < 0) throw new Error('Could not find the logic block in the Hacks tab; did it change?');
 const h = new Function(html.slice(a, b) +
-  'return {parseHacks, formatHacks, matchHack, nameTooLong, tidyName, codeOk, codeFolder, suggestCode, iniValue, metadataIni, parseMetaIni, coverCut, zipStore, parsePopularHacks, matchPopularHack, formatHackNames};')();
+  'return {parseHacks, formatHacks, matchHack, nameTooLong, tidyName, codeOk, codeFolder, suggestCode, iniValue, metadataIni, parseMetaIni, coverCut, zipStore, parsePopularHacks, matchPopularHack, formatHackNames, unseenGames};')();
 
 let checks = 0, failures = 0;
 function check(cond, what) {
@@ -34,6 +34,16 @@ check(h.formatHacks([{ size: 8, crc: 0x00ab, code: 'XABE', name: 'A b.z64' }]).s
       'a CRC is written as eight digits, as the menu reads it (%lx)');
 check(h.parseHacks('verified 1\n') === null, 'another file is not taken for hacks.txt');
 check(h.nameTooLong('x'.repeat(95)) === false && h.nameTooLong('x'.repeat(96)) === true, 'the menu\'s name limit (95)');
+
+console.log('Games the browser cannot see');
+const mac = 'US/WCW\uF022nWo Revenge.z64';
+const un = h.unseenGames([mac, 'US/Mario.z64', 'US/Pok\u00e9mon.z64', 'US/Gone.z64', 'A\uF025/One.z64', 'A\uF025/Two\uF025.z64', mac],
+  ['us/mario.Z64', 'US/Poke\u0301mon.z64']);
+check(un.games === 3, 'three hidden games, a repeat counted once');
+check(JSON.stringify(un.rename.map(r => [r.folder, r.shown, r.plain])) === JSON.stringify([[false, 'WCW/nWo Revenge.z64', 'WCW nWo Revenge.z64'],
+  [true, 'A?', 'A'], [false, 'Two?.z64', 'Two.z64']]), 'what to rename, a folder once');
+check(un.other.join() === 'US/Gone.z64', 'a plain name that is gone is kept apart; capitals and a Mac\'s split accents still match');
+check(h.unseenGames([mac], [mac]).games === 0, 'a browser that sees the file gives no warning');
 
 console.log('Finding a file\'s entry (as tests/hack_games_test.c checks the menu)');
 const one = [{ size: 32, crc: 0x1234, code: 'XWXE', name: 'WrestleMania X.z64' }], no = () => false, yes = () => true;
