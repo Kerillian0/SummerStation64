@@ -591,6 +591,15 @@ h1.page-title{font-family:var(--display);font-weight:700;font-size:28px;margin:0
         <button class="go" id="hackSave" disabled>Save to card</button>
         <span class="status" id="hackSaveStatus"></span>
       </div>
+      <p class="bad hidden" id="hackUnsaved" role="status"></p>
+      <div class="hidden" id="hackZip">
+        <p class="hint">Open the zip and drag its <code>menu</code> folder onto the top of the SD card, where <code>sc64menu.n64</code> is. It joins
+          the <code>menu</code> folder there: say yes if you're asked to merge. On Windows, see <a href="#guide-unzip">Unzipping on Windows</a>.</p>
+        <p class="hint"><b>On a Mac, never choose Replace for a folder</b>: it would delete the card's own <code>menu</code> folder. The easy way is to open
+          this page in Chrome or Edge, which save straight to the card. By hand: copy <code>hacks.txt</code> and <code>hacknames.txt</code> from the
+          zip's <code>menu</code> folder into the card's (replacing those two files is fine), then open <code>menu/metadata</code> in both
+          and go into the same folders until you reach one the card doesn't have: copy that one over.</p>
+      </div>
     </section>
   </div>
 </div>
@@ -6068,6 +6077,7 @@ var $ = function (id) { return document.getElementById(id); };
 var hk = null;          // the card: { root, menuFiles, files: [{path, file, code}], verified, entries, folders }
 var changes = new Map();    // code -> { meta, desc, cover }: folders to write
 var dirty = false;
+var zipped = false;         // what is to be saved was handed over as a .zip
 var editing = null;         // { item: the card file, listed: its hacks.txt entry or null }
 // The pictures a hack can have, edited with Missing Metadata's fit editor (window.picSlot).
 var HACK_PICTURES = [
@@ -6307,7 +6317,19 @@ function renderListed() {
     ul.appendChild(li);
   });
   $('hackSave').disabled = !(hk && dirty);
+  zipped = false;
+  showUnsaved();
 }
+
+// What is still only on this page, in plain sight until it is on the card.
+function showUnsaved() {
+  $('hackUnsaved').textContent = !(hk && dirty) ? ''
+    : zipped ? 'Not on the card yet: the zip still has to be copied there, as below.'
+    : 'Not saved yet: nothing changes on the card until you press Save to card.';
+  $('hackUnsaved').classList.toggle('hidden', !(hk && dirty));
+  $('hackZip').classList.toggle('hidden', !zipped);
+}
+window.addEventListener('beforeunload', function (e) { if (dirty && !zipped) { e.preventDefault(); e.returnValue = ''; } });
 
 // The editor's pictures: the hack's own from the card, with those kept this visit over them.
 async function showPictures(listed) {
@@ -6595,8 +6617,9 @@ $('hackSave').addEventListener('click', async function () {
   a.href = URL.createObjectURL(new Blob([zipStore(files, crcOf)], { type: 'application/zip' }));
   a.download = 'hacks-for-sd-card.zip';
   a.click();
-  if (!hk.root) $('hackSaveStatus').innerHTML = 'Unzip <b>hacks-for-sd-card.zip</b> into the card\'s top folder (it holds a <b>menu</b> folder). On Windows, see' +
-      ' <a href="#guide-unzip">Unzipping on Windows</a>.';
+  if (!hk.root) $('hackSaveStatus').innerHTML = '<b>hacks-for-sd-card.zip</b> is in your downloads.';
+  zipped = true;
+  showUnsaved();
 });
 })();
 </script>
@@ -7388,6 +7411,12 @@ function renderRows() {
       var shared = document.createElement('div');
       shared.className = 'hint';
       shared.textContent = 'One of ' + copies.get(item.folder) + ' files that share pictures and details: fill in one and all have it.';
+      if (['game', 'hack', 'homebrew'].indexOf(item.kind) >= 0) {
+        var apart = document.createElement('a');
+        apart.href = '#hacks';
+        apart.textContent = 'Give them their own codes in the Hacks tab';
+        shared.append(' Want different pictures for each? ', apart, '.');
+      }
       name.appendChild(shared);
     }
     act.appendChild(button(changes.has(item.folder) ? 'Change' : 'Fill in', changes.has(item.folder), function () { openEditor(item); }));
