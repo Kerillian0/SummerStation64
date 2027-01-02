@@ -6120,6 +6120,7 @@ var HACK_PICTURES = [
   { key: 'cartridge', file: 'gamepak_front.png' }
 ];
 var codeTouched = false;
+var swapped = null;     // the known hack's code was taken: { from, to }, to being the free one filled in instead
 
 var popular = (function () {
   var el = document.getElementById('popularHacksList');
@@ -6159,7 +6160,9 @@ function useKnown(h) {
   if (h.madeBy) $('hackDev').value = h.madeBy;
   if (h.players) $('hackPlayers').value = h.players;
   if (h.description && !$('hackDesc').value.trim()) $('hackDesc').value = h.description;
-  $('hackCode').value = h.code;
+  var taken = takenCodes(editing && editing.listed ? editing.listed.code : null), free = taken.has(h.code) ? freeCode() : '';
+  swapped = free ? { from: h.code, to: free } : null;
+  $('hackCode').value = free || h.code;
   codeTouched = true;
   checkCode();
 }
@@ -6521,21 +6524,33 @@ $('patchGo').addEventListener('click', async function () {
   patchReady();
 });
 
+// A code nothing on the card uses, from the name in the form.
+function freeCode() {
+  return suggestCode($('hackName').value, takenCodes(editing && editing.listed ? editing.listed.code : null));
+}
 function checkCode() {
   var code = $('hackCode').value.toUpperCase();
   $('hackCode').value = code;
-  var own = editing && editing.listed ? editing.listed.code : null, note = '';
+  var own = editing && editing.listed ? editing.listed.code : null, note = '', free = '';
   if (!codeOk(code)) note = '<span class="bad">Four letters or digits.</span>';
-  else if (takenCodes(own).has(code)) note = '<span class="bad">' + code + ' is already used on this card.</span>';
+  else if (takenCodes(own).has(code)) {
+    note = '<span class="bad">' + code + ' is already used on this card.</span> ';
+    free = freeCode();
+  } else if (swapped && swapped.to === code) note = swapped.from + ', this hack\'s usual code, is already used on this card, so here is a free one.';
   else if (code[0] !== 'X') note = 'Codes starting with X stay clear of real games.';
   else note = 'Its cover and details go in ' + codeFolder(code) + '/.';
   $('hackCodeNote').innerHTML = note;
+  if (free) $('hackCodeNote').appendChild(button('Use ' + free + ' instead', true, function () {
+    $('hackCode').value = free;
+    codeTouched = true;
+    checkCode();
+  }));
   return codeOk(code) && !takenCodes(own).has(code);
 }
 $('hackCode').addEventListener('input', function () { codeTouched = true; checkCode(); });
 $('hackSuggest').addEventListener('click', function () {
   codeTouched = false;
-  $('hackCode').value = suggestCode($('hackName').value, takenCodes(editing && editing.listed ? editing.listed.code : null));
+  $('hackCode').value = freeCode();
   checkCode();
 });
 $('hackName').addEventListener('input', function () {
@@ -6548,6 +6563,7 @@ async function openEditor(item) {
   var listed = listedFor(item);
   editing = { item: item, listed: listed };
   codeTouched = false;
+  swapped = null;
   var meta = { name: tidyName(baseName(item.path)), author: '', date: '', players: '', short: '' }, desc = '';
   if (listed) {
     var saved = changes.get(listed.code);
